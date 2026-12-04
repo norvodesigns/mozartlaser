@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Cormorant_Garamond, Work_Sans } from 'next/font/google';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Analytics } from '@vercel/analytics/next';
@@ -117,6 +118,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </CartProvider>
         <Analytics />
         <SpeedInsights />
+        {/* Website traffic in Norvo Studio: who is on the site right now,
+            where visitors are, how they found it, hour by hour. No cookies;
+            a visit is a random code the tab keeps until it closes. It also
+            follows client-side navigation, so every page counts. */}
+        <Script
+          src="https://studio.norvodesigns.com/norvo-site.js"
+          data-site="mozart-laser"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
