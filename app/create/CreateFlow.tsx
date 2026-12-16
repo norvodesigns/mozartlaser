@@ -618,10 +618,9 @@ export function CreateFlow({
                     </div>
                   ) : null}
 
-                  <p className="ml-field__hint">
-                    We set the lettering to suit the design and email you a proof before
-                    anything is cut.
-                  </p>
+                  {proofNote(tailored) ? (
+                    <p className="ml-field__hint">{proofNote(tailored)}</p>
+                  ) : null}
                 </>
               ) : mode === 'personalize' ? (
                 <>
@@ -1147,6 +1146,14 @@ function UploadField({
       ) : null}
     </>
   );
+}
+
+/** What happens next, said only where it's true for the piece. */
+function proofNote(options: ProductOptions): string | null {
+  const lettering = options.fields.some((f) => f.kind === 'text' || f.kind === 'list' || f.kind === 'letter');
+  if (lettering) return 'We set the lettering to suit the design and email you a proof before anything is cut.';
+  if (hasUploadField(options)) return 'We email you a proof before anything is cut.';
+  return null;
 }
 
 function hasUploadField(options: ProductOptions): boolean {
