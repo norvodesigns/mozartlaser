@@ -26,7 +26,7 @@ export default async function ProductsPage() {
           Gallery of <em>Crafted Pieces</em>
         </h1>
         <p className="lede">
-          Twenty-two pieces, cut and finished to order. Anything here can carry a name,
+          Every piece is cut and finished to order. Anything here can carry a name,
           a date or a design of your own.
         </p>
       </div>
