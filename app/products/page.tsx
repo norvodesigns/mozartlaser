@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { toCardProduct } from '@/components/ProductCard';
 import { reveal } from '@/lib/reveal';
-import { getCategories, getProducts } from '@/lib/products';
+import { getCategories, getProducts, type Product } from '@/lib/products';
 import { ProductsBrowser } from './ProductsBrowser';
 
 export const metadata: Metadata = {
@@ -15,6 +15,20 @@ export const metadata: Metadata = {
    visit a cold serverless render, and made the page impossible to prefetch —
    the header's link to it fetched nothing, so every click waited on the
    server. The ?category= a PDP links with is read on the client instead. */
+/** What the shop search matches against: name, kind, material, description
+    and bullets, lower-cased, with any markup in the description stripped. */
+function searchTextFor(product: Product): string {
+  return [
+    product.name,
+    product.category,
+    product.material,
+    product.description.replace(/<[^>]*>/g, ' '),
+    ...product.bullets,
+  ]
+    .join(' ')
+    .toLowerCase();
+}
+
 export default async function ProductsPage() {
   const [products, categories] = await Promise.all([getProducts(), getCategories()]);
 
@@ -31,7 +45,11 @@ export default async function ProductsPage() {
         </p>
       </div>
 
-      <ProductsBrowser products={products.map(toCardProduct)} categories={categories} />
+      <ProductsBrowser
+        products={products.map(toCardProduct)}
+        categories={categories}
+        searchText={Object.fromEntries(products.map((p) => [p.slug, searchTextFor(p)]))}
+      />
     </section>
   );
 }

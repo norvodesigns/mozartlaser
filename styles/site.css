@@ -750,6 +750,8 @@ a.mark:active { transform: scale(var(--squish)); transition-duration: var(--dur-
 
 /* ---- Filter chips ---- */
 
+.shop-search { margin-top: var(--space-6); max-width: 420px; }
+.shop-search .ml-field__input { -webkit-appearance: none; appearance: none; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-6); }
 .chip { border-radius: var(--radius-pill); }
 .chip:active { transform: scale(.93); }

@@ -29,25 +29,58 @@ function CategoryFromUrl({
 export function ProductsBrowser({
   products,
   categories,
+  searchText,
 }: {
   products: CardProduct[];
   categories: string[];
+  /** slug → lower-cased text the search box matches against. */
+  searchText: Record<string, string>;
 }) {
   const [category, setCategory] = useState('All');
+  const [query, setQuery] = useState('');
+
+  const terms = useMemo(
+    () => query.toLowerCase().split(/\s+/).filter(Boolean),
+    [query],
+  );
 
   const visible = useMemo(
     () =>
-      category === 'All'
-        ? products
-        : products.filter((product) => product.category === category),
-    [products, category],
+      products.filter((product) => {
+        if (category !== 'All' && product.category !== category) return false;
+        if (terms.length === 0) return true;
+        const text = searchText[product.slug] ?? product.name.toLowerCase();
+        return terms.every((term) => text.includes(term));
+      }),
+    [products, category, terms, searchText],
   );
+
+  const clearAll = () => {
+    setQuery('');
+    setCategory('All');
+  };
 
   return (
     <>
       <Suspense fallback={null}>
         <CategoryFromUrl categories={categories} onCategory={setCategory} />
       </Suspense>
+
+      <div className="ml-field shop-search" role="search" {...reveal('fade')}>
+        <label className="ml-field__label" htmlFor="shop-search">
+          Search the shop
+        </label>
+        <input
+          id="shop-search"
+          className="ml-field__input"
+          type="search"
+          placeholder="Bookmark, slate, Thoreau, a name…"
+          autoComplete="off"
+          enterKeyHint="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
 
       {/* Pill radius is reserved for these. The sweep fills with ember when the
           chip is the selected one, and with ink when it is not. */}
@@ -71,16 +104,20 @@ export function ProductsBrowser({
 
       {visible.length === 0 ? (
         <div className="empty" {...reveal()}>
-          <h2>Nothing in {category} yet</h2>
+          <h2>
+            {terms.length > 0
+              ? `Nothing matches “${query.trim()}”${category !== 'All' ? ` in ${category}` : ''}`
+              : `Nothing in ${category} yet`}
+          </h2>
           <p>
             We make new pieces most months. Everything we have made so far is under
-            All — or tell us what you want and we will cut it.
+            All — or tell us what you want and we will make it by hand.
           </p>
           <div className="row" style={{ justifyContent: 'center' }}>
             <button
               type="button"
               className="btn btn--secondary"
-              onClick={() => setCategory('All')}
+              onClick={clearAll}
             >
               Show everything
             </button>
