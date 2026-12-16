@@ -97,12 +97,12 @@ export default async function HomePage() {
                 <span>Handmade</span>
               </span>{' '}
               <span className="hero__word" {...reveal('mask', 320)}>
-                <span>to</span>
+                <span>
+                  <em>Natural</em>
+                </span>
               </span>{' '}
               <span className="hero__word" {...reveal('mask', 480)}>
-                <span>
-                  <em>Last</em>
-                </span>
+                <span>Luxury</span>
               </span>
             </h1>
             <p className="hero__blurb" {...reveal('rise', 700)}>
