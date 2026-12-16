@@ -139,7 +139,7 @@ export const productOptions: Record<string, ProductOptions> = {
       {
         kind: 'text',
         key: 'name',
-        label: 'Family name for the back',
+        label: 'Family name',
         hint: 'Engraved on the back. The star, "Christmas" and MMXXVI stay on the front.',
         placeholder: 'The Harts',
         maxLength: 20,
