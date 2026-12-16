@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { useCart } from './CartProvider';
 import { PERSONALIZE_FALLBACK, personalizePrices } from '@/lib/custom';
 import { formatPrice } from '@/lib/format';
+import { optionsFor, singleTextField } from '@/lib/product-options';
 import type { Product } from '@/lib/products';
 
 const MAX_ENGRAVING = 60;
@@ -25,6 +26,12 @@ export function ProductBuy({ product }: { product: Product }) {
   const router = useRouter();
   const { add } = useCart();
   const [text, setText] = useState('');
+
+  // A piece with its own form (lib/product-options) asks for its one thing
+  // here by name, and takes nothing it can't use.
+  const options = optionsFor(product.slug);
+  const field = singleTextField(options);
+  const maxLength = field?.maxLength ?? MAX_ENGRAVING;
 
   const personalizePrice =
     product.personalizePrice ?? personalizePrices[product.slug] ?? PERSONALIZE_FALLBACK;
@@ -50,11 +57,37 @@ export function ProductBuy({ product }: { product: Product }) {
   // yet still adds to the cart: the line goes up priced, like a /create line.
   if (product.custom) {
     return (
-      <div className="pdp__actions">
-        <button type="button" className="btn btn--lg" onClick={personalize}>
-          Start your order
-        </button>
-      </div>
+      <>
+        {field ? (
+          <div className="ml-field">
+            <label className="ml-field__label" htmlFor={`${id}-engraving`}>
+              {field.label}
+            </label>
+            <input
+              id={`${id}-engraving`}
+              className="ml-field__input"
+              value={text}
+              maxLength={maxLength}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') personalize();
+              }}
+              placeholder={field.placeholder}
+              aria-describedby={`${id}-hint`}
+              autoComplete="off"
+            />
+            <p className="ml-field__hint" id={`${id}-hint`}>
+              {field.hint} We email you a proof before anything is cut.{' '}
+              <span className="tabular">{text.length}</span>/{maxLength} characters.
+            </p>
+          </div>
+        ) : null}
+        <div className="pdp__actions">
+          <button type="button" className="btn btn--lg" onClick={personalize}>
+            Start your order
+          </button>
+        </div>
+      </>
     );
   }
 
@@ -62,22 +95,26 @@ export function ProductBuy({ product }: { product: Product }) {
     <>
       <div className="ml-field">
         <label className="ml-field__label" htmlFor={`${id}-engraving`}>
-          Engraving text
+          {field ? field.label : 'Engraving text'}
         </label>
         <input
           id={`${id}-engraving`}
           className="ml-field__input"
           value={text}
-          maxLength={MAX_ENGRAVING}
+          maxLength={maxLength}
           onChange={(event) => setText(event.target.value)}
-          placeholder="A name, a date, a line"
+          placeholder={field?.placeholder ?? 'A name, a date, a line'}
           aria-describedby={`${id}-hint`}
         />
         <p className="ml-field__hint" id={`${id}-hint`} aria-live="polite">
-          {engraving
-            ? `Next you choose the font and placement, and we email you a proof before anything is cut — ${formatPrice(personalizePrice)} for this piece, personalized.`
-            : `Optional. Adding your own text or photo goes through our custom flow — ${formatPrice(personalizePrice)} for this piece, including the proof before we cut.`}{' '}
-          <span className="tabular">{text.length}</span>/{MAX_ENGRAVING} characters.
+          {field
+            ? engraving
+              ? `${field.hint} Next we take your details and email you a proof before anything is cut — ${formatPrice(personalizePrice)} for this piece, personalized.`
+              : `Optional. ${field.hint} ${formatPrice(personalizePrice)} for this piece, personalized, including the proof before we cut.`
+            : engraving
+              ? `Next you choose the font and placement, and we email you a proof before anything is cut — ${formatPrice(personalizePrice)} for this piece, personalized.`
+              : `Optional. Adding your own text or photo goes through our custom flow — ${formatPrice(personalizePrice)} for this piece, including the proof before we cut.`}{' '}
+          <span className="tabular">{text.length}</span>/{maxLength} characters.
         </p>
       </div>
 

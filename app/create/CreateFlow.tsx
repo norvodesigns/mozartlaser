@@ -20,6 +20,15 @@ import {
   personalizePrices,
   unitPrice,
 } from '@/lib/custom';
+import {
+  type OptionField,
+  type OptionValues,
+  type ProductOptions,
+  describeOptions,
+  optionsFor,
+  singleTextField,
+  validateOptions,
+} from '@/lib/product-options';
 
 type Mode = 'personalize' | 'scratch';
 
@@ -42,6 +51,9 @@ const STEPS = ['The piece', 'The engraving', 'Your details'];
 /** All the picker draws. The page sends only this, not the catalogue. */
 export type PickerProduct = Pick<Product, 'slug' | 'name' | 'images' | 'personalizePrice'>;
 
+/** A plain shop bookmark, for the gift set's "which bookmark" choice. */
+export type BookmarkChoice = { slug: string; name: string };
+
 type HandOffValue = { slug: string | null; text: string };
 
 /**
@@ -61,7 +73,13 @@ function HandOff({ onHandOff }: { onHandOff: (value: HandOffValue) => void }) {
   return null;
 }
 
-export function CreateFlow({ products }: { products: PickerProduct[] }) {
+export function CreateFlow({
+  products,
+  bookmarks,
+}: {
+  products: PickerProduct[];
+  bookmarks: BookmarkChoice[];
+}) {
   const { add } = useCart();
   const formRef = useRef<HTMLFormElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -79,6 +97,8 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
   const [filePlacement, setFilePlacement] = useState('');
   const [changes, setChanges] = useState('');
   const [notes, setNotes] = useState('');
+  /** Answers to a piece's own form (see lib/product-options). */
+  const [optionValues, setOptionValues] = useState<OptionValues>({});
   const [fileName, setFileName] = useState('');
   const [upload, setUpload] = useState<Upload>(NO_UPLOAD);
   const fileRef = useRef<File | null>(null);
@@ -94,6 +114,27 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
 
   const product = products.find((p) => p.slug === slug);
   const blank = blankForms.find((b) => b.id === blankId);
+  /** The piece's own form, when it has one. Null means the general form. */
+  const tailored: ProductOptions | null = mode === 'personalize' ? optionsFor(slug) : null;
+  const bookmarkName = useCallback(
+    (value: string) => bookmarks.find((b) => b.slug === value)?.name ?? value,
+    [bookmarks],
+  );
+  const tailoredRows = useMemo(
+    () => (tailored ? describeOptions(tailored, optionValues, bookmarkName) : []),
+    [tailored, optionValues, bookmarkName],
+  );
+
+  function setOption(key: string, value: string | string[]) {
+    setOptionValues((current) => ({ ...current, [key]: value }));
+    setErrors((e) => ({ ...e, [key]: undefined }));
+  }
+
+  // A different piece asks different things; answers for the last one don't carry.
+  function chooseSlug(next: string) {
+    if (next !== slug) setOptionValues({});
+    setSlug(next);
+  }
 
   const base =
     mode === 'personalize'
@@ -144,6 +185,25 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
     ({ slug: requested, text: carried }: HandOffValue) => {
       const known = requested && products.some((p) => p.slug === requested) ? requested : null;
       if (known) setSlug(known);
+      const options = known ? optionsFor(known) : null;
+
+      // A piece with its own form: the piece is chosen, so skip straight past
+      // step one. If the product page already took the one thing it asks for
+      // (the rune bookmark's name) and it's valid, go on to the details.
+      if (known && options) {
+        const field = singleTextField(options);
+        let target = 1;
+        if (field && carried.trim()) {
+          const values = { [field.key]: carried.slice(0, field.maxLength) };
+          setOptionValues(values);
+          if (Object.keys(validateOptions(options, values, false)).length === 0) target = 2;
+        }
+        lastStep.current = target;
+        setStep(target);
+        setReached(target);
+        return;
+      }
+
       if (carried) setText(carried);
       if (known && carried.trim()) {
         lastStep.current = 1;
@@ -204,7 +264,9 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
     const next: Errors = {};
 
     if (index === 1) {
-      if (mode === 'personalize') {
+      if (tailored) {
+        Object.assign(next, validateOptions(tailored, optionValues, !!fileName));
+      } else if (mode === 'personalize') {
         // The old flow made font, size and placement conditional on text.
         if (text.trim()) {
           if (!font) next.font = 'Pick the font you want the text cut in.';
@@ -276,16 +338,28 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
     // The button waits while a file is still going up; this is the backstop.
     if (fileName && upload.status !== 'done') return;
 
-    const detail = [
-      `Text: ${text.trim() || 'None'}`,
-      `Font: ${font || 'None'}`,
-      `Size: ${fontSize || 'None'}`,
-      `Placement: ${placement.trim() || 'None'}`,
-      `File: ${fileName || 'None'}`,
-      ...(upload.url ? [`File link: ${upload.url}`] : []),
-      `File placement: ${filePlacement.trim() || 'None'}`,
-      `Quantity: ${quantity}${bulkApplies ? ', bulk discount 10%' : ''}`,
-    ].join('\n');
+    const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
+    const detail = (
+      tailored
+        ? [
+            ...tailoredRows.map((row) => `${row.label}: ${oneLine(row.value) || 'None'}`),
+            ...(hasUploadField(tailored)
+              ? [`File: ${fileName || 'None'}`, ...(upload.url ? [`File link: ${upload.url}`] : [])]
+              : []),
+            ...(tailored.notes ? [`Notes: ${oneLine(notes) || 'None'}`] : []),
+            `Quantity: ${quantity}`,
+          ]
+        : [
+            `Text: ${text.trim() || 'None'}`,
+            `Font: ${font || 'None'}`,
+            `Size: ${fontSize || 'None'}`,
+            `Placement: ${placement.trim() || 'None'}`,
+            `File: ${fileName || 'None'}`,
+            ...(upload.url ? [`File link: ${upload.url}`] : []),
+            `File placement: ${filePlacement.trim() || 'None'}`,
+            `Quantity: ${quantity}${bulkApplies ? ', bulk discount 10%' : ''}`,
+          ]
+    ).join('\n');
 
     // The order-form email. It now carries a link to the stored file rather
     // than the file itself, so the post is small and finishes in a moment;
@@ -336,10 +410,23 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
           />
           <input type="hidden" name="product" value={pieceName} />
           <input type="hidden" name="selected_product" value={pieceName} />
-          <input type="hidden" name="engraved_text" value={text} />
-          <input type="hidden" name="font" value={font} />
-          <input type="hidden" name="font_size" value={fontSize} />
-          <input type="hidden" name="text_location" value={placement} />
+          {/* A piece with its own form sends its answers as the engraving,
+              one "Label: value" per line, and leaves the type to the studio. */}
+          <input
+            type="hidden"
+            name="engraved_text"
+            value={
+              tailored
+                ? tailoredRows
+                    .filter((row) => row.value)
+                    .map((row) => `${row.label}: ${row.value}`)
+                    .join('\n')
+                : text
+            }
+          />
+          <input type="hidden" name="font" value={tailored ? 'Set to match the design' : font} />
+          <input type="hidden" name="font_size" value={tailored ? '' : fontSize} />
+          <input type="hidden" name="text_location" value={tailored ? '' : placement} />
           <input type="hidden" name="file_placement" value={filePlacement} />
           <input type="hidden" name="custom_file_placement" value={filePlacement} />
           <input type="hidden" name="custom_changes" value={changes} />
@@ -441,7 +528,7 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
                       <Tile
                         key={item.slug}
                         pressed={slug === item.slug}
-                        onClick={() => setSlug(item.slug)}
+                        onClick={() => chooseSlug(item.slug)}
                         image={item.images[0] ?? null}
                         title={item.name}
                         note={formatPrice(
@@ -481,7 +568,62 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
 
           {step === 1 ? (
             <div className="panel" {...reveal()}>
-              {mode === 'personalize' ? (
+              {tailored ? (
+                <>
+                  {tailored.fields.map((field) => (
+                    <OptionInput
+                      key={field.key}
+                      field={field}
+                      value={optionValues[field.key]}
+                      onChange={(value) => setOption(field.key, value)}
+                      error={errors[field.key]}
+                      bookmarks={bookmarks}
+                      upload={
+                        field.kind === 'upload' ? (
+                          <UploadField
+                            label={field.label}
+                            hint={field.hint}
+                            placementField={false}
+                            fileName={fileName}
+                            upload={upload}
+                            onFile={(file) => {
+                              chooseFile(file);
+                              setErrors((e) => ({ ...e, [field.key]: undefined }));
+                            }}
+                            onRetry={retryUpload}
+                            filePlacement={filePlacement}
+                            setFilePlacement={setFilePlacement}
+                            fileError={errors.file ?? errors[field.key]}
+                          />
+                        ) : null
+                      }
+                    />
+                  ))}
+
+                  {tailored.notes ? (
+                    <div className="ml-field">
+                      <label className="ml-field__label" htmlFor="notes">
+                        Anything else
+                      </label>
+                      <textarea
+                        id="notes"
+                        className="ml-field__input"
+                        rows={3}
+                        value={notes}
+                        onChange={(event) => setNotes(event.target.value)}
+                      />
+                      {tailored.notesHint ? (
+                        <p className="ml-field__hint">{tailored.notesHint}</p>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <p className="ml-field__hint">
+                    We set the lettering to suit the design and email you a proof before
+                    anything is cut.
+                  </p>
+                </>
+              ) : mode === 'personalize' ? (
                 <>
                   <div
                     className={
@@ -632,6 +774,7 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
                 </>
               )}
 
+              {!tailored || hasUploadField(tailored) ? (
               <div className="callout">
                 <p className="callout__title">Graphic design work</p>
                 <p className="callout__body">
@@ -642,6 +785,7 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
                   we will quote it.
                 </p>
               </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -783,7 +927,14 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
           </div>
 
           <dl className="spec-list">
-            {mode === 'personalize' ? (
+            {tailored ? (
+              <>
+                {tailoredRows.map((row) => (
+                  <SpecRow key={row.label} label={row.label} value={row.value} />
+                ))}
+                {tailored.notes ? <SpecRow label="Notes" value={notes.trim()} /> : null}
+              </>
+            ) : mode === 'personalize' ? (
               <>
                 <SpecRow label="Text" value={text.trim()} />
                 <SpecRow label="Font" value={font} />
@@ -903,6 +1054,9 @@ function SpecRow({ label, value }: { label: string; value: string }) {
 }
 
 function UploadField({
+  label = 'Upload a design or photo',
+  hint = 'Optional. A photo or a design — JPG, PNG or PDF, up to 25 MB.',
+  placementField = true,
   fileName,
   upload,
   onFile,
@@ -912,6 +1066,10 @@ function UploadField({
   error,
   fileError,
 }: {
+  label?: string;
+  hint?: string;
+  /** Ask where the design goes. Off for a piece whose layout is set. */
+  placementField?: boolean;
   fileName: string;
   upload: Upload;
   onFile: (file: File | null) => void;
@@ -933,10 +1091,7 @@ function UploadField({
 
   return (
     <>
-      <Field
-        label="Upload a design or photo"
-        hint="Optional. A photo or a design — JPG, PNG or PDF, up to 25 MB."
-      >
+      <Field label={label} hint={hint}>
         {/* The native file input is unstyleable, so it sits invisibly over a
             drop zone we can style. The label still drives it, so the keyboard
             and screen readers get the real control. */}
@@ -976,7 +1131,7 @@ function UploadField({
         {problem ? <p className="ml-field__error">{problem}</p> : null}
       </Field>
 
-      {fileName ? (
+      {fileName && placementField ? (
         <div className={error ? 'ml-field ml-field--invalid' : 'ml-field'}>
           <label className="ml-field__label" htmlFor="file-placement">
             Where the design goes
@@ -991,5 +1146,129 @@ function UploadField({
         </div>
       ) : null}
     </>
+  );
+}
+
+function hasUploadField(options: ProductOptions): boolean {
+  return options.fields.some((field) => field.kind === 'upload');
+}
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+/** One field of a piece's own form. */
+function OptionInput({
+  field,
+  value,
+  onChange,
+  error,
+  bookmarks,
+  upload,
+}: {
+  field: OptionField;
+  value: string | string[] | undefined;
+  onChange: (value: string | string[]) => void;
+  error?: string;
+  bookmarks: BookmarkChoice[];
+  upload: React.ReactNode;
+}) {
+  const id = `option-${field.key}`;
+
+  if (field.kind === 'upload') return <>{upload}</>;
+
+  if (field.kind === 'text') {
+    const text = typeof value === 'string' ? value : '';
+    return (
+      <div className={error ? 'ml-field ml-field--invalid' : 'ml-field'}>
+        <label className="ml-field__label" htmlFor={id}>
+          {field.label}
+        </label>
+        <input
+          id={id}
+          className="ml-field__input"
+          value={text}
+          maxLength={field.maxLength}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={field.placeholder}
+          aria-describedby={`${id}-note`}
+          autoComplete="off"
+        />
+        <p className={error ? 'ml-field__error' : 'ml-field__hint'} id={`${id}-note`}>
+          {error ?? field.hint}{' '}
+          {!error ? (
+            <>
+              <span className="tabular">{text.length}</span>/{field.maxLength} characters.
+            </>
+          ) : null}
+        </p>
+      </div>
+    );
+  }
+
+  if (field.kind === 'list') {
+    const items = Array.isArray(value) ? value : [];
+    return (
+      <Field label={field.label} hint={field.hint} error={error}>
+        <div className="form-grid">
+          {Array.from({ length: field.count }, (_, index) => (
+            <div className="ml-field" key={index}>
+              <label className="ml-field__label" htmlFor={`${id}-${index}`}>
+                {field.itemLabel} {index + 1}
+              </label>
+              <input
+                id={`${id}-${index}`}
+                className="ml-field__input"
+                value={items[index] ?? ''}
+                maxLength={field.maxLength}
+                autoComplete="off"
+                onChange={(event) => {
+                  const next = Array.from({ length: field.count }, (_, i) => items[i] ?? '');
+                  next[index] = event.target.value;
+                  onChange(next);
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </Field>
+    );
+  }
+
+  if (field.kind === 'letter') {
+    return (
+      <Field label={field.label} hint={field.hint} error={error}>
+        <div className="picks picks--row" role="group" aria-label={field.label}>
+          {ALPHABET.map((letter) => (
+            <button
+              key={letter}
+              type="button"
+              className="pill"
+              aria-pressed={value === letter}
+              onClick={() => onChange(letter)}
+            >
+              {letter}
+            </button>
+          ))}
+        </div>
+      </Field>
+    );
+  }
+
+  // bookmark
+  return (
+    <Field label={field.label} hint={field.hint} error={error}>
+      <div className="picks picks--row" role="group" aria-label={field.label}>
+        {bookmarks.map((bookmark) => (
+          <button
+            key={bookmark.slug}
+            type="button"
+            className="pill"
+            aria-pressed={value === bookmark.slug}
+            onClick={() => onChange(bookmark.slug)}
+          >
+            {bookmark.name}
+          </button>
+        ))}
+      </div>
+    </Field>
   );
 }

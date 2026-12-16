@@ -16,12 +16,22 @@ export const metadata: Metadata = {
    catalogue with every description and bullet list made this the heaviest
    page on the site. */
 export default async function CreatePage() {
-  const products = (await getProducts()).map((product) => ({
+  const all = await getProducts();
+  const products = all.map((product) => ({
     slug: product.slug,
     name: product.name,
     images: product.images.slice(0, 1),
     personalizePrice: product.personalizePrice ?? null,
   }));
+
+  // The plain bookmarks a gift set can be made with: catalogue pieces that
+  // need no name of their own, one design each (not the two-pack).
+  const bookmarks = all
+    .filter(
+      (product) =>
+        product.category === 'Bookmarks' && !product.custom && !/pack/i.test(product.name),
+    )
+    .map((product) => ({ slug: product.slug, name: product.name }));
 
   return (
     <section className="section">
@@ -37,7 +47,7 @@ export default async function CreatePage() {
           </p>
         </div>
 
-        <CreateFlow products={products} />
+        <CreateFlow products={products} bookmarks={bookmarks} />
       </div>
     </section>
   );
