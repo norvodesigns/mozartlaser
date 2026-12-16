@@ -44,7 +44,7 @@ const STEPS = [
   {
     n: '03',
     title: 'Precision Engraving',
-    body: 'Your piece is laser-engraved on premium hardwood with professional equipment, hand-finished in California.',
+    body: 'Your piece is laser-engraved on hardwood and finished by hand in California, by the same person who made your proof.',
   },
   {
     n: '04',
@@ -106,8 +106,8 @@ export default async function HomePage() {
               </span>
             </h1>
             <p className="hero__blurb" {...reveal('rise', 700)}>
-              A California studio cutting names, dates and designs into premium
-              hardwood. You approve a proof before anything is engraved.
+              Engraved and finished by hand in California, for people who want real,
+              lasting things. You approve a proof before anything is engraved.
             </p>
             <div className="hero__cta" {...reveal('stagger', 880)}>
               <Link className="btn btn--lg" href="/create">
@@ -265,14 +265,15 @@ export default async function HomePage() {
           </div>
           <div {...reveal('stagger')}>
             <p>
-              Mozart Laser is a California-based studio dedicated to the art of precision
-              engraving. We work with premium hardwoods to create gifts and decor that
-              carry meaning — personalized for the people who matter most.
+              Mozart Laser is a one-person studio in California, for people who believe
+              an object made by someone, for someone, carries a connection a factory
+              piece never will. Every piece is engraved and finished by hand.
             </p>
             <p>
-              Whether you start from a product we&rsquo;ve designed or a blank page with
-              your own idea, we treat every order as a collaboration. The result is
-              something that feels genuinely made — because it is.
+              We make them for people who want to ground themselves in what is real:
+              books, beauty, and words worth keeping. An engraving does not fade or
+              scroll away. The result is something that feels genuinely made — because
+              it is.
             </p>
             <dl className="stats">
               <div>

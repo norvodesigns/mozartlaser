@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     template: '%s | Mozart Laser',
   },
   description:
-    'Mozart Laser is a California-based studio dedicated to the art of precision engraving. Custom laser-engraved gifts and home decor on premium hardwood.',
+    'Mozart Laser is a one-person engraving studio in California. Handcrafted, laser-engraved gifts and home decor for people who want real, lasting things.',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',

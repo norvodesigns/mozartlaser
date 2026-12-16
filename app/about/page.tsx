@@ -6,7 +6,7 @@ import { reveal } from '@/lib/reveal';
 export const metadata: Metadata = {
   title: 'About',
   description:
-    'Mozart Laser is a California-based studio dedicated to the art of precision engraving. One person, premium hardwoods, every order handled personally.',
+    'Mozart Laser is a one-person engraving studio in California, making handcrafted pieces for people who want to ground themselves in reality, books and beauty.',
   alternates: { canonical: '/about' },
 };
 
@@ -20,7 +20,8 @@ export default function AboutPage() {
             Every mark the laser makes is a mark that <em>lasts</em>
           </h1>
           <p className="lede">
-            Small business. Big care. Hand-finished in California, one piece at a time.
+            Made by hand in California, one piece at a time, from one maker to the
+            person who keeps it.
           </p>
         </div>
       </section>
@@ -45,15 +46,16 @@ export default function AboutPage() {
             <p>
               Mozart Laser is a small Christian company based in California dedicated to
               bringing beauty into people&rsquo;s homes through laser engravings. We
-              believe craftsmanship matters, meaning matters, and the things you
-              surround yourself with should point to what is good, true, and lasting.
+              make things for people who believe a piece crafted by one person for
+              another carries a real connection, and that the things you surround
+              yourself with should point to what is good, true, and lasting.
             </p>
             <p>
               Every piece we create is designed with intention and engraved with care —
               whether it is a meaningful scripture plaque, a custom keepsake, or a
-              timeless decorative piece. Whether you start from a product we&rsquo;ve
-              designed or a blank page with your own idea, we treat every order as a
-              collaboration.
+              timeless decorative piece. In a culture that moves fast and forgets
+              quickly, an engraving stays. It is a small way to ground yourself in
+              what is real: books, beauty, and the people who matter.
             </p>
             <dl className="stats">
               <div>
@@ -117,8 +119,9 @@ export default function AboutPage() {
         <div className="quotes quotes--lead">
           <figure {...reveal()}>
             <blockquote>
-              “Our mission is to create engraved pieces that inspire faith, spark
-              conversation, and stand the test of time.”
+              “Our mission is to craft engraved pieces by hand that connect the maker
+              and the person who keeps them, inspire faith, and stand the test of
+              time.”
             </blockquote>
             <figcaption>— Caleb, founder</figcaption>
           </figure>
