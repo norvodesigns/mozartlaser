@@ -7,7 +7,7 @@ import { ProductsBrowser } from './ProductsBrowser';
 export const metadata: Metadata = {
   title: 'Products',
   description:
-    'Every piece in the shop: laser engraved plaques, bookmarks, coasters, coins and cutting boards in poplar, pine and acacia. Hand-finished in California, ships in 3–5 days.',
+    'Every piece in the shop: handmade laser engraved plaques, bookmarks, coasters, coins and cutting boards in natural poplar, pine and acacia. Finished by hand in California, ships in 3–5 days.',
   alternates: { canonical: '/products' },
 };
 
@@ -26,8 +26,8 @@ export default async function ProductsPage() {
           Gallery of <em>Crafted Pieces</em>
         </h1>
         <p className="lede">
-          Every piece is cut and finished to order. Anything here can carry a name,
-          a date or a design of your own.
+          Every piece is handmade to order in natural wood and finished by hand.
+          Anything here can carry a name, a date or a design of your own.
         </p>
       </div>
 

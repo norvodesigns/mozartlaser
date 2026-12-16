@@ -39,17 +39,17 @@ const STEPS = [
   {
     n: '02',
     title: 'We Design & Preview',
-    body: 'We compose your design and send a visual proof before anything is engraved. You approve it — or we refine it.',
+    body: 'We draw your design ourselves and send a visual proof before anything is engraved. You approve it — or we refine it.',
   },
   {
     n: '03',
-    title: 'Precision Engraving',
-    body: 'Your piece is laser-engraved on hardwood and finished by hand in California, by the same person who made your proof.',
+    title: 'Made at the Workbench',
+    body: 'Your piece is laser-engraved into natural hardwood, then sanded, sealed and finished by hand in California, by the same person who made your proof.',
   },
   {
     n: '04',
     title: 'Delivered to Your Door',
-    body: 'Carefully packaged and shipped within 3–5 business days. A lasting keepsake, ready to give.',
+    body: 'Carefully packaged and shipped within 3–5 business days. A lasting keepsake, ready for everyday life.',
   },
 ];
 
@@ -90,24 +90,25 @@ export default async function HomePage() {
         <div className="wrap hero__in">
           <div className="hero__copy">
             <p className="eyebrow" {...reveal('rise', 60)}>
-              Custom laser engraving
+              Handmade in California
             </p>
             <h1 className="hero__title">
               <span className="hero__word" {...reveal('mask', 160)}>
-                <span>Precision</span>
+                <span>Handmade</span>
               </span>{' '}
               <span className="hero__word" {...reveal('mask', 320)}>
-                <span>
-                  <em>Laser</em>
-                </span>
+                <span>to</span>
               </span>{' '}
               <span className="hero__word" {...reveal('mask', 480)}>
-                <span>Engraved</span>
+                <span>
+                  <em>Last</em>
+                </span>
               </span>
             </h1>
             <p className="hero__blurb" {...reveal('rise', 700)}>
-              Engraved and finished by hand in California, for people who want real,
-              lasting things. You approve a proof before anything is engraved.
+              Natural wood, engraved and finished by hand at a California workbench,
+              for people who will pay a little more for real time and care. You approve
+              a proof before anything is engraved.
             </p>
             <div className="hero__cta" {...reveal('stagger', 880)}>
               <Link className="btn btn--lg" href="/create">
@@ -265,15 +266,15 @@ export default async function HomePage() {
           </div>
           <div {...reveal('stagger')}>
             <p>
-              Mozart Laser is a one-person studio in California, for people who believe
-              an object made by someone, for someone, carries a connection a factory
-              piece never will. Every piece is engraved and finished by hand.
+              Mozart Laser is handmade luxury for everyday life. Every piece starts as
+              natural wood on a California workbench, where one person spends the hours
+              it takes to engrave it, sand it, seal it and finish it by hand.
             </p>
             <p>
-              We make them for people who want to ground themselves in what is real:
-              books, beauty, and words worth keeping. An engraving does not fade or
-              scroll away. The result is something that feels genuinely made — because
-              it is.
+              It is for people who will pay a little extra for that time and care, and
+              who want to feel something each time they pick it up: beauty, appreciation,
+              the grain of real wood. An engraving is a mark that stays. The result is
+              something that feels genuinely made — because it is.
             </p>
             <dl className="stats">
               <div>
@@ -310,7 +311,7 @@ export default async function HomePage() {
             Ready to <em>Create?</em>
           </h2>
           <p>
-            Tell us your idea — we handle everything else. Custom gifts starting at
+            Tell us your idea and we will make it by hand. Custom gifts starting at
             $5.99. Free personalization on every order.
           </p>
           <Link className="btn btn--inverse btn--lg" href="/create">

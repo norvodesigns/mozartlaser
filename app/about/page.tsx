@@ -6,7 +6,7 @@ import { reveal } from '@/lib/reveal';
 export const metadata: Metadata = {
   title: 'About',
   description:
-    'Mozart Laser is a one-person engraving studio in California, making handcrafted pieces for people who want to ground themselves in reality, books and beauty.',
+    'Mozart Laser makes handmade, natural luxury: laser engravings made and finished by hand at a California workbench, for people who value the time and care behind what they own.',
   alternates: { canonical: '/about' },
 };
 
@@ -46,16 +46,17 @@ export default function AboutPage() {
             <p>
               Mozart Laser is a small Christian company based in California dedicated to
               bringing beauty into people&rsquo;s homes through laser engravings. We
-              make things for people who believe a piece crafted by one person for
-              another carries a real connection, and that the things you surround
+              make handmade pieces in natural wood for people who will pay a little extra
+              for the time and care behind them, and who believe the things you surround
               yourself with should point to what is good, true, and lasting.
             </p>
             <p>
               Every piece we create is designed with intention and engraved with care —
               whether it is a meaningful scripture plaque, a custom keepsake, or a
-              timeless decorative piece. In a culture that moves fast and forgets
-              quickly, an engraving stays. It is a small way to ground yourself in
-              what is real: books, beauty, and the people who matter.
+              timeless decorative piece. Each one means hours at the workbench, making
+              marks into a real surface that will outlast the years, so it can bring a
+              little beauty and appreciation into an ordinary day. It is made by a
+              person, for a person.
             </p>
             <dl className="stats">
               <div>
@@ -99,7 +100,8 @@ export default function AboutPage() {
             <h3>Meaning</h3>
             <p>
               We create pieces that carry weight — scripture, landmarks, personal
-              moments. Things worth keeping. Things worth giving.
+              moments — in natural wood that shows its grain. Things worth keeping.
+              Things worth giving.
             </p>
           </div>
           <div className="step" {...reveal()}>

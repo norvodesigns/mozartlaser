@@ -83,9 +83,15 @@ See the motion rule below.
     `styles/site.css`. Add new hover displacements to the `transform: none` list
     there; don't start a second block. Page reveals need nothing there: the engine
     never arms under that preference.
-- **Voice**: plain sentences, no exclamation marks, no "luxury/premium/elevate/
-  curated/artisanal". Say the material and the turnaround before you say it's lovely.
+- **Voice**: plain sentences, no exclamation marks, no "premium/elevate/curated/
+  artisanal". Say the material and the turnaround before you say it's lovely.
   Sentence case except eyebrow lines, which are uppercase in the markup. No emoji.
+- **Brand heart** (Caleb, 16 Dec 2026): the brand is identified by four words:
+  luxury, handmade, natural, uniquely human. It is for people willing to pay a
+  little extra for the time and care in a piece, the hours at the workbench making
+  marks into a surface that will last, so they can enjoy it every day. "Luxury" is
+  his word and allowed; use it sparingly. Copy on every page, the blog and every
+  product description should carry this.
 
 ## Stack
 

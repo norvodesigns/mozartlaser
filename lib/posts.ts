@@ -1,5 +1,6 @@
-// Journal posts, lifted verbatim from the previous site's blog page.
-// Copy is Caleb's — only the markup around it has changed.
+// Journal posts, first lifted from the previous site's blog page. Reworded on
+// 16 Dec 2026 at Caleb's request around the brand's heart: luxury, handmade,
+// natural and uniquely human. Facts and process details are his, unchanged.
 
 export type PostBlock =
   | { type: 'p'; html: string }
@@ -28,7 +29,7 @@ export const posts: Post[] = [
     "titleHtml": "Introducing the Landmarks of <em>Aviation</em> Coaster Series",
     "tag": "New Release",
     "date": "April 2026",
-    "subtitle": "For the people who love aviation.",
+    "subtitle": "Handmade for the people who love aviation.",
     "hero": {
       "src": "/products/landmarks-of-aviation/front-view.png",
       "alt": "Landmarks of Aviation Coaster Series — laser engraved wood"
@@ -42,7 +43,7 @@ export const posts: Post[] = [
       },
       {
         "type": "p",
-        "html": "The Landmarks of Aviation Coaster Series is a set of hand-engraved wooden coasters, each featuring a legendary aircraft burned into the surface with the same precision we bring to every piece we make. These aren't decorative placeholders — they're conversation starters, collector pieces, and the kind of thing that earns a permanent spot on a desk or shelf because it actually means something to the person who owns it."
+        "html": "The Landmarks of Aviation Coaster Series is a set of natural wood coasters, each with a legendary aircraft marked into the surface at our workbench, with the same hours of care we give every piece we make. These aren't decorative placeholders — they're conversation starters, collector pieces, and the kind of thing that earns a permanent spot on a desk or shelf because it actually means something to the person who owns it."
       },
       {
         "type": "quote",
@@ -70,7 +71,7 @@ export const posts: Post[] = [
       },
       {
         "type": "p",
-        "html": "<strong>Built to Last, Built to Use:</strong> The sealing and polishing process means the engravings hold up over time, and the coasters are thick enough to actually protect a surface. They're meant to be used, not just displayed — though plenty of people display them anyway."
+        "html": "<strong>Built to Last, Built to Use:</strong> The sealing and polishing process means the engravings hold up over time, and the coasters are thick enough to actually protect a surface. They're meant to be used, not just displayed — though plenty of people display them anyway. That is the point of something made by hand: it earns its place in your everyday life, one cup of coffee at a time."
       }
     ]
   },
@@ -80,14 +81,14 @@ export const posts: Post[] = [
     "titleHtml": "How the <em>Dragon Coin</em> Was Made",
     "tag": "New Release",
     "date": "April 2026",
-    "subtitle": "A small piece, built with precision from start to finish.",
+    "subtitle": "A small piece, made slowly and by hand from start to finish.",
     "hero": null,
     "heroCaption": "The finished Dragon Coin — sealed and ready for your bookshelf.",
-    "excerpt": "Most people only see the final product. But what makes something like this worth owning is the process behind…",
+    "excerpt": "Most people only see the final product. But what makes something like this worth owning is the time behind it: the hours at the workbench…",
     "blocks": [
       {
         "type": "p",
-        "html": "Most people only see the final product. But what makes something like this worth owning is the process behind it."
+        "html": "Most people only see the final product. But what makes something like this worth owning is the time behind it: the hours at the workbench before a two inch piece of natural wood is ready to leave."
       },
       {
         "type": "p",
@@ -112,7 +113,7 @@ export const posts: Post[] = [
       },
       {
         "type": "p",
-        "html": "This little coin is made to sit on your desk, your shelf, or alongside your books to remind you to read them!"
+        "html": "This little coin is made to sit on your desk, your shelf, or alongside your books to remind you to read them. Small as it is, it carries real hours of handwork, and it is made to outlast the books beside it."
       }
     ]
   },
@@ -140,7 +141,7 @@ export const posts: Post[] = [
       },
       {
         "type": "p",
-        "html": "<strong>Why People Actually Keep These:</strong> People hold onto things that feel personal. Not complicated — just personal. A place they recognize. A verse that means something. A design that feels familiar. That's what makes someone keep something long-term instead of tossing it aside. That's the whole idea behind Mozart Laser. Clean designs, real materials, no shortcuts."
+        "html": "<strong>Why People Actually Keep These:</strong> People hold onto things that feel personal. Not complicated — just personal. A place they recognize. A verse that means something. A design that feels familiar. And they can feel when a person made something by hand. That's what makes someone keep something long-term instead of tossing it aside. That's the whole idea behind Mozart Laser: handmade pieces in natural wood, with the time and care left in. Clean designs, real materials, no shortcuts."
       },
       {
         "type": "image",
@@ -149,7 +150,7 @@ export const posts: Post[] = [
       },
       {
         "type": "p",
-        "html": "<strong>The Big Ben Plaque:</strong> The newest piece is the Big Ben plaque, engraved into poplar wood. The detail of the tower comes through clean, and the natural grain of the wood gives it just enough variation to make each one feel slightly different. It doesn't look mass-produced, because it's not."
+        "html": "<strong>The Big Ben Plaque:</strong> The newest piece is the Big Ben plaque, engraved into natural poplar and finished by hand. The detail of the tower comes through clean, and the grain of the wood gives it just enough variation to make each one feel slightly different. It doesn't look mass-produced, because it's not."
       },
       {
         "type": "p",
@@ -157,7 +158,7 @@ export const posts: Post[] = [
       },
       {
         "type": "p",
-        "html": "<strong>It's Also Discounted Right Now!</strong> Since it's a new release, it's currently priced lower than it normally will be."
+        "html": "<strong>It's Also Discounted Right Now.</strong> Since it's a new release, it's currently priced lower than it normally will be."
       }
     ]
   },
@@ -197,7 +198,7 @@ export const posts: Post[] = [
       },
       {
         "type": "p",
-        "html": "The final step is hand-finishing — a light sand to knock back any char smell, then a protective sealing spray to help the engraving last and stay sharp. We only ship it to you when we feel it is good enough to display in our own home."
+        "html": "The final step is hand-finishing — a light sand to knock back any char smell, then a protective sealing spray to help the engraving last and stay sharp. We only ship it to you when we feel it is good enough to display in our own home. Three versions, test burns and a finish by hand add up to hours for a single plaque, and that time is what you are paying for."
       }
     ]
   },
@@ -207,7 +208,7 @@ export const posts: Post[] = [
     "titleHtml": "Wood Types We Use <em>and Why</em>",
     "tag": "Process",
     "date": "February 2026",
-    "subtitle": "Not all wood engraves the same. Here's how we choose.",
+    "subtitle": "Not all wood engraves the same. Here's how we choose, and why it is always natural wood.",
     "hero": {
       "src": "/media/wood.jpg",
       "alt": "Pine wood grain — laser engraving material"
@@ -234,7 +235,7 @@ export const posts: Post[] = [
       },
       {
         "type": "p",
-        "html": "When you place a custom order, just let us know if you have a preference — or describe what you're going for and we'll make the call. We keep multiple species in stock and can usually match the right wood to the right project."
+        "html": "When you place a custom order, just let us know if you have a preference — or describe what you're going for and we'll make the call. We keep multiple species in stock and can usually match the right wood to the right project. Whatever the species, it is real wood, and the grain you see in your piece is the tree's own."
       }
     ]
   },
@@ -250,11 +251,11 @@ export const posts: Post[] = [
       "alt": "Mozart Laser workshop — California laser engraving studio"
     },
     "heroCaption": null,
-    "excerpt": "Mozart Laser started with a simple frustration — most gifts feel temporary. They're used for a while, then forgotten. We wanted to make something different. Using real wood and precise engraving, each piece is designed…",
+    "excerpt": "Mozart Laser started with a simple frustration — most gifts feel temporary. They're used for a while, then forgotten. We wanted to make something different: handmade, natural, and uniquely human…",
     "blocks": [
       {
         "type": "p",
-        "html": "Mozart Laser started with a simple frustration — most gifts feel temporary. They're used for a while, then forgotten. We wanted to make something different. Using real wood and precise engraving, each piece is designed to feel intentional from the start."
+        "html": "Mozart Laser started with a simple frustration — most gifts feel temporary. They're used for a while, then forgotten. We wanted to make something different: handmade, natural, and uniquely human. Using real wood and engraving done at our own workbench, each piece is designed to feel intentional from the start."
       },
       {
         "type": "quote",
@@ -263,6 +264,10 @@ export const posts: Post[] = [
       {
         "type": "p",
         "html": "The name came from a simple idea: great craft should feel like music. Precise, intentional, and worth sitting with. Mozart wrote pieces that were technically demanding and emotionally immediate at the same time. That's what we want every engraving to be."
+      },
+      {
+        "type": "p",
+        "html": "Mozart Laser is for people who are willing to pay a little extra for the time and care that go into a thing: the hours spent hunched over a workbench, making marks into a physical surface that will withstand the test of time. Then it goes home with you and becomes part of everyday life, and each time you pick it up you get a small moment of beauty, appreciation and the feel of natural wood."
       },
       {
         "type": "p",

@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     template: '%s | Mozart Laser',
   },
   description:
-    'Mozart Laser is a one-person engraving studio in California. Handcrafted, laser-engraved gifts and home decor for people who want real, lasting things.',
+    'Handmade, natural luxury from a one-person engraving studio in California: laser-engraved gifts and home decor, finished by hand to last.',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
@@ -48,14 +48,14 @@ export const metadata: Metadata = {
     url: SITE_URL,
     title: 'Custom Laser Engraved Gifts & Home Decor | Mozart Laser – California',
     description:
-      'Custom laser-engraved gifts and home decor on premium hardwood. Hand-finished in California, ships in 3–5 days.',
+      'Handmade laser-engraved gifts and home decor in natural wood. Finished by hand in California, ships in 3–5 days.',
     images: ['/brand/wordmark-ink.png'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Custom Laser Engraved Gifts & Home Decor | Mozart Laser',
     description:
-      'Custom laser-engraved gifts and home decor on premium hardwood. Hand-finished in California.',
+      'Handmade laser-engraved gifts and home decor in natural wood. Finished by hand in California.',
     images: ['/brand/wordmark-ink.png'],
   },
   robots: { index: true, follow: true },

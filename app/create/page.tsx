@@ -33,7 +33,7 @@ export default async function CreatePage() {
           </h1>
           <p className="lede">
             A name, a date, a photo, a design. Answer three short steps and we will
-            send a proof before anything is cut.
+            send a proof before anything is cut, then make it by hand.
           </p>
         </div>
 

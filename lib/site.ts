@@ -6,7 +6,7 @@ export const PROMISES = [
   'Ships in 3–5 Days',
   'Satisfaction Guaranteed',
   'Design Preview Included',
-  'Premium Hardwood Materials',
+  'Natural Hardwood, Made by Hand',
 ] as const;
 
 export const CONTACT_EMAIL = 'mozartlaser@gmail.com';

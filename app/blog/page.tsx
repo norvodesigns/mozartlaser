@@ -8,7 +8,7 @@ import { reveal } from '@/lib/reveal';
 export const metadata: Metadata = {
   title: 'Blog',
   description:
-    'How the pieces get made: the woods we use and why, how a design becomes a cut file, and why we started Mozart Laser.',
+    'The hours behind each handmade piece: how a design becomes a mark in natural wood, the woods we use and why, and why we started Mozart Laser.',
   alternates: { canonical: '/blog' },
 };
 
@@ -16,13 +16,14 @@ export default function BlogPage() {
   return (
     <section className="wrap section">
       <div className="head" {...reveal('stagger')}>
-        <p className="eyebrow">From the studio</p>
+        <p className="eyebrow">From the workbench</p>
         <h1>
           The <em>Blog</em>
         </h1>
         <p className="lede">
-          How the pieces get made, what the woods do differently, and the thinking
-          behind the designs.
+          The hours behind each piece: how a design becomes a mark in natural wood,
+          what the woods do differently, and why handmade things are worth a little
+          more.
         </p>
       </div>
 

@@ -55,9 +55,9 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Adventurer's Bookmark",
     "wood": "poplar",
     "material": "poplar · 0.15\" thick · 6\" x 1.25\"",
-    "description": "Mountain contours and compass design laser-cut from premium poplar. The kind of bookmark you don't lose because you actually want to keep it. Rich dark grain makes the engraving pop beautifully.",
+    "description": "Mountain contours and a compass design laser-cut from natural poplar and finished by hand. The kind of bookmark you don't lose because you actually want to keep it. Rich dark grain makes the engraving stand out.",
     "bullets": [
-      "Premium poplar — rich dark grain",
+      "Natural poplar — rich dark grain",
       "Mountain contours and compass design",
       "Perfect gift for readers and adventurers"
     ],
@@ -78,7 +78,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Avalon Bay, Catalina Island Laser Engraved Plaque",
     "wood": "poplar",
     "material": "poplar wood · Hand-finished · Wall-ready",
-    "description": "The tranquil beauty of Catalina Island's Avalon Bay, captured in natural poplar wood. Rolling hills, the iconic waterside pavilion, swaying palms — every detail of this coastal scene engraved with precision and care. A natural gift for anyone with a connection to California's coast.",
+    "description": "The tranquil beauty of Catalina Island's Avalon Bay, marked into natural poplar. Rolling hills, the iconic waterside pavilion, swaying palms — every detail of this coastal scene engraved and finished by hand. A natural gift for anyone with a connection to California's coast.",
     "bullets": [
       "Avalon Bay scene — pavilion, palms, and rolling hills",
       "Natural poplar grain visible through the engraving",
@@ -101,7 +101,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Big Ben Plaque",
     "wood": "poplar",
     "material": "Poplar wood · Hand-finished · ~8x10 in",
-    "description": "A detailed engraving of Big Ben into poplar wood. The natural grain gives each piece enough variation to feel unique — it doesn't look mass-produced, because it's not. Classic without being boring.",
+    "description": "A detailed engraving of Big Ben in natural poplar, finished by hand. The grain gives each piece its own variation — it doesn't look mass-produced, because it's not. Classic without being boring.",
     "bullets": [
       "Detailed Big Ben — every tier rendered",
       "Natural poplar grain makes each piece unique",
@@ -124,7 +124,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Dragon Coin",
     "wood": "poplar",
     "material": "Poplar Wood · 2\" diameter · Double-sided",
-    "description": "Laser-engraved onto natural Poplar Wood with an adorable dragon on front and Book Dragon on the reverse. Laser-cut edges are impossibly smooth. Sealed and hand-finished.",
+    "description": "Laser-engraved into natural poplar with a friendly dragon on the front and Book Dragon on the reverse, then cut from the plank, sanded and sealed by hand. The laser-cut edges are smooth and soft to hold. A small handmade companion for your desk, your shelf, or the books beside it.",
     "bullets": [
       "Dragon engraving front — Book Dragon reverse",
       "Laser-cut edges — buttery smooth finish",
@@ -147,7 +147,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Laser Engraved Celtic Cross Wooden Cutting Board",
     "wood": null,
     "material": "Hardwood · Food-safe · ~12x9 in",
-    "description": "A detailed Celtic cross laser-engraved across a full hardwood cutting board. Intricate knotwork engraved with precision — equally at home as a kitchen workhorse or a striking display piece.",
+    "description": "A detailed Celtic cross laser-engraved across a full hardwood cutting board. Intricate knotwork, engraved and finished by hand — at home as an everyday kitchen board or as a display piece.",
     "bullets": [
       "Full-surface Celtic knotwork — precisely engraved",
       "Food-safe hardwood — works as a real cutting board",
@@ -170,7 +170,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Cross Design with John 14:27",
     "wood": "pine",
     "material": "Pine wood · Hand-finished · Wall-ready",
-    "description": "A beautiful ornate wooden cross with a rose wrapping around it and John 14:27 engraved beneath. Precision-cut and laser engraved on premium pine for a timeless display — the kind of piece that carries meaning every time you see it.",
+    "description": "An ornate wooden cross with a rose wrapping around it and John 14:27 engraved beneath. Cut and engraved in natural pine and finished by hand — the kind of piece that carries meaning every time you see it.",
     "bullets": [
       "Ornate cross with rose design and John 14:27",
       "Precision laser engraving on natural pine wood",
@@ -193,7 +193,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Custom Animal Plaque",
     "wood": "pine",
     "material": "Pine wood · Hand-finished · Custom engraved",
-    "description": "Upload a photo of your pet and have it custom engraved on natural pine wood. Use a clear, distinct picture with your pet against a plain background for best results. Want your pet's name underneath or any other additions? Describe your design in the \"Requested Changes\" box when customizing.",
+    "description": "Upload a photo of your pet and we'll engrave it into natural pine and finish it by hand. Use a clear, distinct picture with your pet against a plain background for best results. Want your pet's name underneath or any other additions? Describe your design in the \"Requested Changes\" box when customizing.",
     "bullets": [
       "Your pet's photo engraved with precision on pine wood",
       "Add a name, date, or custom text — just describe it",
@@ -216,7 +216,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Custom Wood Coaster",
     "wood": "pine",
     "material": "Pine wood · 4\" x 4\" · Fully custom",
-    "description": "A fully customizable wooden coaster — bring your own logo, artwork, text, or design idea and we'll laser engrave it with precision. Made from durable pine wood, sealed for protection, and ready for daily use. Ideal for home décor, business branding, or personalized gifts.",
+    "description": "A fully customizable wooden coaster — bring your own logo, artwork, text, or design idea and we'll engrave it and finish it by hand. Natural pine, sealed for protection and ready for daily use. Ideal for home décor, business branding, or personalized gifts.",
     "bullets": [
       "Fully custom — your logo, text, or artwork",
       "Durable pine wood with protective seal",
@@ -238,7 +238,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Train Plaque",
     "wood": "poplar",
     "material": "Poplar wood · Hand-finished · ~8x10 in",
-    "description": "This engraved train plaque has a quiet kind of presence. The locomotive is drawn with incredible precision — every bolt, pipe, and curve rendered clearly without feeling cluttered. The natural wood grain shows through the engraving just enough to give it warmth. Each plaque ends up a little different because of that.",
+    "description": "This engraved train plaque has a quiet kind of presence. The locomotive is drawn with great precision — every bolt, pipe, and curve rendered clearly without feeling cluttered. The natural grain shows through the engraving just enough to give it warmth, and because each plaque is finished by hand, each one ends up a little different.",
     "bullets": [
       "Highly precise locomotive — every bolt and pipe visible",
       "Natural poplar grain adds warmth to every piece",
@@ -262,7 +262,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Golden Gate Bridge Plaque",
     "wood": "poplar",
     "material": "Poplar wood · Hand-finished · Wall-ready",
-    "description": "A detailed engraving of the Golden Gate Bridge rendered in natural poplar wood. The cables, towers, and surrounding landscape are captured with sharp precision — the kind of piece that looks equally at home in an office or a living room. Each plaque is hand-finished in California.",
+    "description": "A detailed engraving of the Golden Gate Bridge in natural poplar. The cables, towers, and surrounding landscape are captured with sharp precision, and each plaque is finished by hand in California — a piece made to hang where you will see it every day.",
     "bullets": [
       "Detailed cable and tower engraving — sharp and precise",
       "Natural poplar grain visible through the engraving",
@@ -285,7 +285,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Historia Bookmark",
     "wood": "poplar",
     "material": "poplar · 0.15\" thick · 6\" x 1.25\"",
-    "description": "Laser-engraved on rich poplar, the Historia Bookmark maps the ancient Mediterranean in stunning detail — sailing ships, the Library of Alexandria, key classical cities, and the Greek word Ιστορία at the top. A subtle timeline runs along the bottom so you're literally holding centuries of history in your hand while you read. The engraving has real depth, the wood feels solid and warm, and a blue tassel gives it a finished, premium touch.",
+    "description": "Laser-engraved on natural poplar and finished by hand, the Historia Bookmark maps the ancient Mediterranean in fine detail — sailing ships, the Library of Alexandria, key classical cities, and the Greek word Ιστορία at the top. A subtle timeline runs along the bottom, so you hold centuries of history in your hand while you read. The engraving has real depth, the wood feels solid and warm, and a blue tassel finishes it.",
     "bullets": [
       "Detailed vintage Mediterranean map with historical landmarks",
       "Rich poplar grain with deep, precise engraving",
@@ -308,7 +308,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Jane Austen Quote Bookmark",
     "wood": "poplar",
     "material": "poplar · 0.15\" thick · 6\" x 1.25\"",
-    "description": "A bookmark laser-engraved on rich poplar featuring a quote from Jane Austen, paired with elegant illustration work that suits the source material. Finished with a wood stain and sealant. The kind of thing a reader keeps.",
+    "description": "A bookmark laser-engraved on natural poplar featuring a quote from Jane Austen, paired with illustration work that suits the source material. Stained, sealed and finished by hand. The kind of thing a reader keeps.",
     "bullets": [
       "Jane Austen quote with elegant engraved illustration",
       "Rich poplar with wood stain and sealant finish",
@@ -330,7 +330,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Landmarks of Aviation - Coaster set",
     "wood": "pine",
     "material": "Pine Wood · Protective seal finish · Set of 3",
-    "description": "The story of aviation, right on your desk. Three of the most iconic aircraft ever built — the Wright Flyer, where it all began; the Boeing 747-400, which made global travel possible at scale; and the Concorde, the peak of speed and engineering. Each coaster is laser engraved into real wood with a clean, timeless style, then sealed with a protective finish that holds up through daily use. Not just a coaster set — a small tribute to progress.",
+    "description": "The story of aviation, right on your desk. Three of the most iconic aircraft ever built — the Wright Flyer, where it all began; the Boeing 747-400, which made global travel possible at scale; and the Concorde, the peak of speed and engineering. Each one is laser engraved into real pine with a clean, timeless style, then sealed and finished by hand so it holds up through daily use. A small, handmade tribute to progress.",
     "bullets": [
       "Wright Flyer, Boeing 747-400, and Concorde — all three legends",
       "Real wood with natural grain — each piece slightly unique",
@@ -353,10 +353,10 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Leaf Bookmark",
     "wood": "poplar",
     "material": "poplar · 0.15\" thick · 6\" x 1.25\"",
-    "description": "A bold layered leaf design engraved into rich poplar wood. The contrast between the dark poplar and the precise laser engraving creates real depth. The kind of object that makes reading feel more intentional.",
+    "description": "A bold layered leaf engraved into natural poplar and finished by hand. The contrast between the dark poplar and the engraving creates real depth — the kind of object that makes reading feel more intentional.",
     "bullets": [
       "Bold layered leaf — precise depth engraving",
-      "Premium poplar with natural dark grain",
+      "Natural poplar with a dark grain",
       "Thoughtful gift for any book lover"
     ],
     "images": [
@@ -376,7 +376,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Literary Quote Bookmark Pack",
     "wood": "poplar",
     "material": "poplar · Pack of 2 · Stain & sealant finish",
-    "description": "Two bookmarks, one price. A Tolkien quote paired with a quill pen design, and a Jane Austen quote with elegant illustration work — both laser-engraved on rich poplar with a wood stain and sealant finish. A natural gift for any reader.",
+    "description": "Two bookmarks, one price. A Tolkien quote paired with a quill pen design, and a Jane Austen quote with illustration work — both laser-engraved on poplar and finished by hand with a wood stain and sealant. A natural gift for any reader.",
     "bullets": [
       "Tolkien quill pen design + Jane Austen literary illustration",
       "Rich poplar with wood stain and sealant finish",
@@ -399,7 +399,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Moon Relief Plaque – Laser-Engraved Lunar Surface in Solid Wood",
     "wood": "poplar",
     "material": "Poplar wood · Hand-finished · Relief engraved",
-    "description": "A textured lunar surface relief engraved into natural poplar wood, highlighting the craters, ridges, and quiet detail of the moon. Each piece is individually made and hand-finished — the depth of the engraving shifts with the light, giving it a presence that's hard to put down.",
+    "description": "A textured lunar surface relief engraved into natural poplar, highlighting the craters, ridges, and quiet detail of the moon. Each piece is individually made and finished by hand — the depth of the engraving shifts with the light, giving it a presence that's hard to put down.",
     "bullets": [
       "Textured lunar surface with real engraved depth",
       "Natural poplar — grain visible through the engraving",
@@ -422,7 +422,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "National Parks Coaster Set",
     "wood": null,
     "material": "Hardwood · Food-safe sealed · 3.5\" diameter · Set of 4",
-    "description": "Four premium wooden coasters featuring Yosemite, Yellowstone, Grand Canyon, and Zion — each engraved with precision and sealed for daily use. Conversation starters, collector pieces, the kind that earns a permanent spot on any coffee table.",
+    "description": "Four wooden coasters featuring Yosemite, Yellowstone, Grand Canyon, and Zion — each engraved and sealed by hand for daily use. A quiet bit of the outdoors on your coffee table, made to be used every day and kept for years.",
     "bullets": [
       "Set of 4 — Yosemite, Yellowstone, Grand Canyon, Zion",
       "Food-safe sealed finish — built for real daily use",
@@ -445,7 +445,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Stone, Steel, and Sky - Triptych",
     "wood": "poplar",
     "material": "Poplar wood · Hand-finished · Set of 3 plaques",
-    "description": "Three engraved plaques — the moon, the Golden Gate Bridge, and Big Ben — designed to be displayed as a gallery wall or given individually. Each hand-finished on poplar wood.",
+    "description": "Three engraved plaques — the moon, the Golden Gate Bridge, and Big Ben — made to be displayed as a gallery wall or given individually. Each one is engraved into natural poplar and finished by hand.",
     "bullets": [
       "Moon, Golden Gate, Big Ben — three iconic subjects",
       "Display together or give individually",
@@ -467,10 +467,10 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Tolkien Quote Bookmark",
     "wood": null,
     "material": "Walnut · 0.15\" thick · 6\" x 1.25\"",
-    "description": "A bookmark engraved with a quote from J.R.R. Tolkien's <em>Lord of the Rings</em>, paired with a quill pen illuminated by the moon. Finished with a high-quality wood stain and sealant — the kind of bookmark that feels at home in a well-loved book.",
+    "description": "A bookmark engraved with a quote from J.R.R. Tolkien's <em>Lord of the Rings</em>, paired with a quill pen illuminated by the moon. Stained, sealed and finished by hand — the kind of bookmark that feels at home in a well-loved book, and stays there for years.",
     "bullets": [
       "Tolkien quote with moonlit quill pen illustration",
-      "High-quality wood stain and sealant finish",
+      "Stained, sealed and finished by hand",
       "Perfect for Tolkien fans and fantasy readers"
     ],
     "images": [
@@ -489,11 +489,11 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Wanderer Bookmark",
     "wood": "poplar",
     "material": "poplar · 0.15\" thick · 6\" x 1.25\"",
-    "description": "Escape into your next adventure with the Wanderer Bookmark — a beautifully laser-engraved wooden bookmark inspired by mountains, exploration, and the timeless quote, “Not all those who wander are lost.” Crafted from premium wood with a rustic natural finish, it adds a calm, adventurous touch to every book you open.",
+    "description": "A natural wood bookmark inspired by mountains, exploration, and the timeless quote, “Not all those who wander are lost.” Engraved and finished by hand with a rustic natural finish, it adds a calm, adventurous touch to every book you open.",
     "bullets": [
       "Precision laser-engraved mountain and moon artwork",
       "Inspirational “Not all those who wander are lost” quote",
-      "Premium wood construction with rustic natural grain",
+      "Natural poplar with a rustic grain",
       "Lightweight, slim, and durable design",
       "Attached cord tassel for easy page finding",
       "Perfect gift for readers, travelers, and outdoor lovers"
@@ -515,10 +515,10 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Wooden Cutting Board with Ship",
     "wood": "acacia",
     "material": "Acacia wood · Food-safe finish · ~12x9 in",
-    "description": "An ornate acacia wood cutting board with a highly detailed ship engraving. The natural variation in acacia — warm tones and flowing grain — makes this one of our most visually striking pieces.",
+    "description": "An acacia wood cutting board with a highly detailed ship engraving, finished by hand. The natural variation in acacia — warm tones and flowing grain — makes this one of our most striking pieces, and it is made to be used in your kitchen every day.",
     "bullets": [
       "Full-surface ship engraving — highly detailed",
-      "Premium acacia wood with rich natural grain",
+      "Natural acacia with a rich grain",
       "Food-safe — works as cutting board or display"
     ],
     "images": [
@@ -538,7 +538,7 @@ const staticCatalogue: StaticProduct[] = [
     "checkoutName": "Wooden Dove Plaque - Psalm 46:5",
     "wood": "pine",
     "material": "Pine wood · Hand-finished · Wall-ready",
-    "description": "A graceful dove in flight with Psalm 46:5 engraved beneath — laser-cut and engraved on natural pine wood. A meaningful piece of Christian wall décor that works equally well as a gift or as something to keep. Hand-finished in California.",
+    "description": "A graceful dove in flight with Psalm 46:5 engraved beneath, cut and engraved in natural pine and finished by hand in California. A meaningful piece of Christian wall décor that works equally well as a gift or as something to keep.",
     "bullets": [
       "Dove design with Psalm 46:5 engraved beneath",
       "Natural pine grain visible through the engraving",
