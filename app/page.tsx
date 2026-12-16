@@ -312,7 +312,7 @@ export default async function HomePage() {
           </h2>
           <p>
             Tell us your idea and we will make it by hand. Custom gifts starting at
-            $5.99. Free personalization on every order.
+            $8, and we email you a proof before anything is cut.
           </p>
           <Link className="btn btn--inverse btn--lg" href="/create">
             Start Your Custom Order
