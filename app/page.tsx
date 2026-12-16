@@ -119,7 +119,7 @@ export default async function HomePage() {
               </Link>
             </div>
             <p className="hero__assure" {...reveal('fade', 1120)}>
-              Free personalization · Design preview included · Ships in 3–5 days
+              Personalized to order · Design preview included · Ships in 3–5 days
             </p>
           </div>
 

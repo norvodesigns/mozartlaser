@@ -2,7 +2,7 @@
 export const PROMISES = [
   'Handcrafted in California',
   'Custom Laser Engraving',
-  'Free Personalization',
+  'Personalized to Order',
   'Ships in 3–5 Days',
   'Satisfaction Guaranteed',
   'Design Preview Included',

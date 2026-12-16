@@ -37,7 +37,7 @@ export default async function CreatePage() {
     <section className="section">
       <div className="wrap">
         <div className="head" {...reveal('stagger')}>
-          <p className="eyebrow">Free personalization</p>
+          <p className="eyebrow">Made to order</p>
           <h1>
             Tell us what you <em>want</em>
           </h1>
