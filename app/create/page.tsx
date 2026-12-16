@@ -20,6 +20,7 @@ export default async function CreatePage() {
     slug: product.slug,
     name: product.name,
     images: product.images.slice(0, 1),
+    personalizePrice: product.personalizePrice ?? null,
   }));
 
   return (

@@ -40,7 +40,7 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const STEPS = ['The piece', 'The engraving', 'Your details'];
 
 /** All the picker draws. The page sends only this, not the catalogue. */
-export type PickerProduct = Pick<Product, 'slug' | 'name' | 'images'>;
+export type PickerProduct = Pick<Product, 'slug' | 'name' | 'images' | 'personalizePrice'>;
 
 type HandOffValue = { slug: string | null; text: string };
 
@@ -97,7 +97,7 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
 
   const base =
     mode === 'personalize'
-      ? (personalizePrices[slug] ?? PERSONALIZE_FALLBACK)
+      ? (product?.personalizePrice ?? personalizePrices[slug] ?? PERSONALIZE_FALLBACK)
       : (blank?.price ?? 0);
 
   const each = unitPrice(base, quantity, mode === 'scratch');
@@ -445,7 +445,9 @@ export function CreateFlow({ products }: { products: PickerProduct[] }) {
                         image={item.images[0] ?? null}
                         title={item.name}
                         note={formatPrice(
-                          personalizePrices[item.slug] ?? PERSONALIZE_FALLBACK,
+                          item.personalizePrice ??
+                            personalizePrices[item.slug] ??
+                            PERSONALIZE_FALLBACK,
                         )}
                       />
                     ))}

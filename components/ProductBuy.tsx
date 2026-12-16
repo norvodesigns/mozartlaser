@@ -26,7 +26,8 @@ export function ProductBuy({ product }: { product: Product }) {
   const { add } = useCart();
   const [text, setText] = useState('');
 
-  const personalizePrice = personalizePrices[product.slug] ?? PERSONALIZE_FALLBACK;
+  const personalizePrice =
+    product.personalizePrice ?? personalizePrices[product.slug] ?? PERSONALIZE_FALLBACK;
   const engraving = text.trim();
 
   function personalize() {
@@ -45,8 +46,9 @@ export function ProductBuy({ product }: { product: Product }) {
   }
 
   // A made-to-order piece is priced after we see the design, so it has no
-  // straight add-to-cart at all.
-  if (product.custom || !product.stripePriceId) {
+  // straight add-to-cart at all. A fixed-price piece without a Stripe Price
+  // yet still adds to the cart: the line goes up priced, like a /create line.
+  if (product.custom) {
     return (
       <div className="pdp__actions">
         <button type="button" className="btn btn--lg" onClick={personalize}>

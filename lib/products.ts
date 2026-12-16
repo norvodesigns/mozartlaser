@@ -37,6 +37,9 @@ export type Product = {
   images: ProductImage[];
   /** Made to order through the custom flow rather than added to the cart. */
   custom: boolean;
+  /** Price to personalise this piece, set per product in Norvo. Falls back to
+   *  `personalizePrices` in lib/custom.ts, then PERSONALIZE_FALLBACK. */
+  personalizePrice?: number | null;
 };
 
 type StaticProduct = Omit<Product, 'images'> & { images: string[] };
@@ -618,6 +621,7 @@ function fromRemote(row: RemoteProduct): Product {
       height: image.height ?? 1000,
     })),
     custom: row.custom,
+    personalizePrice: row.personalizePrice ?? null,
   };
 }
 
