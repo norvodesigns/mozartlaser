@@ -9,6 +9,7 @@ import {
   BY_MAX,
   ORDER_FROM_KEY,
   ORDERED_IN_LEAF,
+  QUOTE_BORDERS,
   QUOTE_MAX,
   QUOTE_TYPEFACES,
   cleanLine,
@@ -48,12 +49,17 @@ function planFrom(params: URLSearchParams, pieces: LeafPiece[], quotePrice: numb
     const typeface = Object.prototype.hasOwnProperty.call(QUOTE_TYPEFACES, asked)
       ? QUOTE_TYPEFACES[asked]
       : QUOTE_TYPEFACES.serifItalic;
+    const askedBorder = params.get('border') ?? '';
+    const border = Object.prototype.hasOwnProperty.call(QUOTE_BORDERS, askedBorder)
+      ? QUOTE_BORDERS[askedBorder]
+      : 'None';
     // The words with the book under them, as Leaf's preview shows them on the bookmark.
     const detail = [
       'Piece: Quote bookmark',
       `Words: “${quote}”`,
       by ? `Under them: ${by}` : null,
       `Type: ${typeface}`,
+      `Border: ${border}`,
       ORDERED_IN_LEAF,
     ]
       .filter(Boolean)

@@ -44,6 +44,20 @@ export const QUOTE_TYPEFACES: Record<string, string> = {
   sans: 'Work Sans',
 };
 
+/**
+ * The borders and ornaments a quote bookmark can carry, as the app names them
+ * (?border=). Each is original line art for the laser; the workbench burns
+ * leaf-border-<id>.svg with the words. No border leaves the parameter off.
+ */
+export const QUOTE_BORDERS: Record<string, string> = {
+  line: 'Fine line (leaf-border-line.svg)',
+  double: 'Double line (leaf-border-double.svg)',
+  dotted: 'Dotted (leaf-border-dotted.svg)',
+  corners: 'Corners (leaf-border-corners.svg)',
+  sprigs: 'Sprigs, over and under the words (leaf-border-sprigs.svg)',
+  vine: 'Vine (leaf-border-vine.svg)',
+};
+
 /** Longest quote and attribution the buy page accepts from the app's link. */
 export const QUOTE_MAX = 400;
 export const BY_MAX = 200;
