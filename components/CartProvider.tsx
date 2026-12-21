@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { startCheckout } from '@/lib/checkout';
 
 export type CartItem = {
   /** Stable key for the line. Stripe id where there is one, else a made id. */
@@ -25,6 +26,9 @@ export type CartItem = {
   quantity: number;
   /** Engraving notes on a made-to-order line, shown under the name. */
   detail?: string;
+  /** The catalogue piece the line is, or is made from, where there is one. Checkout
+   *  prices a plain piece and picks the shipping rate from it (lib/shipping.ts). */
+  slug?: string;
 };
 
 type CartContextValue = {
@@ -42,10 +46,6 @@ type CartContextValue = {
 };
 
 const STORAGE_KEY = 'cart';
-
-export const CHECKOUT_ENDPOINT =
-  process.env.NEXT_PUBLIC_CHECKOUT_ENDPOINT ??
-  'https://mozart-backend.onrender.com/create-checkout-session';
 
 const CartContext = createContext<CartContextValue | null>(null);
 
@@ -70,6 +70,7 @@ export function readStoredCart(): CartItem[] {
         priceId: raw.priceId ?? null,
         quantity: Math.max(1, Number(raw.quantity) || 1),
         detail: typeof raw.detail === 'string' ? raw.detail : undefined,
+        slug: typeof raw.slug === 'string' ? raw.slug : undefined,
       }));
   } catch {
     return [];
@@ -139,20 +140,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (items.length === 0) return;
     setCheckoutState('loading');
     try {
-      const response = await fetch(CHECKOUT_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        // The backend reads `name`, so send the Stripe-facing one there.
-        body: JSON.stringify({
-          items: items.map((line) => ({
-            ...line,
-            name: line.checkoutName ?? line.name,
-          })),
-        }),
-      });
-      const session = await response.json();
-      if (session?.url) {
-        window.location.href = session.url;
+      const url = await startCheckout(items);
+      if (url) {
+        window.location.href = url;
         return;
       }
       setCheckoutState('error');

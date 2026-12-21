@@ -371,6 +371,8 @@ export function CreateFlow({
       price: total,
       priceId: null,
       detail,
+      // The shop piece it's made from, which sets its shipping rate at checkout.
+      slug: mode === 'personalize' ? slug : undefined,
     });
 
     // This flow is the only place that collects a name/email — the plain

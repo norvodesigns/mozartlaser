@@ -49,6 +49,7 @@ export function ProductBuy({ product }: { product: Product }) {
       checkoutName: product.checkoutName,
       price: product.price,
       priceId: product.stripePriceId,
+      slug: product.slug,
     });
   }
 

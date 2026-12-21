@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CHECKOUT_ENDPOINT, type CartItem } from '@/components/CartProvider';
+import type { CartItem } from '@/components/CartProvider';
+import { startCheckout } from '@/lib/checkout';
 import { formatPrice } from '@/lib/format';
 import {
   BY_MAX,
@@ -89,6 +90,7 @@ function planFrom(params: URLSearchParams, pieces: LeafPiece[], quotePrice: numb
       price: piece.price,
       priceId: piece.priceId,
       quantity: 1,
+      slug: piece.slug,
     },
   };
 }
@@ -120,13 +122,8 @@ export function LeafBuy({
   const checkout = useCallback(async (line: CartItem) => {
     setState('loading');
     try {
-      const response = await fetch(CHECKOUT_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: [{ ...line, name: line.checkoutName ?? line.name }] }),
-      });
-      const session = await response.json();
-      if (session?.url) {
+      const url = await startCheckout([line]);
+      if (url) {
         // Stored only now, on the way out: CartProvider writes its own copy of
         // the cart as it hydrates, which would wipe a line stored any earlier.
         try {
@@ -136,7 +133,7 @@ export function LeafBuy({
           /* Without storage the order is paid but not recorded on the
              success page; the studio still has it in Stripe. */
         }
-        window.location.href = session.url;
+        window.location.href = url;
         return;
       }
       setState('error');
