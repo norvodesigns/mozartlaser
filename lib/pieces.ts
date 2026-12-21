@@ -1,7 +1,8 @@
 // Mozart Laser pieces that carry an NFC tag (Dec 2026).
 //
 // Every tagged piece has one short code, and its tag holds one link:
-// https://mozartlaser.com/p/<code>. On an iPhone with Leaf, iOS opens that link
+// https://www.mozartlaser.com/p/<code> (www, because the bare domain redirects
+// there and Apple won't follow a redirect to read the association file). On an iPhone with Leaf, iOS opens that link
 // straight in the app (the apple-app-site-association file in app/.well-known
 // names Leaf), and Leaf takes it from there. Without Leaf, the link opens
 // app/p/[code], which shows the piece and Get Leaf.
@@ -14,8 +15,8 @@ export const CODE_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
 /** How many letters a new code has: 31^8 is about 850 billion, so two tags never share one by chance. */
 export const CODE_LENGTH = 8;
 
-/** The site's own address, which every tag's link starts with. */
-export const SITE_ORIGIN = 'https://mozartlaser.com';
+/** The site's own address, which every tag's link starts with: www, where the site is served without a redirect. */
+export const SITE_ORIGIN = 'https://www.mozartlaser.com';
 
 /** Leaf on the App Store. */
 export const LEAF_APP_STORE_ID = '6824108907';
