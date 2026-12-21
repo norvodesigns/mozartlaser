@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { newPieceCode, pieceLink } from '@/lib/pieces';
+import { PIECE_KINDS, newPieceCode, pieceLink, type PieceKind } from '@/lib/pieces';
 
-type Made = { code: string; note: string; at: string };
+type Made = { code: string; note: string; at: string; kind?: PieceKind };
 
 const STORE_KEY = 'benchTags';
 
@@ -22,13 +22,14 @@ export function BenchTags() {
   const [code, setCode] = useState('');
   const [note, setNote] = useState('');
   const [copied, setCopied] = useState(false);
+  const [kind, setKind] = useState<PieceKind>('p');
 
   useEffect(() => {
     setMade(load());
     setCode(newPieceCode());
   }, []);
 
-  const link = code ? pieceLink(code) : '';
+  const link = code ? pieceLink(code, kind) : '';
 
   async function copy() {
     try {
@@ -41,7 +42,7 @@ export function BenchTags() {
   }
 
   function keep() {
-    const next = [{ code, note: note.trim(), at: new Date().toISOString() }, ...made].slice(0, 50);
+    const next = [{ code, note: note.trim(), at: new Date().toISOString(), kind }, ...made].slice(0, 50);
     localStorage.setItem(STORE_KEY, JSON.stringify(next));
     setMade(next);
     setCode(newPieceCode());
@@ -62,6 +63,21 @@ export function BenchTags() {
       </div>
 
       <div className="bench__card">
+        <p className="bench__label">The tag goes in a</p>
+        <div className="row" role="radiogroup" aria-label="What the tag goes in">
+          {(Object.keys(PIECE_KINDS) as PieceKind[]).map((each) => (
+            <button
+              key={each}
+              type="button"
+              role="radio"
+              aria-checked={kind === each}
+              className={kind === each ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
+              onClick={() => setKind(each)}
+            >
+              {PIECE_KINDS[each].label}
+            </button>
+          ))}
+        </div>
         <p className="bench__label">Link for this tag</p>
         <p className="bench__link" aria-live="polite">
           {link || '…'}
@@ -92,7 +108,9 @@ export function BenchTags() {
           <ul className="bench__list">
             {made.map((item) => (
               <li key={item.code}>
-                <span className="bench__code">{item.code}</span>
+                <span className="bench__code">
+                  {PIECE_KINDS[item.kind ?? 'p'].path}/{item.code}
+                </span>
                 <span>{item.note || 'No note'}</span>
                 <span className="bench__date">{new Date(item.at).toLocaleDateString()}</span>
               </li>

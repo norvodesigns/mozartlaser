@@ -25,14 +25,27 @@ export const LEAF_APP_STORE_URL = `https://apps.apple.com/app/id${LEAF_APP_STORE
 /** Leaf's app id for universal links: the Apple team id and the bundle id. */
 export const LEAF_APP_ID = 'M46ZNP323Y.com.norvodesigns.leaf';
 
+/**
+ * What a tag is in, which sets the first part of its link. A bookmark (p) opens
+ * its book; a phone rest (r) starts reading when the phone is laid in it and
+ * pauses when it's lifted; a coaster (c) starts the tea timer.
+ */
+export const PIECE_KINDS = {
+  p: { label: 'Bookmark', path: 'p' },
+  r: { label: 'Phone rest', path: 'r' },
+  c: { label: 'Coaster', path: 'c' },
+} as const;
+
+export type PieceKind = keyof typeof PIECE_KINDS;
+
 /** Whether a link's last part can be a piece code. Test codes such as test0001 pass too. */
 export function isPieceCode(code: string): boolean {
   return /^[a-z0-9]{4,16}$/.test(code);
 }
 
 /** The link written onto a piece's tag. */
-export function pieceLink(code: string): string {
-  return `${SITE_ORIGIN}/p/${code}`;
+export function pieceLink(code: string, kind: PieceKind = 'p'): string {
+  return `${SITE_ORIGIN}/${PIECE_KINDS[kind].path}/${code}`;
 }
 
 /** A new random code, from the browser's or Node's crypto. */

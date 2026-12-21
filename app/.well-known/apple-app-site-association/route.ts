@@ -11,7 +11,11 @@ export function GET() {
       details: [
         {
           appIDs: [LEAF_APP_ID],
-          components: [{ '/': '/p/*', comment: 'The tag in a Mozart Laser piece' }],
+          components: [
+            { '/': '/p/*', comment: 'The tag in a Mozart Laser bookmark' },
+            { '/': '/r/*', comment: 'The tag in a Mozart Laser phone rest' },
+            { '/': '/c/*', comment: 'The tag in a Mozart Laser coaster' },
+          ],
         },
       ],
     },
