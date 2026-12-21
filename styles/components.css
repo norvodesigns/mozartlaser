@@ -124,3 +124,15 @@
 .ml-trust__item { display: flex; flex-direction: column; gap: var(--space-1); }
 .ml-trust__term { font-family: var(--font-sans); font-size: 13px; line-height: 16px; font-weight: 500; letter-spacing: 0.06em; color: var(--ink); }
 .ml-trust__detail { font-family: var(--font-sans); font-size: 14px; line-height: 22px; color: var(--ink-subtle); }
+
+/* ---------- Piece tags (app/p, app/bench/tags) ---------- */
+.piece-code { margin: var(--space-6) 0 0; text-align: center; font-size: 12px; line-height: 18px; color: var(--ink-subtle); letter-spacing: 0.08em; }
+.bench { display: flex; flex-direction: column; gap: var(--space-6); max-width: 640px; margin-inline: auto; }
+.bench__card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.bench__label { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.bench__link { margin: 0 0 var(--space-3); font-size: 18px; line-height: 26px; word-break: break-all; user-select: all; }
+.bench__input { font: inherit; padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); margin-bottom: var(--space-3); }
+.bench__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.bench__list li { display: grid; grid-template-columns: 7rem 1fr auto; gap: var(--space-3); font-size: 14px; line-height: 20px; }
+.bench__code { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.bench__date { color: var(--ink-muted); }

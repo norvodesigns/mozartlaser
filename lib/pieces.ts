@@ -1,0 +1,44 @@
+// Mozart Laser pieces that carry an NFC tag (Dec 2026).
+//
+// Every tagged piece has one short code, and its tag holds one link:
+// https://mozartlaser.com/p/<code>. On an iPhone with Leaf, iOS opens that link
+// straight in the app (the apple-app-site-association file in app/.well-known
+// names Leaf), and Leaf takes it from there. Without Leaf, the link opens
+// app/p/[code], which shows the piece and Get Leaf.
+//
+// Codes are made on the bench page (/bench/tags) before the tag is written.
+
+/** The letters a code is made from: no 0, 1, i, l or o, so a code read aloud or copied by hand can't be misread. */
+export const CODE_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
+
+/** How many letters a new code has: 31^8 is about 850 billion, so two tags never share one by chance. */
+export const CODE_LENGTH = 8;
+
+/** The site's own address, which every tag's link starts with. */
+export const SITE_ORIGIN = 'https://mozartlaser.com';
+
+/** Leaf on the App Store. */
+export const LEAF_APP_STORE_ID = '6824108907';
+export const LEAF_APP_STORE_URL = `https://apps.apple.com/app/id${LEAF_APP_STORE_ID}`;
+
+/** Leaf's app id for universal links: the Apple team id and the bundle id. */
+export const LEAF_APP_ID = 'M46ZNP323Y.com.norvodesigns.leaf';
+
+/** Whether a link's last part can be a piece code. Test codes such as test0001 pass too. */
+export function isPieceCode(code: string): boolean {
+  return /^[a-z0-9]{4,16}$/.test(code);
+}
+
+/** The link written onto a piece's tag. */
+export function pieceLink(code: string): string {
+  return `${SITE_ORIGIN}/p/${code}`;
+}
+
+/** A new random code, from the browser's or Node's crypto. */
+export function newPieceCode(): string {
+  const bytes = new Uint8Array(CODE_LENGTH);
+  globalThis.crypto.getRandomValues(bytes);
+  let code = '';
+  for (const byte of bytes) code += CODE_ALPHABET[byte % CODE_ALPHABET.length];
+  return code;
+}
