@@ -37,6 +37,13 @@ export const ORDER_FROM_KEY = 'orderFrom';
 /** The line the order's brief ends with, so the dashboard shows where it came from. */
 export const ORDERED_IN_LEAF = 'Ordered in: Leaf';
 
+/** The faces a quote bookmark can be engraved in, as the app names them (?type=). */
+export const QUOTE_TYPEFACES: Record<string, string> = {
+  serifItalic: 'Cormorant Garamond SemiBold Italic',
+  serif: 'Cormorant Garamond SemiBold',
+  sans: 'Work Sans',
+};
+
 /** Longest quote and attribution the buy page accepts from the app's link. */
 export const QUOTE_MAX = 400;
 export const BY_MAX = 200;

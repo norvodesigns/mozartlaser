@@ -5,7 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHECKOUT_ENDPOINT, type CartItem } from '@/components/CartProvider';
 import { formatPrice } from '@/lib/format';
-import { BY_MAX, ORDER_FROM_KEY, ORDERED_IN_LEAF, QUOTE_MAX, cleanLine } from '@/lib/leaf';
+import {
+  BY_MAX,
+  ORDER_FROM_KEY,
+  ORDERED_IN_LEAF,
+  QUOTE_MAX,
+  QUOTE_TYPEFACES,
+  cleanLine,
+} from '@/lib/leaf';
 import { CONTACT_EMAIL } from '@/lib/site';
 
 export type LeafPiece = {
@@ -37,10 +44,16 @@ function planFrom(params: URLSearchParams, pieces: LeafPiece[], quotePrice: numb
   const quote = cleanLine(params.get('quote'), QUOTE_MAX);
   if (quote) {
     const by = cleanLine(params.get('by'), BY_MAX);
+    const asked = params.get('type') ?? '';
+    const typeface = Object.prototype.hasOwnProperty.call(QUOTE_TYPEFACES, asked)
+      ? QUOTE_TYPEFACES[asked]
+      : QUOTE_TYPEFACES.serifItalic;
+    // The words with the book under them, as Leaf's preview shows them on the bookmark.
     const detail = [
       'Piece: Quote bookmark',
-      `Front: “${quote}”`,
-      by ? `Back: ${by}` : null,
+      `Words: “${quote}”`,
+      by ? `Under them: ${by}` : null,
+      `Type: ${typeface}`,
       ORDERED_IN_LEAF,
     ]
       .filter(Boolean)
