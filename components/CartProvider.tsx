@@ -43,7 +43,7 @@ type CartContextValue = {
 
 const STORAGE_KEY = 'cart';
 
-const CHECKOUT_ENDPOINT =
+export const CHECKOUT_ENDPOINT =
   process.env.NEXT_PUBLIC_CHECKOUT_ENDPOINT ??
   'https://mozart-backend.onrender.com/create-checkout-session';
 

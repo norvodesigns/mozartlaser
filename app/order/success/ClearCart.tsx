@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { readStoredCart } from '@/components/CartProvider';
 import { submitOrder, type OrderContact } from '@/lib/orders';
+import { ORDER_FROM_KEY, markFromLeaf } from '@/lib/leaf';
 
 function readLastOrderContact(): OrderContact {
   try {
@@ -29,14 +30,24 @@ export function ClearCart() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const items = readStoredCart();
     const contact = readLastOrderContact();
+    // An order placed from the Leaf app (app/leaf/buy) says so in its brief.
+    let fromLeaf = false;
+    try {
+      fromLeaf = window.localStorage.getItem(ORDER_FROM_KEY) === 'leaf';
+    } catch {
+      /* Storage can be unavailable; the order is simply not marked. */
+    }
+    const items = readStoredCart().map((item) =>
+      fromLeaf ? { ...item, detail: markFromLeaf(item.detail) } : item,
+    );
     const sessionId = searchParams.get('session_id') ?? undefined;
 
     submitOrder(items, contact, sessionId).finally(() => {
       try {
         window.localStorage.removeItem('cart');
         window.localStorage.removeItem('lastOrderContact');
+        window.localStorage.removeItem(ORDER_FROM_KEY);
       } catch {
         /* Storage can be unavailable; nothing here depends on it. */
       }
