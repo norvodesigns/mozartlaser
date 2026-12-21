@@ -108,3 +108,10 @@ at the sizes the site actually renders.
 
 `next.config.mjs` serves WebP only. AVIF is not enabled: encoding it hung
 indefinitely on at least one source image.
+
+## Piece tags (Dec 2026)
+
+Each Mozart Laser piece with an NFC tag carries `https://www.mozartlaser.com/{p,r,c}/<code>` (bookmark, phone rest,
+coaster; see `lib/pieces.ts`). `/bench/tags` makes the code, names the piece and registers it in the Norvo dashboard's
+`piece_tags` table through `/api/pieces` (`lib/pieceStore.ts`, set up by the Vercel settings `PIECES_SUPABASE_URL` and
+`PIECES_SUPABASE_KEY`). The piece pages count taps; `/api/pieces/<code>` gives Leaf a piece's public facts.
