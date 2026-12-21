@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { PieceView, pieceMetadata } from '@/components/PieceView';
 import { isProductSlug } from '@/lib/pieces';
 import { getProducts } from '@/lib/products';
+import { countTap } from '@/lib/pieceStore';
 
 type Props = { params: { code: string }; searchParams: { s?: string } };
 
@@ -18,6 +19,7 @@ export function generateMetadata({ params, searchParams }: Props): Metadata {
 
 export default async function Page({ params, searchParams }: Props) {
   const slug = slugOf(searchParams);
+  await countTap(params.code.toLowerCase());
   const product = slug ? (await getProducts()).find((each) => each.slug === slug) : undefined;
   return <PieceView code={params.code} kind="r" product={product} />;
 }

@@ -11,6 +11,19 @@ export type BenchProduct = { slug: string; name: string; category: string };
 const CATEGORY_FOR: Record<PieceKind, string> = { p: 'Bookmarks', r: '', c: 'Coasters' };
 
 const STORE_KEY = 'benchTags';
+const TOKEN_KEY = 'benchEditToken';
+
+/** This browser's edit token: it lets the bench correct the pieces it registered. */
+function editToken(): string {
+  let token = localStorage.getItem(TOKEN_KEY);
+  if (!token) {
+    const bytes = new Uint8Array(24);
+    crypto.getRandomValues(bytes);
+    token = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(TOKEN_KEY, token);
+  }
+  return token;
+}
 
 /** The last codes made on this phone, newest first, with Caleb's note on each. */
 function load(): Made[] {
@@ -29,6 +42,8 @@ export function BenchTags({ products }: { products: BenchProduct[] }) {
   const [copied, setCopied] = useState(false);
   const [kind, setKind] = useState<PieceKind>('p');
   const [slug, setSlug] = useState('');
+  const [engraving, setEngraving] = useState('');
+  const [saved, setSaved] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
 
   useEffect(() => {
     setMade(load());
@@ -41,7 +56,33 @@ export function BenchTags({ products }: { products: BenchProduct[] }) {
     ...products.filter((product) => product.category !== CATEGORY_FOR[kind]),
   ];
 
+  /** Registers this tag's piece, so Leaf and the web page can greet it. */
+  async function register(): Promise<boolean> {
+    const product = products.find((each) => each.slug === slug);
+    setSaved('saving');
+    try {
+      const response = await fetch('/api/pieces', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          kind,
+          productSlug: slug || undefined,
+          title: product?.name ?? PIECE_KINDS[kind].label,
+          engraving: engraving.trim() || undefined,
+          editToken: editToken(),
+        }),
+      });
+      setSaved(response.ok ? 'saved' : 'failed');
+      return response.ok;
+    } catch {
+      setSaved('failed');
+      return false;
+    }
+  }
+
   async function copy() {
+    void register();
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -51,12 +92,15 @@ export function BenchTags({ products }: { products: BenchProduct[] }) {
     }
   }
 
-  function keep() {
+  async function keep() {
+    if (saved !== 'saved') await register();
     const next = [{ code, note: note.trim(), at: new Date().toISOString(), kind, slug }, ...made].slice(0, 50);
     localStorage.setItem(STORE_KEY, JSON.stringify(next));
     setMade(next);
     setCode(newPieceCode());
     setNote('');
+    setEngraving('');
+    setSaved('idle');
   }
 
   return (
@@ -85,6 +129,7 @@ export function BenchTags({ products }: { products: BenchProduct[] }) {
               onClick={() => {
                 setKind(each);
                 setSlug('');
+                setSaved('idle');
               }}
             >
               {PIECE_KINDS[each].label}
@@ -98,7 +143,10 @@ export function BenchTags({ products }: { products: BenchProduct[] }) {
           id="bench-piece"
           className="bench__input"
           value={slug}
-          onChange={(event) => setSlug(event.target.value)}
+          onChange={(event) => {
+            setSlug(event.target.value);
+            setSaved('idle');
+          }}
         >
           <option value="">{kind === 'r' ? 'Phone rest (not in the shop yet)' : 'Not in the shop / custom piece'}</option>
           {offered.map((product) => (
@@ -107,9 +155,28 @@ export function BenchTags({ products }: { products: BenchProduct[] }) {
             </option>
           ))}
         </select>
+        <label className="bench__label" htmlFor="bench-engraving">
+          Engraved words, if any (shown with the piece)
+        </label>
+        <input
+          id="bench-engraving"
+          className="bench__input"
+          value={engraving}
+          maxLength={400}
+          onChange={(event) => {
+            setEngraving(event.target.value);
+            setSaved('idle');
+          }}
+          placeholder="Not all who wander are lost"
+        />
         <p className="bench__label">Link for this tag</p>
         <p className="bench__link" aria-live="polite">
           {link || '…'}
+        </p>
+        <p className="bench__label" aria-live="polite">
+          {saved === 'saving' && 'Registering the piece…'}
+          {saved === 'saved' && 'Piece registered.'}
+          {saved === 'failed' && 'Couldn’t register the piece. The tag still works; try Copy link again.'}
         </p>
         <label className="bench__label" htmlFor="bench-note">
           Note (order, piece, book), kept on this phone
