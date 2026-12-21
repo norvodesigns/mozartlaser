@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { reveal } from '@/lib/reveal';
+import Image from 'next/image';
+import type { Product } from '@/lib/products';
 import { LEAF_APP_STORE_ID, LEAF_APP_STORE_URL, isPieceCode, pieceLink, type PieceKind } from '@/lib/pieces';
 
 const WHAT: Record<PieceKind, string> = {
@@ -10,17 +12,18 @@ const WHAT: Record<PieceKind, string> = {
   c: 'touch your phone to it and the tea timer starts.',
 };
 
-export function pieceMetadata(code: string, kind: PieceKind): Metadata {
+export function pieceMetadata(code: string, kind: PieceKind, productSlug?: string): Metadata {
   return {
     title: 'A piece made by hand',
     description: 'A Mozart Laser piece, engraved and finished by hand in California.',
     robots: { index: false, follow: false },
     // Safari's own banner: Open in Leaf when it's installed, Get otherwise.
-    other: { 'apple-itunes-app': `app-id=${LEAF_APP_STORE_ID}, app-argument=${pieceLink(code, kind)}` },
+    other: { 'apple-itunes-app': `app-id=${LEAF_APP_STORE_ID}, app-argument=${pieceLink(code, kind, productSlug)}` },
   };
 }
 
-export function PieceView({ code: raw, kind }: { code: string; kind: PieceKind }) {
+export function PieceView({ code: raw, kind, product }: { code: string; kind: PieceKind; product?: Product }) {
+  const photo = product?.images[0];
   const code = raw.toLowerCase();
   if (!isPieceCode(code)) notFound();
 
@@ -28,8 +31,15 @@ export function PieceView({ code: raw, kind }: { code: string; kind: PieceKind }
     <section className="wrap status">
       <div className="head head--center" {...reveal('stagger')}>
         <p className="eyebrow">Mozart Laser</p>
+        {photo && (
+          <Image src={photo.src} alt={product?.name ?? "A Mozart Laser piece"} width={photo.width} height={photo.height} className="piece-photo" priority />
+        )}
         <h1>
-          Made by <em>hand</em>, for reading
+          {product ? product.name : (
+            <>
+              Made by <em>hand</em>, for reading
+            </>
+          )}
         </h1>
         <p className="lede">
           This piece was engraved and finished by hand at a workbench in California. Its tag opens

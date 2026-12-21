@@ -136,3 +136,4 @@
 .bench__list li { display: grid; grid-template-columns: 7rem 1fr auto; gap: var(--space-3); font-size: 14px; line-height: 20px; }
 .bench__code { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
 .bench__date { color: var(--ink-muted); }
+.piece-photo { width: 100%; max-width: 320px; height: auto; margin: 0 auto; }

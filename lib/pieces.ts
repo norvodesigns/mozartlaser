@@ -44,8 +44,19 @@ export function isPieceCode(code: string): boolean {
 }
 
 /** The link written onto a piece's tag. */
-export function pieceLink(code: string, kind: PieceKind = 'p'): string {
-  return `${SITE_ORIGIN}/${PIECE_KINDS[kind].path}/${code}`;
+/** Whether a product slug is safe to carry in a tag's link (?s=). */
+export function isProductSlug(slug: string): boolean {
+  return /^[a-z0-9-]{1,60}$/.test(slug);
+}
+
+/**
+ * The link written onto a piece's tag. With the product's slug (?s=), Leaf's
+ * first tap greets that exact piece with its photo; the tag still holds only a
+ * short link (NTAG213 has room for about 130 letters).
+ */
+export function pieceLink(code: string, kind: PieceKind = 'p', productSlug?: string): string {
+  const base = `${SITE_ORIGIN}/${PIECE_KINDS[kind].path}/${code}`;
+  return productSlug && isProductSlug(productSlug) ? `${base}?s=${productSlug}` : base;
 }
 
 /** A new random code, from the browser's or Node's crypto. */
