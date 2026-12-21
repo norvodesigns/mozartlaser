@@ -106,11 +106,14 @@ export async function POST(request: Request) {
     success_url: `${origin}/order/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/order/cancelled`,
     allow_promotion_codes: true,
+    // Sales tax, worked out by Stripe Tax from the address, as the old server did.
+    'automatic_tax[enabled]': true,
     'shipping_address_collection[allowed_countries][0]': 'US',
     'shipping_options[0][shipping_rate_data][type]': 'fixed_amount',
     'shipping_options[0][shipping_rate_data][display_name]': 'Shipping',
     'shipping_options[0][shipping_rate_data][fixed_amount][amount]': SHIPPING_CENTS[tier],
     'shipping_options[0][shipping_rate_data][fixed_amount][currency]': 'usd',
+    'shipping_options[0][shipping_rate_data][tax_behavior]': 'exclusive',
     'shipping_options[0][shipping_rate_data][delivery_estimate][minimum][unit]': 'business_day',
     'shipping_options[0][shipping_rate_data][delivery_estimate][minimum][value]': SHIPPING_DAYS.min,
     'shipping_options[0][shipping_rate_data][delivery_estimate][maximum][unit]': 'business_day',
@@ -125,6 +128,7 @@ export async function POST(request: Request) {
     } else {
       fields[`${at}[price_data][currency]`] = 'usd';
       fields[`${at}[price_data][unit_amount]`] = line.unitCents;
+      fields[`${at}[price_data][tax_behavior]`] = 'exclusive';
       fields[`${at}[price_data][product_data][name]`] = line.name;
     }
   });
