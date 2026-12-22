@@ -2,11 +2,12 @@
 // Leaf's own Apple Pay sheet (app/api/leaf/quote and app/api/leaf/pay).
 //
 // Prices never come from the app: a shop piece costs what the catalogue says,
-// and a quote bookmark costs LEAF_SETTINGS.quoteBookmarkPrice. Shipping is the
+// a quote bookmark costs LEAF_SETTINGS.quoteBookmarkPrice, and a piece Leaf
+// made costs its made-to-order blank's price (LEAF_SETTINGS.madePieces). Shipping is the
 // studio's rule (lib/shipping.ts) and tax is Stripe Tax's, from the address.
 
 import { getProducts } from './products';
-import { LEAF_SETTINGS, ORDERED_IN_LEAF, QUOTE_BORDERS, QUOTE_MAX, QUOTE_TYPEFACES, BY_MAX, cleanLine } from './leaf';
+import { LEAF_SETTINGS, ORDERED_IN_LEAF, madeDetail, QUOTE_BORDERS, QUOTE_MAX, QUOTE_TYPEFACES, BY_MAX, cleanLine } from './leaf';
 import { orderTier, SHIPPING_CENTS, tierFor, type ShippingTier } from './shipping';
 import { stripe } from './stripe';
 
@@ -15,6 +16,8 @@ export type LeafLineInput = {
   slug?: string;
   /** A quote bookmark: the words, the book under them, the typeface and border keys. */
   quote?: { words?: string; by?: string; type?: string; border?: string };
+  /** A piece Leaf made from the reader's reading, on one of the made-to-order blanks (LEAF_MADE). */
+  made?: { form?: string; kind?: string; words?: string; by?: string; type?: string };
   quantity?: number;
 };
 
@@ -85,6 +88,19 @@ export async function priceLines(inputs: unknown): Promise<PricedLine[] | null> 
         detail,
         tier: 'small',
         reference: 'quote-bookmark',
+      });
+      continue;
+    }
+    if (raw.made) {
+      const made = madeDetail(raw.made);
+      if (!made) return null;
+      lines.push({
+        name: made.name,
+        unitCents: Math.round(made.price * 100),
+        quantity,
+        detail: `${made.detail}\nPaid with: Apple Pay in Leaf`,
+        tier: 'small',
+        reference: `leaf-made-${made.form}`,
       });
       continue;
     }

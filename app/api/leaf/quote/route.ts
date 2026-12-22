@@ -9,7 +9,8 @@ import { StripeError, stripeKey } from '@/lib/stripe';
 export const dynamic = 'force-dynamic';
 
 /**
- * The same price as a GET, for one shop piece: ?slug=leaf-bookmark, and for tax
+ * The same price as a GET, for one shop piece (?slug=leaf-bookmark) or one piece
+ * Leaf made (?made=slate-coaster&words=…), and for tax
  * &line1=&city=&state=&postal=. Prices and shipping are public on the shop
  * anyway, and this charges nothing, so the studio can check the sum Leaf will show.
  */
@@ -17,7 +18,20 @@ export async function GET(request: Request) {
   if (!stripeKey()) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
   const url = new URL(request.url);
   const slug = url.searchParams.get('slug') ?? '';
-  const lines = await priceLines([{ slug, quantity: 1 }]);
+  const made = url.searchParams.get('made');
+  const lines = await priceLines([
+    made
+      ? {
+          made: {
+            form: made,
+            kind: url.searchParams.get('kind') ?? '',
+            words: url.searchParams.get('words') ?? '',
+            by: url.searchParams.get('by') ?? '',
+          },
+          quantity: 1,
+        }
+      : { slug, quantity: 1 },
+  ]);
   if (!lines) return NextResponse.json({ error: 'bad_line' }, { status: 400 });
   const address = readAddress({
     line1: url.searchParams.get('line1') ?? '',

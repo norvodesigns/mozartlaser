@@ -14,6 +14,7 @@ import {
   QUOTE_MAX,
   QUOTE_TYPEFACES,
   cleanLine,
+  madeDetail,
 } from '@/lib/leaf';
 import { CONTACT_EMAIL } from '@/lib/site';
 
@@ -41,6 +42,31 @@ function planFrom(params: URLSearchParams, pieces: LeafPiece[], quotePrice: numb
     const text = cleanLine(params.get('text'), 60);
     if (text) next.set('text', text);
     return { kind: 'personalize', href: `/create?${next.toString()}` };
+  }
+
+  // A piece Leaf made from the reader's reading: a coaster, coin or plaque at its blank's price.
+  const madeForm = params.get('made');
+  if (madeForm) {
+    const made = madeDetail({
+      form: madeForm,
+      kind: params.get('kind'),
+      words: params.get('words'),
+      by: params.get('by'),
+      type: params.get('type'),
+    });
+    if (!made) return { kind: 'missing' };
+    return {
+      kind: 'buy',
+      line: {
+        id: `leaf-made-${made.form}-${Date.now()}`,
+        name: made.name,
+        checkoutName: made.name,
+        price: made.price,
+        priceId: null,
+        quantity: 1,
+        detail: made.detail,
+      },
+    };
   }
 
   const quote = cleanLine(params.get('quote'), QUOTE_MAX);

@@ -10,6 +10,18 @@
 // - /leaf/buy, the page the app opens to buy. It builds the cart line, marks
 //   the order as coming from Leaf, and goes straight on to Stripe Checkout.
 
+import { blankForms } from './custom';
+
+/** One of the made-to-order blanks Leaf can set the reader's own reading on, as the app sees it. */
+export type LeafMadeForm = {
+  /** What the order and the card checkout call it. */
+  name: string;
+  /** Dollars, the made-to-order flow's price for the blank (lib/custom.ts). */
+  price: number;
+  /** The most letters the piece takes legibly, spaces and line breaks included. */
+  letters: number;
+};
+
 export type LeafSettings = {
   /** The free quote bookmark offer, one per iPhone. False pauses it in the app. */
   freeBookmarkOpen: boolean;
@@ -21,7 +33,39 @@ export type LeafSettings = {
   shipsIn: string;
   /** Country codes the free bookmark goes to. */
   shipsTo: string[];
+  /** The blanks Leaf makes pieces on from a reader's own reading, by the app's key (LEAF_MADE). */
+  madePieces: Record<string, LeafMadeForm>;
 };
+
+/**
+ * Pieces Leaf makes from a reader's own reading (Dec 2026): a kept quote or a
+ * finished book on a coaster, a year of books on a plaque, a tea passport on a
+ * coin. Each is one of the made-to-order blanks on /create, at that blank's
+ * price, so the app, the card checkout and Apple Pay all charge the same.
+ */
+export const LEAF_MADE: Record<string, { blank: string; name: string; letters: number }> = {
+  'slate-coaster': { blank: 'Custom Slate Coaster', name: 'Custom Slate Coaster', letters: 90 },
+  coaster: { blank: 'Wooden Coaster', name: 'Custom Coaster', letters: 90 },
+  coin: { blank: 'Custom Wooden Coin', name: 'Custom Wooden Coin', letters: 40 },
+  plaque: { blank: 'Wooden Plaque (Horizontal)', name: 'Custom Horizontal Plaque', letters: 400 },
+};
+
+/** What the reader made, as the app names it (?kind=), for the order's brief. */
+export const LEAF_MADE_KINDS: Record<string, string> = {
+  quoteCoaster: 'A kept quote, from Leaf',
+  bookCoaster: 'A finished book, from Leaf',
+  yearPlaque: 'A year of books, from Leaf',
+  teaCoin: 'A tea passport, from Leaf',
+};
+
+function madePieces(): Record<string, LeafMadeForm> {
+  const out: Record<string, LeafMadeForm> = {};
+  for (const [key, made] of Object.entries(LEAF_MADE)) {
+    const blank = blankForms.find((form) => form.id === made.blank);
+    if (blank) out[key] = { name: made.name, price: blank.price, letters: made.letters };
+  }
+  return out;
+}
 
 export const LEAF_SETTINGS: LeafSettings = {
   freeBookmarkOpen: true,
@@ -29,6 +73,7 @@ export const LEAF_SETTINGS: LeafSettings = {
   quoteBookmarkPrice: 14,
   shipsIn: '3 to 5 days',
   shipsTo: ['US'],
+  madePieces: madePieces(),
 };
 
 /** localStorage key that marks this browser's next order as placed from Leaf. */
@@ -70,6 +115,54 @@ export function cleanLine(value: string | null, max: number): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, max);
+}
+
+/** Several lines of text from a link: as cleanLine, but line breaks are kept (at most 14 lines). */
+export function cleanLines(value: string | null, max: number): string {
+  if (!value) return '';
+  return value
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => cleanLine(line, max))
+    .filter(Boolean)
+    .slice(0, 14)
+    .join('\n')
+    .slice(0, max);
+}
+
+/** Letters as the app counts them: every character, spaces and line breaks included. */
+export function letterCount(text: string): number {
+  return Array.from(text).length;
+}
+
+/** The brief for a piece Leaf made, or null if the link or request doesn't describe one. */
+export function madeDetail(
+  input: { form?: string | null; kind?: string | null; words?: string | null; by?: string | null; type?: string | null },
+): { form: string; name: string; price: number; detail: string } | null {
+  const form = input.form ?? '';
+  if (!Object.prototype.hasOwnProperty.call(LEAF_MADE, form)) return null;
+  const blank = LEAF_SETTINGS.madePieces[form];
+  if (!blank) return null;
+  const words = cleanLines(input.words ?? null, QUOTE_MAX);
+  if (!words || letterCount(words) > blank.letters) return null;
+  const by = cleanLine(input.by ?? null, BY_MAX);
+  const kindKey = input.kind ?? '';
+  const kind = Object.prototype.hasOwnProperty.call(LEAF_MADE_KINDS, kindKey) ? LEAF_MADE_KINDS[kindKey] : 'From Leaf';
+  const typeKey = input.type ?? '';
+  const typeface = Object.prototype.hasOwnProperty.call(QUOTE_TYPEFACES, typeKey)
+    ? QUOTE_TYPEFACES[typeKey]
+    : QUOTE_TYPEFACES.serifItalic;
+  const detail = [
+    `Piece: ${blank.name}`,
+    `Made from: ${kind}`,
+    `Words: “${words.replace(/\n/g, ' / ')}”`,
+    by ? `Under them: ${by}` : null,
+    `Type: ${typeface}`,
+    ORDERED_IN_LEAF,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return { form, name: blank.name, price: blank.price, detail };
 }
 
 /** Adds the Leaf line to an order line's brief, once. */
