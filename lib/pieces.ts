@@ -24,6 +24,11 @@ export const LEAF_APP_STORE_URL = `https://apps.apple.com/app/id${LEAF_APP_STORE
 
 /** Leaf's app id for universal links: the Apple team id and the bundle id. */
 export const LEAF_APP_ID = 'M46ZNP323Y.com.norvodesigns.leaf';
+/**
+ * Leaf's App Clip: what an iPhone without Leaf opens when it touches a piece's tag
+ * (once the clip ships and its experience is set up in App Store Connect).
+ */
+export const LEAF_CLIP_ID = 'M46ZNP323Y.com.norvodesigns.leaf.Clip';
 
 /**
  * What a tag is in, which sets the first part of its link. A bookmark (p) opens
