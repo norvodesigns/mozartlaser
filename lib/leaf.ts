@@ -145,7 +145,7 @@ export function madeDetail(
     type?: string | null;
     /** What artwork from Leaf goes on it, as the app describes it: "The reader's pressed leaf No. 043, maple". */
     art?: string | null;
-    /** The engraving file Leaf uploaded through the dashboard's order-files route. */
+    /** The design's SVG, exactly as Leaf's preview, uploaded through the dashboard's order-files route. */
     file?: string | null;
   },
 ): { form: string; name: string; price: number; detail: string } | null {
@@ -172,6 +172,8 @@ export function madeDetail(
     `Piece: ${blank.name}`,
     `Made from: ${kind}`,
     art ? `Artwork: ${art}` : null,
+    // Norvo Studio shows a file only with both lines: its name, and its link (with Download).
+    file ? `File: leaf-${form}-design.${(/\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(file)?.[1] ?? 'svg').toLowerCase()}` : null,
     file ? `File link: ${file}` : null,
     words ? `Words: “${words.replace(/\n/g, ' / ')}”` : null,
     by ? `Under them: ${by}` : null,
