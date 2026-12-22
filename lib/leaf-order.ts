@@ -17,7 +17,7 @@ export type LeafLineInput = {
   /** A quote bookmark: the words, the book under them, the typeface and border keys. */
   quote?: { words?: string; by?: string; type?: string; border?: string };
   /** A piece Leaf made from the reader's reading, on one of the made-to-order blanks (LEAF_MADE). */
-  made?: { form?: string; kind?: string; words?: string; by?: string; type?: string };
+  made?: { form?: string; kind?: string; words?: string; by?: string; type?: string; art?: string; file?: string };
   quantity?: number;
 };
 

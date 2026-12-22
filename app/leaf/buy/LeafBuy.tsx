@@ -53,6 +53,8 @@ function planFrom(params: URLSearchParams, pieces: LeafPiece[], quotePrice: numb
       words: params.get('words'),
       by: params.get('by'),
       type: params.get('type'),
+      art: params.get('art'),
+      file: params.get('file'),
     });
     if (!made) return { kind: 'missing' };
     return {

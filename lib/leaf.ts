@@ -137,14 +137,30 @@ export function letterCount(text: string): number {
 
 /** The brief for a piece Leaf made, or null if the link or request doesn't describe one. */
 export function madeDetail(
-  input: { form?: string | null; kind?: string | null; words?: string | null; by?: string | null; type?: string | null },
+  input: {
+    form?: string | null;
+    kind?: string | null;
+    words?: string | null;
+    by?: string | null;
+    type?: string | null;
+    /** What artwork from Leaf goes on it, as the app describes it: "The reader's pressed leaf No. 043, maple". */
+    art?: string | null;
+    /** The engraving file Leaf uploaded through the dashboard's order-files route. */
+    file?: string | null;
+  },
 ): { form: string; name: string; price: number; detail: string } | null {
   const form = input.form ?? '';
   if (!Object.prototype.hasOwnProperty.call(LEAF_MADE, form)) return null;
   const blank = LEAF_SETTINGS.madePieces[form];
   if (!blank) return null;
   const words = cleanLines(input.words ?? null, QUOTE_MAX);
-  if (!words || letterCount(words) > blank.letters) return null;
+  const art = cleanLine(input.art ?? null, 160);
+  // A piece can be the artwork alone (a pressed leaf) or words alone, never neither.
+  if ((!words && !art) || letterCount(words) > blank.letters) return null;
+  const fileRaw = (input.file ?? '').trim();
+  const file = /^https:\/\/[^\s"<>]{1,600}$/.test(fileRaw) ? fileRaw : '';
+  // Artwork has to come with its file, or the workbench has nothing to burn.
+  if (art && !file) return null;
   const by = cleanLine(input.by ?? null, BY_MAX);
   const kindKey = input.kind ?? '';
   const kind = Object.prototype.hasOwnProperty.call(LEAF_MADE_KINDS, kindKey) ? LEAF_MADE_KINDS[kindKey] : 'From Leaf';
@@ -155,7 +171,9 @@ export function madeDetail(
   const detail = [
     `Piece: ${blank.name}`,
     `Made from: ${kind}`,
-    `Words: “${words.replace(/\n/g, ' / ')}”`,
+    art ? `Artwork: ${art}` : null,
+    file ? `File link: ${file}` : null,
+    words ? `Words: “${words.replace(/\n/g, ' / ')}”` : null,
     by ? `Under them: ${by}` : null,
     `Type: ${typeface}`,
     ORDERED_IN_LEAF,
