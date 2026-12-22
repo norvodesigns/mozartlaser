@@ -40,7 +40,8 @@ export type LeafSettings = {
 /**
  * Pieces Leaf makes from a reader's own reading (Dec 2026): a kept quote or a
  * finished book on a coaster, a year of books on a plaque, a tea passport on a
- * coin. Each is one of the made-to-order blanks on /create, at that blank's
+ * coin; since 22 Dec also a long passage, a series or one writer's books on a
+ * plaque, and hours read on a coin. Each is one of the made-to-order blanks on /create, at that blank's
  * price, so the app, the card checkout and Apple Pay all charge the same.
  */
 export const LEAF_MADE: Record<string, { blank: string; name: string; letters: number }> = {
@@ -56,6 +57,10 @@ export const LEAF_MADE_KINDS: Record<string, string> = {
   bookCoaster: 'A finished book, from Leaf',
   yearPlaque: 'A year of books, from Leaf',
   teaCoin: 'A tea passport, from Leaf',
+  quotePlaque: 'A kept passage, from Leaf',
+  seriesPlaque: 'A series finished, from Leaf',
+  authorPlaque: "One writer's books, from Leaf",
+  hoursCoin: 'Hours of reading, from Leaf',
 };
 
 function madePieces(): Record<string, LeafMadeForm> {
