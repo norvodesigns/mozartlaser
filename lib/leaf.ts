@@ -22,6 +22,32 @@ export type LeafMadeForm = {
   letters: number;
 };
 
+/** One free piece for reading, in the order they're reached. */
+export type LeafReward = {
+  /** Stable: claims are kept under it. Never reuse an id for another piece. */
+  id: string;
+  /** Reading days to reach it, counted from when the reader pressed Start. */
+  days: number;
+  /** What it is; the app draws and orders these three and skips any it doesn't know. */
+  piece: 'quote-bookmark' | 'coin' | 'coaster';
+};
+
+/**
+ * Free pieces for reading in Leaf (Dec 2026, Caleb: "reward reading with free
+ * products ... just enough to keep it fun"). A day counts once the reader has
+ * read minutesADay on Leaf's timer. The month's number is held by the database
+ * (lib/leaf-rewards.sql), so it's the most this can ever cost, however many
+ * people read.
+ */
+export type LeafRewards = {
+  /** New readers can start. False hides it from everyone who hasn't started. */
+  open: boolean;
+  minutesADay: number;
+  /** The most free pieces made in a month, all readers together. 0 stops them. */
+  aMonth: number;
+  pieces: LeafReward[];
+};
+
 export type LeafSettings = {
   /** The free quote bookmark offer, one per iPhone. False pauses it in the app. */
   freeBookmarkOpen: boolean;
@@ -41,6 +67,7 @@ export type LeafSettings = {
    * up. Leave a slug out until that bookmark really ships with a tag.
    */
   tagged: string[];
+  rewards: LeafRewards;
 };
 
 /**
@@ -67,6 +94,7 @@ export const LEAF_MADE_KINDS: Record<string, string> = {
   seriesPlaque: 'A series finished, from Leaf',
   authorPlaque: "One writer's books, from Leaf",
   hoursCoin: 'Hours of reading, from Leaf',
+  daysCoin: 'Days of reading, from Leaf',
 };
 
 function madePieces(): Record<string, LeafMadeForm> {
@@ -86,6 +114,19 @@ export const LEAF_SETTINGS: LeafSettings = {
   shipsTo: ['US'],
   madePieces: madePieces(),
   tagged: [],
+  // Off until Caleb picks the amounts. Turning it on also needs the database
+  // set up (lib/leaf-rewards.sql) and LEAF_REWARDS_DB_TOKEN in Vercel, and
+  // freeBookmarkOpen false: the free bookmark becomes the first of these.
+  rewards: {
+    open: false,
+    minutesADay: 15,
+    aMonth: 10,
+    pieces: [
+      { id: 'bookmark', days: 7, piece: 'quote-bookmark' },
+      { id: 'coin', days: 40, piece: 'coin' },
+      { id: 'coaster', days: 120, piece: 'coaster' },
+    ],
+  },
 };
 
 /** localStorage key that marks this browser's next order as placed from Leaf. */
