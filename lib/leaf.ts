@@ -114,13 +114,14 @@ export const LEAF_SETTINGS: LeafSettings = {
   shipsTo: ['US'],
   madePieces: madePieces(),
   tagged: [],
-  // Off until Caleb picks the amounts. Turning it on also needs the database
-  // set up (lib/leaf-rewards.sql) and LEAF_REWARDS_DB_TOKEN in Vercel, and
-  // freeBookmarkOpen false: the free bookmark becomes the first of these.
+  // aMonth is Caleb's (23 Dec 2026). The sum behind it is in Leaf's docs/WORKSHOP.md.
+  // Leaf builds from before this show freeBookmarkOpen instead. Once the build
+  // with these is the one in the App Store, set that to false.
+  // Opens once lib/leaf-rewards.sql has run in the database.
   rewards: {
     open: false,
     minutesADay: 15,
-    aMonth: 10,
+    aMonth: 17,
     pieces: [
       { id: 'bookmark', days: 7, piece: 'quote-bookmark' },
       { id: 'coin', days: 40, piece: 'coin' },
