@@ -54,12 +54,25 @@ export function isProductSlug(slug: string): boolean {
 }
 
 /**
+ * Whether new tags carry the design before the code, /p/<slug>/<code>, rather than after it, /p/<code>?s=<slug>. iOS
+ * picks an App Clip card by the start of the link, so only the first form can show that bookmark's own picture. Both
+ * open the piece's page and Leaf; Leaf builds from before 23 Dec 2026 read only the second. Turn this on once the
+ * phone testing the tags has a newer build.
+ */
+export const SLUG_IN_PATH = false;
+
+/**
  * The link written onto a piece's tag. With the product's slug (?s=), Leaf's
  * first tap greets that exact piece with its photo; the tag still holds only a
  * short link (NTAG213 has room for about 130 letters).
  */
 export function pieceLink(code: string, kind: PieceKind = 'p', productSlug?: string): string {
-  const base = `${SITE_ORIGIN}/${PIECE_KINDS[kind].path}/${code}`;
+  const path = `${SITE_ORIGIN}/${PIECE_KINDS[kind].path}`;
+  // Only a slug with a hyphen, as every bookmark's has, so it can't be read as a code.
+  if (SLUG_IN_PATH && kind === 'p' && productSlug?.includes('-') && isProductSlug(productSlug)) {
+    return `${path}/${productSlug}/${code}`;
+  }
+  const base = `${path}/${code}`;
   return productSlug && isProductSlug(productSlug) ? `${base}?s=${productSlug}` : base;
 }
 
