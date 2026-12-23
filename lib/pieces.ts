@@ -48,7 +48,6 @@ export function isPieceCode(code: string): boolean {
   return /^[a-z0-9]{4,16}$/.test(code);
 }
 
-/** The link written onto a piece's tag. */
 /** Whether a product slug is safe to carry in a tag's link (?s=). */
 export function isProductSlug(slug: string): boolean {
   return /^[a-z0-9-]{1,60}$/.test(slug);
@@ -62,6 +61,16 @@ export function isProductSlug(slug: string): boolean {
 export function pieceLink(code: string, kind: PieceKind = 'p', productSlug?: string): string {
   const base = `${SITE_ORIGIN}/${PIECE_KINDS[kind].path}/${code}`;
   return productSlug && isProductSlug(productSlug) ? `${base}?s=${productSlug}` : base;
+}
+
+/**
+ * The same piece on the bare domain, for the "Open it in Leaf" link on a piece's
+ * page. Safari keeps a link to the page's own domain in Safari, and hands one to
+ * another domain that Leaf claims to the app (Apple's TN3155). Without Leaf, the
+ * bare domain comes straight back to this page.
+ */
+export function openInLeafLink(code: string, kind: PieceKind = 'p', productSlug?: string): string {
+  return pieceLink(code, kind, productSlug).replace(SITE_ORIGIN, 'https://mozartlaser.com');
 }
 
 /** A new random code, from the browser's or Node's crypto. */

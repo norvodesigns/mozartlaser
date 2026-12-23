@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { reveal } from '@/lib/reveal';
 import Image from 'next/image';
 import type { Product } from '@/lib/products';
-import { LEAF_APP_STORE_ID, LEAF_APP_STORE_URL, isPieceCode, pieceLink, type PieceKind } from '@/lib/pieces';
+import { LEAF_APP_STORE_ID, LEAF_APP_STORE_URL, isPieceCode, openInLeafLink, pieceLink, type PieceKind } from '@/lib/pieces';
 
 const WHAT: Record<PieceKind, string> = {
   p: 'tap it to start reading the book it lives in.',
@@ -54,6 +54,9 @@ export function PieceView({ code: raw, kind, product }: { code: string; kind: Pi
           See the shop
         </Link>
       </div>
+      <p {...reveal('fade')}>
+        Already have Leaf? <a href={openInLeafLink(code, kind, product?.slug)}>Open it in Leaf</a>
+      </p>
       <p className="piece-code" {...reveal('fade')}>
         Piece {code}
       </p>
