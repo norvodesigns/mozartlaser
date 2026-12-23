@@ -35,6 +35,12 @@ export type LeafSettings = {
   shipsTo: string[];
   /** The blanks Leaf makes pieces on from a reader's own reading, by the app's key (LEAF_MADE). */
   madePieces: Record<string, LeafMadeForm>;
+  /**
+   * Bookmarks that leave the bench with an NFC tag in them, by product slug. On
+   * these the app offers "See it with your own book", the card a touch brings
+   * up. Leave a slug out until that bookmark really ships with a tag.
+   */
+  tagged: string[];
 };
 
 /**
@@ -79,6 +85,7 @@ export const LEAF_SETTINGS: LeafSettings = {
   shipsIn: '3 to 5 days',
   shipsTo: ['US'],
   madePieces: madePieces(),
+  tagged: [],
 };
 
 /** localStorage key that marks this browser's next order as placed from Leaf. */
