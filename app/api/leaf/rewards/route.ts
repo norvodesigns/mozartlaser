@@ -1,6 +1,6 @@
 // Free pieces for reading in Leaf (lib/leaf-rewards.ts). The app posts here:
 //   { action: 'start', install }                                start counting, or read where it stands
-//   { action: 'claim', install, reward, days, address, piece }  ask for a free piece that's been reached
+//   { action: 'claim', install, reward, address, piece }  ask for a free piece that's been reached
 // Errors come back as { error } with a code the app has words for.
 
 import { NextResponse } from 'next/server';

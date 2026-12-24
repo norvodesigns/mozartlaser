@@ -183,9 +183,6 @@ export async function claimReward(input: Record<string, unknown>): Promise<Rewar
   if (!address) return refuse(400, 'bad_address');
   const line = rewardLine(reward, input.piece);
   if (!line) return refuse(400, 'bad_words');
-  // The app's own count, for Caleb to see on the order. The database checks the days that have really passed.
-  const days = Number(input.days);
-  if (!Number.isInteger(days) || days < reward.days) return refuse(409, 'too_soon');
 
   const place = await rpc('leaf_rewards_claim', {
     p_install: install,
@@ -202,7 +199,7 @@ export async function claimReward(input: Record<string, unknown>): Promise<Rewar
 
   const shipTo = [address.name, address.line1, address.line2, `${address.city}, ${address.state} ${address.zip}`];
   const detail = [
-    `Free for reading: ${reward.days} reading days in Leaf (this reader is on ${Math.min(days, 5000)}).`,
+    `Free for reading: ${reward.days} reading days in Leaf.`,
     line.detail,
     'Ship to:',
     ...shipTo.filter(Boolean),

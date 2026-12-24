@@ -117,9 +117,8 @@ export const LEAF_SETTINGS: LeafSettings = {
   // aMonth is Caleb's (23 Dec 2026). The sum behind it is in Leaf's docs/WORKSHOP.md.
   // Leaf builds from before this show freeBookmarkOpen instead. Once the build
   // with these is the one in the App Store, set that to false.
-  // Opens once lib/leaf-rewards.sql has run in the database.
   rewards: {
-    open: false,
+    open: true,
     minutesADay: 15,
     aMonth: 17,
     pieces: [
