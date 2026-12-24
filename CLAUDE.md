@@ -122,7 +122,8 @@ seam it plugs into.
   post. That bug lost every custom order's file and email from 19 Sept to 4 Oct 2026.
 - `lib/leaf-rewards.ts` / `.sql` — free pieces for reading in Leaf (`/api/leaf/rewards`).
   The ladder, the days and the month's number are `LEAF_SETTINGS.rewards` in `lib/leaf.ts`;
-  the database holds the limits. Off while `open` is false or `LEAF_REWARDS_DB_TOKEN` is unset.
+  the database holds the limits. Pieces can only be asked for by the app, with Apple's proof (`lib/app-attest.ts`,
+  tests: `node --test scripts/app-attest.test.mjs`). Nothing free is offered on the site itself. Off while `open` is false or `LEAF_REWARDS_DB_TOKEN` is unset.
 - Every route is static. Read search params on the client inside their own
   `<Suspense>` (see `ProductsBrowser`, `CreateFlow`), not in a page's props —
   that makes the route a per-request render and stops `<Link>` prefetching it.

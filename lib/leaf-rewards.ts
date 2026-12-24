@@ -5,11 +5,16 @@
 // (lib/leaf-rewards.sql). Then the piece goes to the dashboard as an order for
 // $0, so it lands with the shop's other orders and Caleb can turn it down.
 //
+// A piece can only be asked for by the app itself, on a real iPhone: the request
+// comes with Apple's proof of that (lib/app-attest.ts).
+//
 // What a piece is and how many days it takes come from LEAF_SETTINGS.rewards,
 // never from the request. Without LEAF_REWARDS_DB_TOKEN everything answers
 // "closed".
 
 import { createHmac } from 'node:crypto';
+import { challengeIsFresh, checkAttestation, newChallenge, requestHash } from './app-attest';
+import { LEAF_APP_ID } from './pieces';
 import { LEAF_SETTINGS, QUOTE_BORDERS, QUOTE_TYPEFACES, cleanLine, letterCount, madeDetail, type LeafReward } from './leaf';
 
 const ORDERS_API_URL =
@@ -50,6 +55,31 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<Rpc | n
   if (!response.ok) throw new Error(`${name} answered ${response.status}`);
   const text = await response.text();
   return text ? ((JSON.parse(text) as Rpc | null) ?? {}) : {};
+}
+
+// MARK: Only from Leaf
+
+/** What the app has to have Apple vouch for, or null when this isn't set up. */
+export function newRewardChallenge(): string | null {
+  const secret = process.env.LEAF_REWARDS_DB_TOKEN;
+  return secret ? newChallenge(secret) : null;
+}
+
+/** The request as text, once Apple's proof says this app on a real iPhone made it for a challenge of ours; else null. */
+export function provenRequest(sent: Record<string, unknown>): string | null {
+  const secret = process.env.LEAF_REWARDS_DB_TOKEN;
+  const { request, challenge, key, attestation } = sent;
+  if (!secret || typeof request !== 'string' || typeof challenge !== 'string') return null;
+  if (typeof key !== 'string' || typeof attestation !== 'string') return null;
+  try {
+    if (!challengeIsFresh(challenge, secret)) throw new Error('attestation: challenge');
+    checkAttestation({ key, attestation, clientDataHash: requestHash(challenge, request), appId: LEAF_APP_ID });
+    return request;
+  } catch (error) {
+    // The step that failed, for the logs. Nothing from the request.
+    console.warn('Leaf rewards refused a proof', error instanceof Error ? error.message.slice(0, 80) : 'unknown');
+    return null;
+  }
 }
 
 // MARK: Starting
@@ -200,6 +230,7 @@ export async function claimReward(input: Record<string, unknown>): Promise<Rewar
   const shipTo = [address.name, address.line1, address.line2, `${address.city}, ${address.state} ${address.zip}`];
   const detail = [
     `Free for reading: ${reward.days} reading days in Leaf.`,
+    'Asked for in the Leaf app, checked with Apple.',
     line.detail,
     'Ship to:',
     ...shipTo.filter(Boolean),
