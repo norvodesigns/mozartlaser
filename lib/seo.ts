@@ -3,8 +3,9 @@
 // and the shop's own rules (lib/shipping, lib/custom), so a price changed in the
 // manager portal changes here too, and nothing is said that the page doesn't say.
 //
-// Bookmark sizes are left out on purpose. The listings say 6" × 1.25", and Caleb
-// measured the Adventurer's Bookmark at 4.75" × 1.25" (27 Dec 2026).
+// Bookmark sizes aren't repeated here. The product page's material line carries them:
+// 4.75" × 1.25" on all ten listings, the size Caleb measured on the Adventurer's
+// Bookmark and chose for the rest (December 2026).
 
 import { formatPrice, isVideo } from './format';
 import type { Product } from './products';

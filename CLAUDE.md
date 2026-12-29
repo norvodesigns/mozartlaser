@@ -118,9 +118,12 @@ seam it plugs into.
   `lib/questions.ts` (`/faq`) hold the words written for search and AI assistants;
   `/llms.txt` and `/feeds/products.xml` (Google Merchant format) are built from the live
   catalogue. State only what the shop already does or says: no returns window, rating or
-  credential that Caleb hasn't given. Bookmark sizes stay out of all of these: the
-  listings say 6", and he measured one at 4.75". Pieces that use a protected author's name
-  or words stay out of the feed and llms.txt (`canSyndicate`).
+  credential that Caleb hasn't given. All ten bookmark
+  listings say 4.75" × 1.25": Caleb measured the Adventurer's and chose that size for the
+  rest (December 2026). Only the material line on the product page carries it. The
+  made-to-order bookmark in `lib/custom.ts` says 6" × 2" and hasn't been measured, so don't
+  change or repeat that size. Pieces that use a protected author's name or words stay out of
+  the feed and llms.txt (`canSyndicate`).
 - `SITE_URL` in `lib/site.ts` is www, because the bare domain redirects there. Every
   canonical, sitemap entry and schema address goes through it or `absoluteUrl()`.
 - `lib/order-files.ts` — a custom order's file (the customer's photo or design) is
