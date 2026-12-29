@@ -4,17 +4,28 @@
    The stage it sits on stays put while the page scrolls past it,
    and the scroll is what moves the piece. Every value is a token;
    the picture itself is drawn in components/three-d.
+
+   Old phones read this file too, so it keeps to what they know: sides
+   spelled out rather than `inset` and `padding-block`, `transform` rather
+   than `translate`, and a plain value ahead of anything newer.
    ============================================================ */
 
 .story {
-  /* Words over the dark bench and the dusk sky, whichever theme the page is in. */
+  /* Behind the pictures while they arrive, whichever theme the page is in. */
   --cream: var(--ink-inverse);
   --night: var(--ink);
   --head: 77px;
+  /* How much of the stage the browser's own bars cover at the top of the page. Browsers
+     without svh are measured by the script under the stage. */
+  --low: 0px;
+  /* The page of words: a third of a phone, or the right of a wide screen. */
+  --page: 28vh;
   position: relative; margin-top: calc(var(--head) * -1); z-index: 2;
   height: 585vh; background: var(--surface);
 }
-@supports (height: 1svh) { .story { height: calc(485svh + 100lvh); } }
+@supports (height: 1svh) { .story { height: calc(485svh + 100lvh); --low: calc(100lvh - 100svh); --page: 28svh; } }
+@media (max-height: 640px) { .story { --page: 178px; } }
+@media (min-height: 860px) { .story { --page: 240px; } }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .story { --cream: var(--ink); --night: var(--ink-inverse); }
 }
@@ -22,95 +33,135 @@
 .stage { position: sticky; top: 0; height: 100vh; overflow: hidden; }
 @supports (height: 1svh) { .stage { height: 100lvh; } }
 
-/* The header lies over the photograph here, and steps aside while the story is being told. */
-body:has(.story) .announce { display: none; }
-body:has(.story) .masthead { transition: transform var(--dur-base) var(--ease-out-soft), visibility 0s, border-color var(--dur-base) var(--ease-out-soft); }
+/* The header lies over the photograph here, and steps aside while the story is being told.
+   What else the page asks of the header and footer is in BookmarkPage's own <style>, so it leaves with the page. */
 :root[data-quiet] .masthead:not(:focus-within) { transform: translateY(-110%); visibility: hidden; transition-delay: 0s, var(--dur-base), 0s; }
 
-.stage__photo { position: absolute; inset: 40px 0 0; }
-.stage__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; user-select: none; }
+.stage__photo { position: absolute; top: 40px; right: 0; bottom: 0; left: 0; }
+.stage__photo img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; user-select: none; }
 
 .stage__canvas {
-  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; pointer-events: none;
+  position: absolute; top: 0; left: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; pointer-events: none;
   touch-action: pan-y; transition: opacity var(--dur-base) var(--ease-out-soft);
   -webkit-user-select: none; user-select: none;
 }
 .story[data-mode="live"] .stage__canvas { opacity: 1; pointer-events: auto; cursor: grab; }
 .story[data-mode="live"] .stage__canvas:active { cursor: grabbing; }
 
-/* ---- the first screen's words ---- */
+/* ---- the first screen's words ----
+   No box behind them: the foot of the photograph fades into the page's own colour, and the
+   name and the button rest on that. A panel with an edge read as a slab laid over the book. */
+
+.stage__fade {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: calc(var(--low) + 260px); pointer-events: none;
+  background: var(--surface); will-change: opacity;
+  -webkit-mask-image: linear-gradient(to top, #000 32%, rgba(0, 0, 0, .93) 42%, rgba(0, 0, 0, .56) 60%, rgba(0, 0, 0, .18) 80%, transparent);
+  mask-image: linear-gradient(to top, #000 32%, rgba(0, 0, 0, .93) 42%, rgba(0, 0, 0, .56) 60%, rgba(0, 0, 0, .18) 80%, transparent);
+}
 
 .stage__panel {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
-  background: color-mix(in srgb, var(--surface) 99%, transparent); border-top: 1px solid var(--line);
-  padding: var(--space-4) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-  display: flex; flex-direction: column; gap: var(--space-3);
-  transform: translateY(calc(var(--gone, 0) * 104%));
+  position: absolute; left: 0; right: 0; bottom: var(--low); z-index: 3;
+  padding: 0 var(--space-5) var(--space-5);
+  display: flex; align-items: flex-end; justify-content: space-between;
+  will-change: opacity, transform;
 }
-@supports (height: 1svh) { .stage__panel { bottom: calc(100lvh - 100svh); } }
-.story[data-past] .stage__panel { visibility: hidden; transition: visibility 0s var(--dur-base); }
-.stage__name { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); }
-.stage__name h1 {
+.story[data-past] .stage__panel, .story[data-past] .stage__fade { visibility: hidden; transition: visibility 0s var(--dur-base); }
+.stage__panel h1 {
   margin: 0; font-family: var(--font-display); font-weight: 400;
-  font-size: clamp(24px, 6.5vw, 34px); line-height: 1.1; letter-spacing: -.01em; text-wrap: balance;
+  font-size: 32px; line-height: 1; letter-spacing: -.015em;
 }
-.stage__name p { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); text-align: right; white-space: nowrap; }
-.stage__name b { display: block; font-size: 24px; line-height: 28px; font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
-.stage__panel .btn { width: 100%; }
-.stage__line { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); text-align: center; }
+@supports (width: clamp(1px, 2px, 3px)) { .stage__panel h1 { font-size: clamp(26px, 8.8vw, 44px); } }
+.stage__panel h1 em { display: block; }
+.stage__buy { flex: none; text-align: right; }
+.stage__buy p { margin: 0 0 var(--space-2); font-size: 14px; line-height: 20px; color: var(--ink-muted); white-space: nowrap; }
+.stage__buy b { font-weight: 500; font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stage__line { display: none; }
+@media (max-width: 359px) { .stage__panel { padding-left: var(--space-4); padding-right: var(--space-4); } }
 
+/* On the page beside the piece, not on the piece, and gone once it has been read. */
 .stage__hint {
-  position: absolute; left: 50%; bottom: 232px; z-index: 2; margin: 0; translate: -50% 0;
+  position: absolute; left: var(--space-4); bottom: calc(var(--low) + 200px); z-index: 2; margin: 0;
   padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--surface) 86%, transparent); color: var(--ink-muted);
+  background: var(--surface); color: var(--ink-muted);
   font-size: 12px; line-height: 18px; opacity: 0; pointer-events: none;
-  transition: opacity var(--dur-panel) var(--ease-out-soft);
 }
-@supports (height: 1svh) { .stage__hint { bottom: calc(100lvh - 100svh + 186px); } }
-.story[data-mode="live"]:not([data-past]):not([data-turned]) .stage__hint { opacity: calc(1 - var(--gone, 0) * 4); transition-delay: var(--dur-entrance); }
+.story[data-mode="live"]:not([data-past]):not([data-turned]) .stage__hint { animation: hint 6s var(--ease-out-soft) var(--dur-entrance) both; }
+@keyframes hint { 0%, 25%, 100% { opacity: 0; } 35%, 85% { opacity: .9; } }
 
-/* ---- what is said along the way ---- */
+/* ---- what is said along the way ----
+   The words have a page of their own, in the page's own colour. It slides in as the photograph
+   leaves, everything in the picture is placed clear of it, and it steps out while the mountain
+   fills the screen. Nothing is ever written over the piece. */
 
-.stage__words { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.say {
-  position: absolute; left: var(--space-5); right: var(--space-5); top: max(var(--space-7), 8vh);
-  text-align: center; color: var(--ink); opacity: 0; translate: 0 var(--rv-y-child);
-  transition: opacity var(--dur-slow) var(--ease-out-soft), translate var(--dur-panel) var(--ease-out-soft);
+.stage__page {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 2; height: var(--page);
+  background: var(--surface); pointer-events: none; will-change: transform;
+  opacity: .997; /* see .buybar: solid, it costs the canvas a strip in some browsers */
+  transform: translateY(-101%);
 }
-.say[data-on] { opacity: 1; translate: none; }
-.say--dark { color: var(--cream); }
-.say h2 {
-  margin: 0 auto; max-width: 16ch; font-family: var(--font-display); font-weight: 300;
-  font-size: clamp(34px, 9.6vw, 46px); line-height: 1.06; letter-spacing: -.012em; text-wrap: balance;
+/* Measured by the script: how much of the stage the bar with the button covers. */
+.stage__floor { position: absolute; left: 0; bottom: 0; width: 1px; height: calc(var(--low) + 62px); visibility: hidden; }
+
+.said {
+  position: absolute; top: 0; right: var(--space-4); bottom: 0; left: var(--space-4);
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+  color: var(--ink); opacity: 0; transition: opacity var(--dur-fast) linear;
 }
-.say p { margin: var(--space-3) auto 0; max-width: 34ch; font-size: 15px; line-height: 23px; opacity: .9; text-wrap: balance; }
+.said[data-on] { opacity: 1; transition: none; }
+.said h2 { margin: 0; font-family: var(--font-display); font-weight: 300; font-size: 8vw; line-height: 1.16; letter-spacing: -.012em; }
+.said__line { display: block; white-space: nowrap; }
+.said p { margin: var(--space-3) 0 0; font-family: var(--font-display); font-style: italic; font-size: 18px; line-height: 22px; color: var(--ink-muted); }
 
-/* Behind these is pale cloud and sunset, so they are dark; over the photograph they stay cream. */
-.story[data-mode="live"] .say:nth-of-type(3) { color: var(--night); }
+/* Each word waits behind its baseline until its turn. Leaving, they go together and are put back unseen. */
+.said__word { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0 .06em .1em; margin: 0 -.06em -.1em; }
+.said__word > span { display: inline-block; transform: translateY(112%); transition: transform 0s var(--dur-fast); }
+.said[data-on] .said__word > span {
+  transform: none;
+  transition: transform var(--dur-reveal) var(--ease-out-soft); transition-delay: calc(var(--i) * 70ms + 80ms);
+}
+.said p { opacity: 0; transform: translateY(var(--rv-y-child)); transition: opacity 0s var(--dur-fast), transform 0s var(--dur-fast); }
+.said[data-on] p {
+  opacity: 1; transform: none;
+  transition: opacity var(--dur-reveal) var(--ease-out-soft), transform var(--dur-reveal) var(--ease-out-soft); transition-delay: calc(var(--i) * 70ms + 420ms);
+}
 
-/* The room is light and the piece hangs in the middle of it: two lines, clear of the cord. */
-.say:nth-of-type(4) h2 { max-width: 22ch; }
-@media (max-height: 700px) and (max-width: 960px) { .say:nth-of-type(4) p { display: none; } }
+/* The written word. It is far taller than the line it sits in, so it takes no part in the line's height. */
+/* The pen is fetched once the photograph is in: it would hold up the first screen for words further down. */
+.story[data-ready] .said__pen { font-family: var(--font-pen), var(--font-display); }
+.said__pen { position: relative; display: inline-block; font-family: var(--font-display); font-style: normal; font-weight: 400; font-size: 2.35em; line-height: .3; letter-spacing: 0; margin: 0 .02em; }
+.said__pen > span {
+  display: inline-block; padding: .5em .16em .4em; margin: -.5em -.16em -.4em;
+  -webkit-clip-path: inset(0 100% 0 0); clip-path: inset(0 100% 0 0);
+  transition: -webkit-clip-path 0s var(--dur-fast), clip-path 0s var(--dur-fast);
+}
+.said[data-on] .said__pen > span {
+  -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0);
+  transition: -webkit-clip-path var(--dur-entrance) var(--ease-out-soft), clip-path var(--dur-entrance) var(--ease-out-soft); transition-delay: calc(var(--i) * 70ms + 260ms);
+  animation: cool var(--dur-entrance) linear both; animation-delay: calc(var(--i) * 70ms + 900ms);
+}
+/* the spark at the end of the line being written */
+.said__pen::after {
+  content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle at 0 50%, var(--ember) 0, var(--ember) 1.5px, transparent 7px) no-repeat; overflow: visible;
+}
+.said[data-on] .said__pen::after { animation: spark var(--dur-entrance) var(--ease-out-soft) both; animation-delay: calc(var(--i) * 70ms + 260ms); }
+@keyframes spark { 0% { opacity: 0; transform: none; } 6%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
+@keyframes cool { from { color: var(--ember); } to { color: inherit; } }
 
-/* ---- when it is photographs instead ---- */
+/* ---- when the 3D can't run: the same story in pictures ----
+   The first three are the 3D scene itself, drawn ahead of time; the last two are photographs. */
 
-.stage__stills { position: absolute; inset: 0; z-index: 1; }
+.stage__stills { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; }
 .story[data-mode="live"] .stage__stills { visibility: hidden; transition: visibility 0s var(--dur-panel); }
-.still { position: absolute; inset: 0; overflow: hidden; background: var(--night); opacity: 0; transition: opacity var(--dur-panel) var(--ease-out-soft); }
+.still { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; background: var(--night); opacity: 0; transition: opacity var(--dur-panel) var(--ease-out-soft); }
 .still[data-on] { opacity: 1; }
-.still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.still[data-tone="dark"]::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--night) 82%, transparent), color-mix(in srgb, var(--night) 58%, transparent) 26%, transparent 52%);
-}
-@media (prefers-color-scheme: dark) { .still { --night: var(--ink-inverse); } }
-.still--grain img { scale: 3.4; transform-origin: 47% 84%; }
-.still--lines img { scale: 3; transform-origin: 47% 34%; }
-.still--summit img { scale: 2.6; transform-origin: 48% 50%; }
+.still img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.still--3 { background: var(--cream); }
 .still--held, .still--book { background: var(--surface); }
+.still img { object-position: 50% 50%; }
 /* The hand in this photograph is cut at its left edge, so it reaches in from the edge of the screen. */
-.still--held img { inset: auto auto 10vh 0; width: auto; height: 60vh; object-fit: contain; }
-.still--book img { object-position: 50% 0; inset: 18vh 0 auto; height: 82vh; }
+.still--held img { top: calc(var(--page) + 8px); width: auto; height: calc(100% - var(--page) - var(--low) - 88px); object-fit: contain; }
+.still--book img { top: var(--page); height: calc(100% - var(--page)); object-position: 50% 0; }
 
 /* ---- always one tap away ---- */
 
@@ -118,93 +169,94 @@ body:has(.story) .masthead { transition: transform var(--dur-base) var(--ease-ou
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 19;
   /* A breath short of solid: a solid bar over a WebGL canvas makes Chrome's software
      compositor drop the canvas's top edge, mirrored. */
-  background: color-mix(in srgb, var(--surface-raised) 99%, transparent); border-top: 1px solid var(--line);
-  padding-block: var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  background: var(--surface-raised); border-top: 1px solid var(--line);
+  opacity: .99;
+  padding-top: var(--space-2); padding-bottom: var(--space-2);
   transform: translateY(110%); visibility: hidden;
   transition: transform var(--dur-base) var(--ease-out-soft), visibility 0s var(--dur-base);
 }
+@supports (padding-bottom: env(safe-area-inset-bottom)) { .buybar { padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); } }
 .story[data-past] .buybar { transform: none; visibility: visible; transition-delay: 0s; }
 .buybar__in { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .buybar p { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); min-width: 0; }
 .buybar p span { display: block; font-family: var(--font-display); font-size: 19px; line-height: 23px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .buybar b { font-weight: 500; color: var(--ink); }
 .buybar .btn { flex: none; }
-body:has(.story) .foot { padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 389px) { .buybar .buybar__in { padding-left: var(--space-4); padding-right: var(--space-4); gap: var(--space-3); } .buybar p span { font-size: 17px; } }
+@media (max-width: 340px) { .buybar p span { white-space: normal; line-height: 1.05; } }
 
 /* ---- a wide screen: the piece on the left, the words beside it ---- */
 
 @media (min-width: 961px) {
-  .stage__photo { inset: 0 58% 0 0; }
+  .stage__photo { top: 0; right: 58%; }
+  .stage__fade { display: none; }
   .stage__panel {
-    left: 42%; right: 0; top: 0; bottom: 0; background: none; border: 0;
-    justify-content: center; align-items: flex-start; gap: var(--space-5);
+    left: 42%; right: 0; top: 0; bottom: 0; flex-direction: column;
+    justify-content: center; align-items: flex-start;
     padding: var(--space-9) clamp(48px, 7vw, 128px);
-    transform: translateY(calc(var(--gone, 0) * -64px)); opacity: calc(1 - var(--gone, 0) * 1.6);
   }
-  .stage__name { flex-direction: column; gap: var(--space-5); }
-  .stage__name h1 { font-size: clamp(56px, 6vw, 92px); line-height: .98; font-weight: 300; letter-spacing: -.02em; }
-  .stage__name p { text-align: left; font-size: 16px; line-height: 28px; }
-  .stage__name b { display: inline; margin-right: var(--space-2); }
-  .stage__panel .btn { width: auto; }
-  .stage__line { text-align: left; font-size: 14px; }
+  .stage__panel h1 { font-size: clamp(56px, 6vw, 92px); line-height: .98; font-weight: 300; letter-spacing: -.02em; }
+  .stage__buy { text-align: left; margin-top: var(--space-5); }
+  .stage__buy p { margin-bottom: var(--space-5); font-size: 16px; line-height: 28px; }
+  .stage__buy b { font-size: 24px; font-weight: 400; margin-right: var(--space-2); }
+  .stage__line { display: block; margin: var(--space-5) 0 0; font-size: 14px; line-height: 18px; color: var(--ink-muted); }
   .stage__hint { left: 21%; bottom: var(--space-6); }
-  .say {
-    left: 58%; right: clamp(32px, 6vw, 112px); top: 50%; text-align: left;
-    translate: 0 calc(-50% + var(--rv-y-child));
-  }
-  .say[data-on] { translate: 0 -50%; }
-  .say h2 { margin: 0; font-size: clamp(48px, 5vw, 76px); line-height: 1; }
-  .say p { margin-inline: 0; font-size: 17px; line-height: 27px; }
-  .say:nth-of-type(4) h2 { max-width: 16ch; }
-  .still[data-tone="dark"] img { width: 60%; scale: 1.2; transform-origin: 0 50%; }
-  .still[data-tone="dark"]::after { background: linear-gradient(to left, var(--night) 40%, transparent 72%); }
-  .still--grain img { object-position: 50% 92%; }
-  .still--lines img { object-position: 50% 34%; }
-  .still--summit img { object-position: 50% 54%; }
-  .still--held img { height: 84vh; bottom: 8vh; }
-  .still--book img { width: 42%; inset: 0 auto 0 0; height: 100%; }
+  .story { --page: 42vw; }
+  .stage__page { left: auto; bottom: 0; width: var(--page); height: auto; transform: translateX(101%); }
+  .stage__floor { height: 0; }
+  .said { left: clamp(40px, 5vw, 96px); right: var(--space-6); text-align: left; }
+  .said h2 { font-size: clamp(34px, 3.5vw, 58px); }
+  .said p { margin-top: var(--space-5); font-size: 22px; line-height: 28px; }
+  .still img { object-position: 0 50%; }
+  .still--held img { top: 8vh; height: 84vh; }
+  .still--book img { top: 0; width: 58%; height: 100%; object-position: 50% 0; }
 }
 
 /* ============================================================
    UNDER THE STAGE
    ============================================================ */
 
-.voices .wrap { display: flex; flex-direction: column; gap: var(--space-7); }
+.voices .wrap { display: grid; grid-gap: var(--space-7); }
 .voice { margin: 0; max-width: 26ch; }
-.voice { font-family: var(--font-display); font-weight: 300; font-size: clamp(28px, 7.4vw, 44px); line-height: 1.16; letter-spacing: -.008em; }
+.voice { font-family: var(--font-display); font-weight: 300; font-size: 30px; font-size: clamp(28px, 7.4vw, 44px); line-height: 1.16; letter-spacing: -.008em; }
 .voice blockquote { margin: 0; text-wrap: pretty; }
 .voice figcaption { margin-top: var(--space-4); font-family: var(--font-sans); font-weight: 400; font-size: 14px; line-height: 20px; letter-spacing: 0; color: var(--ink-muted); }
 .voice figcaption::before { content: ""; display: inline-block; width: var(--space-5); height: 1px; background: var(--line-strong); vertical-align: middle; margin-right: var(--space-3); }
 @media (min-width: 961px) {
-  .voices .wrap { gap: var(--space-8); }
+  .voices .wrap { grid-gap: var(--space-8); }
   .voice:nth-of-type(even) { margin-left: auto; }
 }
 
 .strip {
-  list-style: none; margin: var(--space-6) 0 0; padding: 0 max(var(--space-5), calc((100vw - 1160px) / 2 + var(--space-5)));
-  display: flex; gap: var(--space-3); overflow-x: auto; scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--space-5); scrollbar-width: none;
+  list-style: none; margin: var(--space-6) 0 0; padding: 0 var(--space-5);
+  display: flex; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory;
+  scroll-padding: 0 var(--space-5); scrollbar-width: none;
 }
 .strip::-webkit-scrollbar { display: none; }
-.strip li { flex: 0 0 min(74vw, 360px); aspect-ratio: 9 / 14; scroll-snap-align: center; overflow: hidden; background: var(--surface-sunken); border: 1px solid var(--line); }
+.strip li { flex: 0 0 74vw; max-width: 360px; height: 115vw; max-height: 560px; scroll-snap-align: center; overflow: hidden; background: var(--surface-sunken); border: 1px solid var(--line); }
+.strip li + li { margin-left: var(--space-3); }
 .strip img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .strip__cut img { object-fit: contain; padding: var(--space-5); }
-.strip__edge img { object-fit: contain; object-position: 0 100%; padding-block: var(--space-5) var(--space-3); }
-@media (min-width: 961px) { .strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5); } .strip li { flex: none; } }
+.strip__edge img { object-fit: contain; object-position: 0 100%; padding: var(--space-5) 0 var(--space-3); }
+@media (min-width: 961px) {
+  .strip { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: var(--space-5); }
+  .strip li { max-width: none; } .strip li + li { margin-left: 0; }
+}
+@media (min-width: 1161px) { .strip { padding: 0 calc((100vw - 1160px) / 2 + var(--space-5)); } }
 
-.facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-9); align-items: start; }
-.facts__words, .facts__buy { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; grid-gap: var(--space-9); align-items: start; }
+.facts__words, .facts__buy { display: grid; grid-gap: var(--space-5); align-content: start; justify-items: start; min-width: 0; }
 .facts .pdp__price span:last-child { color: var(--ink-muted); font-size: 14px; line-height: 22px; }
 .facts .pdp__price { margin: 0; }
-@media (max-width: 900px) { .facts { grid-template-columns: 1fr; gap: var(--space-7); } }
+@media (max-width: 900px) { .facts { grid-template-columns: 1fr; grid-gap: var(--space-7); } }
 
 .matches__note { margin: var(--space-3) 0 0; }
-.matches { list-style: none; padding: 0; margin: var(--space-6) 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
-.match { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.match__link { display: flex; flex-direction: column; gap: var(--space-3); color: inherit; text-decoration: none; }
-.match__well { position: relative; display: block; aspect-ratio: 4 / 5; background: var(--surface-sunken); border: 1px solid var(--line); }
-.match__well img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: var(--space-4); }
+.matches { list-style: none; padding: 0; margin: var(--space-6) 0 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: var(--space-5); }
+.match { display: grid; grid-gap: var(--space-2); grid-template-rows: auto 1fr auto; min-width: 0; }
+.match__link { display: grid; grid-gap: var(--space-3); color: inherit; text-decoration: none; }
+.match__well { position: relative; display: block; padding-top: 125%; background: var(--surface-sunken); border: 1px solid var(--line); }
+.match__well img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; padding: var(--space-4); }
 .match__name { font-family: var(--font-display); font-size: 22px; line-height: 26px; text-wrap: balance; }
-.match__why { margin: 0; font-size: 14px; line-height: 21px; color: var(--ink-muted); flex: 1; }
+.match__why { margin: 0; font-size: 14px; line-height: 21px; color: var(--ink-muted); }
 .match__add { margin-top: var(--space-2); min-height: 44px; font-variant-numeric: tabular-nums; }
-@media (max-width: 900px) { .matches { grid-template-columns: 1fr 1fr; gap: var(--space-6) var(--space-4); } }
+@media (max-width: 900px) { .matches { grid-template-columns: 1fr 1fr; grid-gap: var(--space-6) var(--space-4); } }

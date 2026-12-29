@@ -22,13 +22,18 @@ export type Layout = {
   photo: { x: number; y: number; w: number; h: number };
   /** Where the photograph lies at the end, when the stage is all picture. */
   close: { x: number; y: number; w: number; h: number };
-  /** Room left for the bookmark on the first screen, and once the words are above it. */
+  /** Room left for the bookmark on the first screen, and once the page of words has slid in. */
   hero: { x: number; y: number; w: number; h: number };
   room: { x: number; y: number; w: number; h: number };
+  /** The camera's focal length for the story, in css pixels. */
+  lens: number;
+  /** The part of the stage the page of words leaves uncovered. */
+  open: { x: number; y: number; w: number; h: number };
   paper: V3;
 };
 
-export type Input = { yaw: number; pitch: number; tiltX: number; tiltY: number; lift: number };
+/** `covered`: the page of words is all the way in, so nothing under it needs drawing. */
+export type Input = { yaw: number; pitch: number; tiltX: number; tiltY: number; lift: number; covered: boolean };
 
 const N_CORD = 9;
 const N_TAIL = 8;
@@ -73,7 +78,7 @@ export class BookmarkScene {
   private clock = 0;
   private marks = new Float32Array(48 * 8);
 
-  static async load(canvas: HTMLCanvasElement, photo: HTMLImageElement): Promise<BookmarkScene> {
+  static async load(canvas: HTMLCanvasElement, photo: HTMLImageElement, rest: () => Promise<void>): Promise<BookmarkScene> {
     const gl = canvas.getContext('webgl2', {
       alpha: false, antialias: true, depth: true, stencil: false,
       powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true,
@@ -89,14 +94,15 @@ export class BookmarkScene {
       ...['wood', 'lines', 'order', 'page'].map((n) => picture(`${BASE}/${n}.webp`)),
       picture(photo.currentSrc || photo.src),
     ]);
-    // Each step gives the page a turn, so nothing here holds up a scroll or a tap.
-    const rest = () => new Promise<void>((r) => setTimeout(r, 0));
+    // `rest` waits until nobody is scrolling, so none of these steps can make the page stutter.
+    await rest();
     scene.tex = {} as typeof scene.tex;
     scene.tex.wood = texture(gl, wood, gl.SRGB8_ALPHA8, gl.RGBA);
     await rest();
     scene.tex.lines = texture(gl, lines, gl.R8, gl.RED);
     await rest();
     scene.tex.page = texture(gl, page, gl.RGBA8, gl.RGBA, false);
+    await rest();
     scene.tex.photo = texture(gl, book, gl.RGBA8, gl.RGBA);
     await rest();
     await scene.unpack(order, rest);
@@ -377,7 +383,7 @@ export class BookmarkScene {
     const back = 1 - ease((s - B.book) / (B.end - B.book - 0.05));
     const lift = closing ? back : ease(input.lift);
     const story = closing ? smooth(0, 0.7, back) : smooth(0.12, B.bench, s);
-    const roomCam = { f: Math.max(L.h * 0.92, L.room.h * 1.25), x: L.room.x + L.room.w / 2, y: L.room.y + L.room.h / 2 };
+    const roomCam = { f: L.lens, x: L.room.x + L.room.w / 2, y: L.room.y + L.room.h / 2 };
     const cam = { f: mix(photoCam.f, roomCam.f, story), x: mix(photoCam.x, roomCam.x, story), y: mix(photoCam.y, roomCam.y, story) };
 
     // held up in the light, turning slowly
@@ -407,7 +413,7 @@ export class BookmarkScene {
     const at = clamp((laser * 275 - 1) / 3, 0, path.length - 1);
     const spot = curve(path.map(([x, y]) => [x, y, 0] as V3), at), aim = curve(this.pathSmooth, at);
     const wide = (cam.f * 4.75) / Math.min(L.room.h * 0.92, L.room.w * 3.4), closeUp = (cam.f * 1.7) / Math.min(L.room.w, L.room.h * 0.8);
-    const near = smooth(B.bench - 0.12, B.laser + 0.05, s) * (1 - smooth(0.74, 1, q));
+    const near = smooth(B.bench + 0.1, B.laser + 0.2, s) * (1 - smooth(0.74, 1, q));
     const dist = mix(wide, closeUp, near), over = mix3([0, 0, 0], [aim[0] * 0.75, aim[1] + 0.15, 0], near);
     const bench = lookAt(add(over, [0.10 * dist * near, -0.42 * dist * near - 0.02, dist * (1 - 0.08 * near)]), over, [0, 1, 0]);
     pose = mixPose(pose, bench, closing ? 0 : smooth(0.15, B.bench + 0.1, s));
@@ -452,6 +458,11 @@ export class BookmarkScene {
 
     // ---- draw
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    if (input.covered) {
+      const k = gl.drawingBufferWidth / L.w, o = L.open;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(Math.floor(o.x * k), Math.floor((L.h - o.y - o.h) * k), Math.ceil(o.w * k) + 1, Math.ceil(o.h * k) + 2);
+    } else gl.disable(gl.SCISSOR_TEST);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
     const use = (p: Program) => {
@@ -478,7 +489,7 @@ export class BookmarkScene {
       v1('uStars', smooth(0.25, 0.6, f)); v1('uShadow', smooth(0, 0.12, lift) * (closing ? 1 : 1 - smooth(0.14, B.bench, s)));
       gl.uniform4f(u.uCover, c.x, c.y, c.k, 0);
       const r = closing ? L.close : L.photo;
-      gl.uniform4f(u.uRect, r.x, r.y, r.x + r.w, r.y + r.h); v1('uSoft', closing && r.y > 1 ? L.h * 0.09 : 0.001);
+      gl.uniform4f(u.uRect, r.x, r.y, r.x + r.w, r.y + r.h); v1('uSoft', 0.001);
       v3('uCam', [cam.f, cam.x, cam.y]);
       const h = data.fromPhoto;
       gl.uniformMatrix3fv(u.uFrom, false, [h[0], h[3], h[6], h[1], h[4], h[7], h[2], h[5], h[8]]);
