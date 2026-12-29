@@ -35,14 +35,19 @@ const N_TAIL = 8;
 const SEG = 0.15;
 const TAIL = 2.05 / N_TAIL;
 
-const loadImage = (src: string) =>
-  new Promise<HTMLImageElement>((resolve, reject) => {
-    const i = new Image();
-    i.decoding = 'async';
-    i.onload = () => resolve(i);
-    i.onerror = () => reject(new Error(`3D picture missing: ${src}`));
-    i.src = src;
-  });
+type Picture = ImageBitmap | HTMLImageElement;
+
+/** Fetched and unpacked away from the page's own thread, so scrolling and taps stay free meanwhile. */
+const picture = async (src: string): Promise<Picture> => {
+  try {
+    const got = await fetch(src, { cache: 'force-cache' });
+    if (got.ok) return await createImageBitmap(await got.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  } catch { /* an older browser: the ordinary way below */ }
+  const i = new Image();
+  i.src = src;
+  await i.decode();
+  return i;
+};
 
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 export const hex = (h: string): V3 =>
@@ -75,10 +80,15 @@ export class BookmarkScene {
     });
     if (!gl) throw new Error('No WebGL 2');
     if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4200) throw new Error('The drawing is taller than this phone can hold');
+    // Drawing by processor instead of graphics chip would be a slideshow: say no before fetching anything.
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip)) throw new Error('No graphics chip');
     const scene = new BookmarkScene(gl);
-    const [wood, lines, order, page] = await Promise.all(
-      ['wood', 'lines', 'order', 'page'].map((n) => loadImage(`${BASE}/${n}.webp`)),
-    );
+    const [wood, lines, order, page, book] = await Promise.all([
+      ...['wood', 'lines', 'order', 'page'].map((n) => picture(`${BASE}/${n}.webp`)),
+      picture(photo.currentSrc || photo.src),
+    ]);
     // Each step gives the page a turn, so nothing here holds up a scroll or a tap.
     const rest = () => new Promise<void>((r) => setTimeout(r, 0));
     scene.tex = {} as typeof scene.tex;
@@ -87,9 +97,9 @@ export class BookmarkScene {
     scene.tex.lines = texture(gl, lines, gl.R8, gl.RED);
     await rest();
     scene.tex.page = texture(gl, page, gl.RGBA8, gl.RGBA, false);
-    scene.tex.photo = texture(gl, photo, gl.RGBA8, gl.RGBA);
+    scene.tex.photo = texture(gl, book, gl.RGBA8, gl.RGBA);
     await rest();
-    scene.unpack(order);
+    await scene.unpack(order, rest);
     await rest();
     scene.build();
     await rest();
@@ -127,30 +137,39 @@ export class BookmarkScene {
   }
 
   /** One picture carries three maps side by side: the laser's order, the hills, the sunlight on them. */
-  private unpack(order: HTMLImageElement) {
+  private async unpack(order: Picture, rest: () => Promise<void>) {
     const gl = this.gl;
-    const w = order.naturalWidth / 3, h = order.naturalHeight;
+    const w = order.width / 3, h = order.height;
     const c = document.createElement('canvas');
     c.width = w * 3; c.height = h;
     const x = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
     x.drawImage(order, 0, 0);
+    await rest();
     const px = x.getImageData(0, 0, w * 3, h).data;
-    const pick = (k: number) => {
+    // A band of rows at a time, with a turn for the page in between.
+    const rows = async (each: (j: number) => void) => {
+      for (let j = 0; j < h; j++) { each(j); if (j % 300 === 299) await rest(); }
+    };
+    const pick = async (k: number) => {
       const out = new Uint8Array(w * h);
-      for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++) out[o++] = px[(j * w * 3 + k * w + i) * 4];
+      await rows((j) => { for (let i = 0, o = j * w, q = (j * w * 3 + k * w) * 4; i < w; i++, o++, q += 4) out[o] = px[q]; });
       return out;
     };
-    this.tex.time = dataTexture(gl, w, h, pick(0));
-    this.tex.sun = dataTexture(gl, w, h, pick(2), true);
+    this.tex.time = dataTexture(gl, w, h, await pick(0));
+    this.tex.sun = dataTexture(gl, w, h, await pick(2), true);
     // Eight bits step; a light blur in floating point turns the steps back into slopes.
-    let a = Float32Array.from(pick(1), (v) => (v / 255) * data.rise);
+    let a = Float32Array.from(await pick(1));
+    for (let i = 0; i < a.length; i++) a[i] *= data.rise / 255;
     for (let pass = 0; pass < 2; pass++) {
-      const b = new Float32Array(a.length);
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-        const l = i ? i - 1 : 0, r = i < w - 1 ? i + 1 : i, u = j ? j - 1 : 0, d = j < h - 1 ? j + 1 : j;
-        b[j * w + i] = (a[j * w + i] * 4 + (a[j * w + l] + a[j * w + r] + a[u * w + i] + a[d * w + i]) * 2 +
-          a[u * w + l] + a[u * w + r] + a[d * w + l] + a[d * w + r]) / 16;
-      }
+      const from = a, b = new Float32Array(a.length);
+      await rows((j) => {
+        const u = j ? j - 1 : 0, d = j < h - 1 ? j + 1 : j;
+        for (let i = 0; i < w; i++) {
+          const l = i ? i - 1 : 0, r = i < w - 1 ? i + 1 : i;
+          b[j * w + i] = (from[j * w + i] * 4 + (from[j * w + l] + from[j * w + r] + from[u * w + i] + from[d * w + i]) * 2 +
+            from[u * w + l] + from[u * w + r] + from[d * w + l] + from[d * w + r]) / 16;
+        }
+      });
       a = b;
     }
     this.tex.height = dataTexture(gl, w, h, a);
