@@ -6,7 +6,7 @@ import { Newsletter } from '@/components/Newsletter';
 import { reveal } from '@/lib/reveal';
 import { getProducts } from '@/lib/products';
 import { itemListSchema } from '@/lib/seo';
-import { PROMISES } from '@/lib/site';
+import { CONTACT_EMAIL, PROMISES } from '@/lib/site';
 
 /** The shelf: three real pieces stood on one line. Optical sizes, not equal ones. */
 /** The piece that leads the page. The most striking thing in the catalogue. */
@@ -298,10 +298,10 @@ export default async function HomePage() {
 
       <section className="wrap" style={{ paddingBottom: 'var(--space-9)' }}>
         <div className="promise" {...reveal()}>
-          <h2>Not happy with your order? We&rsquo;ll make it right.</h2>
+          <h2>Arrived damaged or wrong? We&rsquo;ll make it right.</h2>
           <p>
-            Every Mozart Laser piece is backed by our satisfaction guarantee — reach out
-            and we&rsquo;ll fix it, no hassle.
+            <a href={`mailto:${CONTACT_EMAIL}`}>Email us</a> and we&rsquo;ll fix it.
+            Otherwise, we <Link href="/returns-policy">don&rsquo;t accept returns</Link>.
           </p>
         </div>
       </section>

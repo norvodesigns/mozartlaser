@@ -15,6 +15,7 @@ import { absoluteUrl, CONTACT_EMAIL, SITE_URL, SOCIAL } from './site';
 export const HANDLING_DAYS = { min: 3, max: 5 } as const;
 
 const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+const RETURNS_ID = `${SITE_URL}/#returns`;
 
 /** Catalogue copy as plain text: no markup, single spaces. */
 export function plainText(value: string): string {
@@ -87,6 +88,14 @@ export const organizationSchema = {
     availableLanguage: 'en',
   },
   sameAs: Object.values(SOCIAL),
+  // What /returns-policy says. Each offer points back here.
+  hasMerchantReturnPolicy: {
+    '@type': 'MerchantReturnPolicy',
+    '@id': RETURNS_ID,
+    applicableCountry: 'US',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+    merchantReturnLink: absoluteUrl('/returns-policy'),
+  },
 };
 
 export const websiteSchema = {
@@ -120,6 +129,7 @@ export function productSchema(product: Product) {
       availability: 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': ORGANIZATION_ID },
+      hasMerchantReturnPolicy: { '@id': RETURNS_ID },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
         shippingRate: {

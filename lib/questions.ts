@@ -122,8 +122,8 @@ export function questionGroups(products: Product[]): QuestionGroup[] {
           a: 'Not at the moment. We ship anywhere in the United States.',
         },
         {
-          q: 'What if something isn’t right with my order?',
-          a: `Email ${CONTACT_EMAIL} and we will make it right. Every piece is backed by our satisfaction guarantee.`,
+          q: 'Do you accept returns?',
+          a: `We don’t accept returns, but if your piece arrives damaged or wrong, email ${CONTACT_EMAIL} and we’ll make it right.`,
         },
       ],
     },

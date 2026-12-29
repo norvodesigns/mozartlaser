@@ -4,7 +4,7 @@ export const PROMISES = [
   'Custom Laser Engraving',
   'Personalized to Order',
   'Ships in 3–5 Days',
-  'Satisfaction Guaranteed',
+  'Arrives Right, or We Fix It',
   'Design Preview Included',
   'Natural Wood, Made by Hand',
 ] as const;
