@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     { url: absoluteUrl('/create'), priority: 0.8 },
     { url: absoluteUrl('/faq'), priority: 0.7 },
+    { url: absoluteUrl('/returns-policy'), priority: 0.4 },
     { url: absoluteUrl('/about'), priority: 0.5 },
     { url: absoluteUrl('/blog'), priority: 0.6 },
     ...products.map((product) => ({

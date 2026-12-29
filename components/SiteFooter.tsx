@@ -9,6 +9,7 @@ const NAV = [
   { href: '/blog', label: 'Blog' },
   { href: '/about', label: 'About' },
   { href: '/faq', label: 'Questions' },
+  { href: '/returns-policy', label: 'Returns' },
 ];
 
 export function SiteFooter() {
