@@ -2,9 +2,12 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { JsonLd } from '@/components/JsonLd';
 import { imageSize } from '@/lib/image-sizes';
-import { getPost, posts } from '@/lib/posts';
+import { getPost, isoMonth, posts } from '@/lib/posts';
 import { reveal } from '@/lib/reveal';
+import { organizationSchema } from '@/lib/seo';
+import { absoluteUrl } from '@/lib/site';
 
 export function generateStaticParams() {
   return posts.map((post) => ({ slug: post.slug }));
@@ -33,6 +36,19 @@ export default function PostPage({ params }: { params: { slug: string } }) {
 
   return (
     <article className="wrap section">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: post.title,
+          description: post.subtitle || post.excerpt,
+          url: absoluteUrl(`/blog/${post.slug}`),
+          ...(post.hero ? { image: absoluteUrl(post.hero.src) } : {}),
+          ...(isoMonth(post.date) ? { datePublished: isoMonth(post.date) } : {}),
+          author: { '@id': organizationSchema['@id'] },
+          publisher: { '@id': organizationSchema['@id'] },
+        }}
+      />
       <div className="head" {...reveal('stagger')}>
         <p className="eyebrow">{[post.tag, post.date].filter(Boolean).join(' · ')}</p>
         <h1

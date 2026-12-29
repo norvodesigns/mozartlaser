@@ -113,6 +113,16 @@ seam it plugs into.
   trimmed product (`toCardProduct`) rather than the whole record.
 - `lib/custom.ts` — made-to-order pricing rules.
 - `lib/motion.ts` / `lib/reveal.ts` — the entrance engine and its markup helper.
+- `lib/seo.ts` — titles, descriptions and structured data for a piece, drawn from the
+  catalogue and `lib/shipping.ts`. `lib/collections.ts` (`/collections/*`) and
+  `lib/questions.ts` (`/faq`) hold the words written for search and AI assistants;
+  `/llms.txt` and `/feeds/products.xml` (Google Merchant format) are built from the live
+  catalogue. State only what the shop already does or says: no returns window, rating or
+  credential that Caleb hasn't given. Bookmark sizes stay out of all of these: the
+  listings say 6", and he measured one at 4.75". Pieces that use a protected author's name
+  or words stay out of the feed and llms.txt (`canSyndicate`).
+- `SITE_URL` in `lib/site.ts` is www, because the bare domain redirects there. Every
+  canonical, sitemap entry and schema address goes through it or `absoluteUrl()`.
 - `lib/order-files.ts` — a custom order's file (the customer's photo or design) is
   uploaded the moment it's chosen, through the dashboard's `order-files` route, and
   the order carries its link ("File link" in the brief) so the dashboard can show

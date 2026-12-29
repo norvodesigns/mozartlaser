@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { toCardProduct } from '@/components/ProductCard';
 import { reveal } from '@/lib/reveal';
 import { getCategories, getProducts, type Product } from '@/lib/products';
+import { collectionPath, collections } from '@/lib/collections';
 import { ProductsBrowser } from './ProductsBrowser';
 
 export const metadata: Metadata = {
-  title: 'Products',
+  title: 'Engraved wood gifts: bookmarks, plaques and coasters',
   description:
     'Every piece in the shop: handmade laser engraved plaques, bookmarks, coasters, coins and cutting boards in natural poplar, pine and acacia. Finished by hand in California, ships in 3–5 days.',
   alternates: { canonical: '/products' },
@@ -50,6 +52,14 @@ export default async function ProductsPage() {
         categories={categories}
         searchText={Object.fromEntries(products.map((p) => [p.slug, searchTextFor(p)]))}
       />
+
+      <nav className="row qa-more" aria-label="Collections" {...reveal('stagger')}>
+        {collections.map((collection) => (
+          <Link className="textlink" key={collection.slug} href={collectionPath(collection)}>
+            {collection.label} →
+          </Link>
+        ))}
+      </nav>
     </section>
   );
 }

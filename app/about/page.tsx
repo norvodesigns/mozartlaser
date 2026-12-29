@@ -4,7 +4,7 @@ import { CONTACT_EMAIL, PROMISES } from '@/lib/site';
 import { reveal } from '@/lib/reveal';
 
 export const metadata: Metadata = {
-  title: 'About',
+  title: 'About: one maker at a California workbench',
   description:
     'Mozart Laser makes handmade, natural luxury: laser engravings made and finished by hand at a California workbench, for people who value the time and care behind what they own.',
   alternates: { canonical: '/about' },

@@ -13,6 +13,8 @@ export type ProductImage = {
   src: string;
   width: number;
   height: number;
+  /** What the photograph shows, where the manager portal says. */
+  alt?: string | null;
 };
 
 export type Product = {
@@ -619,6 +621,7 @@ function fromRemote(row: RemoteProduct): Product {
       src: image.url,
       width: image.width ?? 1000,
       height: image.height ?? 1000,
+      alt: image.alt,
     })),
     custom: row.custom,
     personalizePrice: row.personalizePrice ?? null,

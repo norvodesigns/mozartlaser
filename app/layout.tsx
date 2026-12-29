@@ -8,7 +8,10 @@ import { CartDrawer } from '@/components/CartDrawer';
 import { EmailFlyout } from '@/components/EmailFlyout';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { JsonLd } from '@/components/JsonLd';
 import { MOTION_SCRIPT } from '@/lib/motion';
+import { organizationSchema, websiteSchema } from '@/lib/seo';
+import { SITE_URL } from '@/lib/site';
 
 import '@/styles/tokens.css';
 import '@/styles/components.css';
@@ -30,8 +33,6 @@ const workSans = Work_Sans({
   display: 'swap',
   variable: '--font-work-sans',
 });
-
-const SITE_URL = 'https://mozartlaser.com';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -61,21 +62,6 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const ORGANIZATION_SCHEMA = {
-  '@context': 'https://schema.org',
-  '@type': 'LocalBusiness',
-  name: 'Mozart Laser',
-  url: SITE_URL,
-  email: 'mozartlaser@gmail.com',
-  address: {
-    '@type': 'PostalAddress',
-    addressRegion: 'CA',
-    addressCountry: 'US',
-  },
-  areaServed: 'US',
-  priceRange: '$$',
-};
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // The motion engine adds a class here before React hydrates.
@@ -99,10 +85,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_SCHEMA) }}
-        />
+        <JsonLd data={organizationSchema} />
+        <JsonLd data={websiteSchema} />
         <CartProvider>
           <a className="skip-link" href="#main">
             Skip to content

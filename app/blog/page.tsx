@@ -6,7 +6,7 @@ import { posts } from '@/lib/posts';
 import { reveal } from '@/lib/reveal';
 
 export const metadata: Metadata = {
-  title: 'Blog',
+  title: 'Blog: how each engraved piece is made',
   description:
     'The hours behind each handmade piece: how a design becomes a mark in natural wood, the woods we use and why, and why we started Mozart Laser.',
   alternates: { canonical: '/blog' },

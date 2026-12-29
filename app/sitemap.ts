@@ -1,29 +1,33 @@
 import type { MetadataRoute } from 'next';
+import { collectionPath, collections } from '@/lib/collections';
 import { getProducts } from '@/lib/products';
-import { posts } from '@/lib/posts';
+import { isoMonth, posts } from '@/lib/posts';
+import { absoluteUrl, SITE_URL } from '@/lib/site';
 
-const SITE = 'https://mozartlaser.com';
-
+// No lastModified except where the date is known. Stamping every page with the
+// moment the file was built told crawlers the whole shop changed every hour, which
+// teaches them to ignore the field.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
   const products = await getProducts();
 
   return [
-    { url: SITE, lastModified: now, changeFrequency: 'weekly', priority: 1 },
-    { url: `${SITE}/products`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${SITE}/create`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${SITE}/about`, lastModified: now, changeFrequency: 'yearly', priority: 0.5 },
-    { url: `${SITE}/blog`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
+    { url: SITE_URL, priority: 1 },
+    { url: absoluteUrl('/products'), priority: 0.9 },
+    ...collections.map((collection) => ({
+      url: absoluteUrl(collectionPath(collection)),
+      priority: 0.9,
+    })),
+    { url: absoluteUrl('/create'), priority: 0.8 },
+    { url: absoluteUrl('/faq'), priority: 0.7 },
+    { url: absoluteUrl('/about'), priority: 0.5 },
+    { url: absoluteUrl('/blog'), priority: 0.6 },
     ...products.map((product) => ({
-      url: `${SITE}/products/${product.slug}`,
-      lastModified: now,
-      changeFrequency: 'monthly' as const,
+      url: absoluteUrl(`/products/${product.slug}`),
       priority: 0.8,
     })),
     ...posts.map((post) => ({
-      url: `${SITE}/blog/${post.slug}`,
-      lastModified: now,
-      changeFrequency: 'yearly' as const,
+      url: absoluteUrl(`/blog/${post.slug}`),
+      lastModified: isoMonth(post.date) ?? undefined,
       priority: 0.5,
     })),
   ];

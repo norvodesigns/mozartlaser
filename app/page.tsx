@@ -1,9 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { JsonLd } from '@/components/JsonLd';
 import { ProductCard } from '@/components/ProductCard';
 import { Newsletter } from '@/components/Newsletter';
 import { reveal } from '@/lib/reveal';
 import { getProducts } from '@/lib/products';
+import { itemListSchema } from '@/lib/seo';
 import { PROMISES } from '@/lib/site';
 
 /** The shelf: three real pieces stood on one line. Optical sizes, not equal ones. */
@@ -44,7 +46,7 @@ const STEPS = [
   {
     n: '03',
     title: 'Made at the Workbench',
-    body: 'Your piece is laser-engraved into natural hardwood, then sanded, sealed and finished by hand in California, by the same person who made your proof.',
+    body: 'Your piece is laser-engraved into natural wood, then sanded, sealed and finished by hand in California, by the same person who made your proof.',
   },
   {
     n: '04',
@@ -327,21 +329,7 @@ export default async function HomePage() {
         <Newsletter />
       </div>
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'ItemList',
-            itemListElement: products.slice(0, 6).map((product, index) => ({
-              '@type': 'ListItem',
-              position: index + 1,
-              url: `https://mozartlaser.com/products/${product.slug}`,
-              name: product.name,
-            })),
-          }),
-        }}
-      />
+      <JsonLd data={itemListSchema(featured)} />
     </>
   );
 }

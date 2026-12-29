@@ -64,7 +64,7 @@ export function ProductCard({
         {hero ? (
           <Image
             src={hero.src}
-            alt={`${product.name}, engraved ${woodName}`}
+            alt={hero.alt || `${product.name}, engraved ${woodName}`}
             width={hero.width}
             height={hero.height}
             sizes="(max-width: 560px) 45vw, (max-width: 1000px) 30vw, 260px"

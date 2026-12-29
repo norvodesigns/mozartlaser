@@ -284,3 +284,13 @@ export const posts: Post[] = [
 export function getPost(slug: string): Post | undefined {
   return posts.find((p) => p.slug === slug);
 }
+
+/** "April 2026" as 2026-04. The posts carry a month and no day, so neither does this. */
+export function isoMonth(date: string | null): string | null {
+  const [name, year] = (date ?? '').split(' ');
+  const month = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ].indexOf(name);
+  return month >= 0 && /^\d{4}$/.test(year ?? '') ? `${year}-${String(month + 1).padStart(2, '0')}` : null;
+}

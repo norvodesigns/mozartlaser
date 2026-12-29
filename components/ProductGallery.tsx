@@ -32,7 +32,7 @@ export function ProductGallery({
             // the old one's pixels swapping out mid-frame.
             key={current.src}
             src={current.src}
-            alt={`${name}, engraved ${wood}`}
+            alt={current.alt || `${name}, engraved ${wood}`}
             width={current.width}
             height={current.height}
             sizes="(max-width: 900px) 92vw, 560px"

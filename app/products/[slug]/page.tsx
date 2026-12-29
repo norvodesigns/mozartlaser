@@ -1,11 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { JsonLd } from '@/components/JsonLd';
 import { ProductBuy } from '@/components/ProductBuy';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductGallery } from '@/components/ProductGallery';
+import { collectionForCategory, collectionPath } from '@/lib/collections';
 import { reveal } from '@/lib/reveal';
 import { formatPrice, getProduct, getProducts, getRelated } from '@/lib/products';
+import {
+  breadcrumbSchema,
+  plainText,
+  productDescription,
+  productSchema,
+  productTitle,
+} from '@/lib/seo';
+import { absoluteUrl } from '@/lib/site';
 
 export async function generateStaticParams() {
   const products = await getProducts();
@@ -21,14 +31,13 @@ export async function generateMetadata({
   if (!product) return { title: 'Product not found' };
 
   return {
-    title: product.name,
-    // The old site shipped one description, about a train, on every product.
-    description: `${product.description.slice(0, 150)}… ${product.material}. Ships in 3–5 days.`,
+    title: productTitle(product),
+    description: productDescription(product),
     alternates: { canonical: `/products/${product.slug}` },
     openGraph: {
-      title: `${product.name} | Mozart Laser`,
-      description: product.description,
-      images: product.images[0] ? [product.images[0].src] : undefined,
+      title: `${productTitle(product)} | Mozart Laser`,
+      description: plainText(product.description),
+      images: product.images[0] ? [absoluteUrl(product.images[0].src)] : undefined,
       type: 'website',
     },
   };
@@ -42,31 +51,17 @@ export default async function ProductPage({ params }: { params: { slug: string }
   const onSale = product.compareAtPrice !== null;
   const woodName = product.wood ?? product.material.split('·')[0]?.trim().toLowerCase();
 
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    description: product.description,
-    image: product.images.map((image) =>
-      image.src.startsWith('http') ? image.src : `https://mozartlaser.com${image.src}`,
-    ),
-    material: product.material.split('·')[0]?.trim(),
-    brand: { '@type': 'Brand', name: 'Mozart Laser' },
-    offers: {
-      '@type': 'Offer',
-      price: product.price.toFixed(2),
-      priceCurrency: 'USD',
-      availability: 'https://schema.org/InStock',
-      itemCondition: 'https://schema.org/NewCondition',
-      url: `https://mozartlaser.com/products/${product.slug}`,
-    },
-  };
+  const collection = collectionForCategory(product.category);
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      <JsonLd data={productSchema(product)} />
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: 'Products', path: '/products' },
+          ...(collection ? [{ name: collection.label, path: collectionPath(collection) }] : []),
+          { name: product.name, path: `/products/${product.slug}` },
+        ])}
       />
 
       <section className="wrap section">
@@ -83,7 +78,13 @@ export default async function ProductPage({ params }: { params: { slug: string }
           <div className="pdp__info" {...reveal('stagger')}>
             <div className="stack" style={{ gap: 'var(--space-3)' }}>
               <p className="eyebrow">
-                <Link href={`/products?category=${encodeURIComponent(product.category)}`}>
+                <Link
+                  href={
+                    collection
+                      ? collectionPath(collection)
+                      : `/products?category=${encodeURIComponent(product.category)}`
+                  }
+                >
                   {product.category}
                 </Link>
               </p>
@@ -110,7 +111,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
 
             <hr className="rule" />
 
-            <p className="pdp__desc">{product.description}</p>
+            <p className="pdp__desc">{plainText(product.description)}</p>
 
             {product.bullets.length > 0 ? (
               <ul className="pdp__bullets">

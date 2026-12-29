@@ -4,9 +4,9 @@ import { getProducts } from '@/lib/products';
 import { CreateFlow } from './CreateFlow';
 
 export const metadata: Metadata = {
-  title: 'Custom orders',
+  title: 'Custom laser engraving: plaques, bookmarks, coasters',
   description:
-    'Tell us what you want — a name, a date, a photo, a design. We draw a proof before anything is cut, and hand-finish it in California.',
+    'Custom engraving in natural wood and slate: a name, a date, a photo or your own design. We email you a proof before anything is cut, then finish it by hand in California.',
   alternates: { canonical: '/create' },
 };
 

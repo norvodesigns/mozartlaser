@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { collectionPath, collections } from '@/lib/collections';
+import { CONTACT_EMAIL, SOCIAL } from '@/lib/site';
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -6,6 +8,7 @@ const NAV = [
   { href: '/create', label: 'Create' },
   { href: '/blog', label: 'Blog' },
   { href: '/about', label: 'About' },
+  { href: '/faq', label: 'Questions' },
 ];
 
 export function SiteFooter() {
@@ -16,11 +19,11 @@ export function SiteFooter() {
           <span className="mark" aria-hidden="true" style={{ width: 148, height: 40 }} />
           <span className="caption" style={{ marginTop: 'var(--space-4)' }}>
             Hand-finished in California · Est. 2024 —{' '}
-            <a href="mailto:mozartlaser@gmail.com">mozartlaser@gmail.com</a>
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
           </span>
           <div className="foot__social">
             <a
-              href="https://www.facebook.com/profile.php?id=61585614995027"
+              href={SOCIAL.facebook}
               target="_blank"
               rel="noopener"
               aria-label="Mozart Laser on Facebook"
@@ -30,7 +33,7 @@ export function SiteFooter() {
               </svg>
             </a>
             <a
-              href="https://instagram.com/mozartlaser"
+              href={SOCIAL.instagram}
               target="_blank"
               rel="noopener"
               aria-label="Mozart Laser on Instagram"
@@ -52,7 +55,7 @@ export function SiteFooter() {
               </svg>
             </a>
             <a
-              href="https://X.com/mozartlaser"
+              href={SOCIAL.x}
               target="_blank"
               rel="noopener"
               aria-label="Mozart Laser on X"
@@ -63,13 +66,22 @@ export function SiteFooter() {
             </a>
           </div>
         </div>
-        <nav aria-label="Footer">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <div className="foot__nav">
+          <nav aria-label="Footer">
+            {NAV.map((item) => (
+              <Link key={item.href} href={item.href}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <nav aria-label="Collections">
+            {collections.map((collection) => (
+              <Link key={collection.slug} href={collectionPath(collection)}>
+                {collection.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </footer>
       <div className="wrap legal">
         <span className="caption">© 2026 Mozart Laser. All rights reserved.</span>

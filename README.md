@@ -9,7 +9,10 @@ app/                    routes
   page.tsx              home
   products/             grid + [slug] product template
   create/               custom-order flow
+  collections/          bookmarks, plaques, coasters, gifts for readers
+  faq/                  questions and answers
   about/  blog/         editorial
+  llms.txt/  feeds/     the shop for AI assistants, and the product feed
   order/                post-checkout states
 components/             header, footer, cart, product card, gallery
 lib/
