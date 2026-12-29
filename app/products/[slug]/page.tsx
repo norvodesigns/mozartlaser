@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { CountView } from '@/components/CountView';
 import { JsonLd } from '@/components/JsonLd';
 import { ProductBuy } from '@/components/ProductBuy';
 import { ProductCard } from '@/components/ProductCard';
@@ -64,9 +65,12 @@ export default async function ProductPage({ params }: { params: { slug: string }
         ])}
       />
 
+      <CountView slug={product.slug} />
+
       <section className="wrap section">
         <div className="pdp">
           <ProductGallery
+            slug={product.slug}
             images={product.images}
             name={product.name}
             wood={woodName}

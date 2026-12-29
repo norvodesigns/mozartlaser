@@ -1,22 +1,27 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { countShop } from '@/lib/count';
 import { reveal } from '@/lib/reveal';
 import { isVideo } from '@/lib/format';
 import type { ProductImage } from '@/lib/products';
 
 export function ProductGallery({
+  slug,
   images,
   name,
   wood,
 }: {
+  slug: string;
   images: ProductImage[];
   name: string;
   wood: string;
 }) {
   const [active, setActive] = useState(0);
   const [switched, setSwitched] = useState(false);
+  // The piece whose gallery has been counted, so it's counted once a visit.
+  const counted = useRef<string>();
   const current = images[active];
 
   if (!current) return <div className="pdp__stage" aria-hidden="true" />;
@@ -54,6 +59,10 @@ export function ProductGallery({
               onClick={() => {
                 setActive(index);
                 setSwitched(true);
+                if (index !== active && counted.current !== slug) {
+                  counted.current = slug;
+                  countShop('gallery', slug);
+                }
               }}
             >
               {isVideo(image.src) ? (

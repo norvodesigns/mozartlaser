@@ -124,6 +124,10 @@ seam it plugs into.
   made-to-order bookmark in `lib/custom.ts` says 6" × 2" and hasn't been measured, so don't
   change or repeat that size. Pieces that use a protected author's name or words stay out of
   the feed and llms.txt (`canSyndicate`).
+- `lib/count.ts` — counts product views, gallery use, carts, checkouts and sales for Norvo
+  Studio, through the `window.norvoShop` queue. Slugs only: never a name, an email or
+  engraving text. Call `countShop`/`countShopLines`, which can't throw, and never push to
+  the queue directly.
 - `SITE_URL` in `lib/site.ts` is www, because the bare domain redirects there. Every
   canonical, sitemap entry and schema address goes through it or `absoluteUrl()`.
 - `lib/order-files.ts` — a custom order's file (the customer's photo or design) is

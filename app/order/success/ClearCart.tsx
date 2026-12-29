@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { readStoredCart } from '@/components/CartProvider';
+import { countShopLines } from '@/lib/count';
 import { submitOrder, type OrderContact } from '@/lib/orders';
 import { ORDER_FROM_KEY, markFromLeaf } from '@/lib/leaf';
 
@@ -52,6 +53,10 @@ export function ClearCart() {
         /* Storage can be unavailable; nothing here depends on it. */
       }
     });
+
+    // Counted from the lines already read, once the order is on its way.
+    if (sessionId) countShopLines('purchase', items, sessionId);
+
     // Intentionally once on mount: this page is only ever landed on right
     // after a checkout, and re-running on a searchParams change would
     // resubmit the same order.

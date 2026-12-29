@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { startCheckout } from '@/lib/checkout';
+import { countShop, countShopLines } from '@/lib/count';
 
 export type CartItem = {
   /** Stable key for the line. Stripe id where there is one, else a made id. */
@@ -122,6 +123,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
     setCheckoutState('idle');
     setIsOpen(true);
+    countShop('add_to_cart', item.slug);
   }, []);
 
   const setQuantity = useCallback((id: string, quantity: number) => {
@@ -142,6 +144,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       const url = await startCheckout(items);
       if (url) {
+        countShopLines('checkout_start', items);
         window.location.href = url;
         return;
       }
