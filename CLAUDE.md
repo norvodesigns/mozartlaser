@@ -155,6 +155,13 @@ seam it plugs into.
   - Reduced motion, data saver, no WebGL 2 or a slow phone get `story-1..3`, the scene drawn ahead
     of time. Draw them again when the framing changes.
   - Keep under 2.5 s for the main picture on slow 4G, no layout shift, and 800 KB for viewer and model.
+  - Any new page in this style runs on `stage-engine.ts` (scroll, pace, loading, fingers, pictures instead of 3D) and
+    brings a `Scene`, a `Story` and its layout. The homepage is the first: `HomeStage`, `home-scene`, `home-shaders`,
+    `home-story` (what is said, where each part sits, and the pieces in the ring), textures in `public/three-d/home`.
+    `BookmarkStage` is the older copy of the same rules, for the Adventurer's page alone.
+  - A new page is tried at an unlinked, noindex address under `app/preview/` that counts nothing, and replaces
+    a live one only after Caleb's yes. What the scripts that make the textures and tests do is in
+    `web-3d/` in mozartlaser-work.
 - Every route is static. Read search params on the client inside their own
   `<Suspense>` (see `ProductsBrowser`, `CreateFlow`), not in a page's props —
   that makes the route a per-request render and stops `<Link>` prefetching it.

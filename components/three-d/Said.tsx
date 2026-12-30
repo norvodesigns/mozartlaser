@@ -11,9 +11,9 @@ const pen = Allison({ subsets: ['latin'], weight: '400', display: 'swap', preloa
  * The stroke is two boxes sliding against each other, not a clip or a mask: phones do that
  * without repainting, so the word can't drop out halfway.
  */
-export function Said({ words, on }: { words: (string | [string])[]; on: 'bench' | 'sky' | 'paper' }) {
+export function Said({ words, on, high }: { words: (string | [string])[]; on: 'bench' | 'sky' | 'paper'; high?: boolean }) {
   return (
-    <h2 className={`said said--${on} ${pen.variable}`}>
+    <h2 className={`said said--${on} ${high ? 'said--high ' : ''}${pen.variable}`}>
       {words.map((phrase, k) => {
         const gap = k < words.length - 1 ? ' ' : '';
         return typeof phrase === 'string' ? phrase + gap : (
