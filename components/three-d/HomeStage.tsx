@@ -14,44 +14,31 @@ const FILES = '/three-d/home';
 /** What the ring says about a piece. */
 export type Shown = { slug: string; name: string; price: number; made: string };
 
-/**
- * The moon plaque on its shelf (products/moon/display.jpg). The 3D plaque starts exactly where the real
- * one stands in it. Cut to size ahead of time, because the whole first screen waits for it.
- */
-function Shelf({ alt, at }: { alt: string; at?: Ref<HTMLImageElement> }) {
-  const sizes = '(min-width: 961px) 42vw, max(100vw, 50vh)';
-  return (
-    <picture>
-      <source type="image/avif" srcSet={`${FILES}/shelf-828.avif 828w, ${FILES}/shelf-1080.avif 1080w`} sizes={sizes} />
-      <source type="image/webp" srcSet={`${FILES}/shelf-1080.webp`} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={at} src={`${FILES}/shelf-750.jpg`} alt={alt} width={1125} height={2000} decoding="async" draggable={false} {...(at ? { fetchPriority: 'high' as const } : null)} />
-    </picture>
-  );
-}
+const WIDE = '(min-width: 961px)', DARK = '(prefers-color-scheme: dark)';
 
-/** One moment of the 3D scene as a picture, cut for a phone and for a wide screen. */
-function Drawn({ n }: { n: number }) {
-  const wide = '(min-width: 961px)', dark = '(prefers-color-scheme: dark)', file = `${FILES}/story-${n}`;
+/** A picture of the 3D, drawn ahead of time: for a phone and for a wide screen, on the light page and on the dark one. */
+function Drawn({ name, dark, at }: { name: string; dark: boolean; at?: Ref<HTMLImageElement> }) {
+  const file = `${FILES}/${name}`;
+  const kinds = (media: string | undefined, end: string) => ['avif', 'webp'].map((k) => <source key={end + k} media={media} type={`image/${k}`} srcSet={`${file}${end}.${k}`} />);
   return (
     <picture>
-      {/* the last one lies on the page, so it comes in the page's two colours */}
-      {n === 5 ? <source media={`${wide} and ${dark}`} type="image/webp" srcSet={`${file}-dark-wide.webp`} /> : null}
-      {n === 5 ? <source media={dark} type="image/webp" srcSet={`${file}-dark.webp`} /> : null}
-      <source media={wide} type="image/avif" srcSet={`${file}-wide.avif`} />
-      <source media={wide} type="image/webp" srcSet={`${file}-wide.webp`} />
-      <source media={wide} srcSet={`${file}-wide.jpg`} />
-      <source type="image/avif" srcSet={`${file}.avif`} />
-      <source type="image/webp" srcSet={`${file}.webp`} />
+      {dark ? kinds(`${WIDE} and ${DARK}`, '-wide-dark') : null}
+      {dark ? kinds(DARK, '-dark') : null}
+      {kinds(WIDE, '-wide')}
+      {kinds(undefined, '')}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`${file}.jpg`} alt="" decoding="sync" draggable={false} />
+      <img
+        ref={at} src={`${file}.jpg`} draggable={false}
+        alt={at ? 'Engraved wooden pieces standing in a ring: a cutting board with a ship under sail in front, a moon plaque and the Golden Gate Bridge beside it.' : ''}
+        {...(at ? { width: 1260, height: 700, decoding: 'async' as const, fetchPriority: 'high' as const } : { decoding: 'sync' as const })}
+      />
     </picture>
   );
 }
 
 /**
- * The top of the homepage: a real photograph, the headline and two buttons, and under them the story
- * that scrolling tells. What moves is in home-scene; how it keeps time with the page is in stage-engine.
+ * The top of the homepage: the headline, the pieces standing in their ring and two ways on, and under them
+ * the story that scrolling tells. What moves is in home-scene; how it keeps time with the page is in stage-engine.
  */
 export function HomeStage({ pieces }: { pieces: Shown[] }) {
   const root = useRef<HTMLDivElement>(null);
@@ -64,7 +51,7 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
   const [stills, setStills] = useState(0); // how many of the pictures have been asked for
   const [front, setFront] = useState(0); // the piece at the front of the ring
 
-  // A piece switched off in the shop leaves the ring too. The moon stays: the whole story is about it.
+  // A piece switched off in the shop leaves the ring too. The ship stays: the whole story is about it.
   const slugs = pieces.map((p) => p.slug).join();
   const ring = useMemo(() => RING.filter((r, i) => i === 0 || slugs.split(',').includes(r.slug)), [slugs]);
   const story = useMemo(() => tell(ring.length), [ring]);
@@ -74,32 +61,20 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
   useEffect(() => runStage({
     root: root.current as HTMLDivElement, stage: stage.current as HTMLDivElement,
     canvas: canvas.current as HTMLCanvasElement, photo: photo.current as HTMLImageElement, hand, story,
-    load: async (gl, img, turn, here) => {
-      const files = fetchHome(img);
+    load: async (gl, _, turn, here) => {
+      const files = fetchHome();
       files.then(here, () => undefined);
       const lib = await import('./home-scene');
       return (scene.current = await lib.HomeScene.load(gl, files, turn, ring));
     },
     layout: (box, lies, wide) => {
-      const w = box.clientWidth, h = box.clientHeight, part = (n: string) => box.querySelector(n) as HTMLElement;
-      const air = part('.stage__air').offsetHeight, said = part('.ringside').offsetHeight;
+      const w = box.clientWidth, h = box.clientHeight, tall = (n: string) => (box.querySelector(n) as HTMLElement).offsetHeight;
       if (wide) {
-        const side = w * 0.58;
-        return {
-          w, h, lens: h * 0.72, air: 0,
-          hero: { x: lies.x + lies.w * 0.07, y: h * 0.17, w: lies.w * 0.86, h: h * 0.74 },
-          room: { x: side * 0.06, y: h * 0.12, w: side * 0.88, h: h * 0.74 },
-          last: { x: w * 0.14, y: h * 0.2, w: w * 0.72, h: h * 0.5 },
-        };
+        const air = h * 0.145;
+        return { w, h, lens: h * 0.72, air, hero: lies, room: { x: w * 0.2, y: air, w: w * 0.6, h: h - air - 78 }, last: { x: 0, y: h * 0.19, w, h: h * 0.6 } };
       }
-      const floor = part('.stage__floor').offsetHeight, seen = h - air - floor;
-      const top = part('.stage__title').offsetTop + part('.stage__title').offsetHeight;
-      return {
-        w, h, lens: h * 0.667, air,
-        hero: { x: w * 0.05, y: top + 12, w: w * 0.9, h: part('.stage__panel').offsetTop - top - 30 },
-        room: { x: 0, y: air, w, h: seen },
-        last: { x: w * 0.17, y: air + 74, w: w * 0.66, h: seen - said - 96 },
-      };
+      const air = tall('.stage__air'), seen = h - air - tall('.stage__floor');
+      return { w, h, lens: h * 0.667, air, hero: lies, room: { x: 0, y: air, w, h: seen }, last: { x: 0, y: air + 12, w, h: seen - tall('.ringside') - 30 } };
     },
     onMode: setMode, onStills: setStills,
     onStep: (_, dial) => setFront(facing(dial)),
@@ -124,13 +99,13 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
     <div className="story story--home" ref={root} data-mode={mode}>
       <div className="stage" ref={stage}>
         <div className="stage__photo">
-          <Shelf at={photo} alt="The moon plaque on a white shelf with cedar behind it: half a moon with its craters, engraved in poplar." />
+          <Drawn name="ring" dark at={photo} />
         </div>
 
         {stills ? (
           <div className="stage__stills" aria-hidden="true">
             {story.pictures.slice(0, stills).map((from, i) => (
-              <div key={from} className={`still still--${i + 1}`}><Drawn n={i + 1} /></div>
+              <div key={from} className={`still still--${i + 1}`}><Drawn name={`story-${i + 1}`} dark={i < 2 || i === 4} /></div>
             ))}
           </div>
         ) : null}
@@ -157,13 +132,9 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
           <h1>Handmade <em>Natural</em> Luxury</h1>
         </div>
         <div className="stage__panel" data-leaves="48">
-          <p className="stage__blurb">
-            Natural wood, engraved and finished by hand at a California workbench, for people who will pay
-            a little more for real time and care. You approve a proof before anything is engraved.
-          </p>
           <div className="stage__go">
             <Link className="btn" href="/create">Create Your Gift</Link>
-            <Link className="btn btn--secondary" href="/products">Browse Products</Link>
+            <Link className="textlink" href="/products">Browse products</Link>
           </div>
           <p className="stage__line">Personalized to order · Ships in 3–5 days</p>
         </div>

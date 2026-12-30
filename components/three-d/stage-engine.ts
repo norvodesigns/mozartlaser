@@ -53,7 +53,7 @@ export type Story = {
   /** From where in the story each of the pictures is shown, on a phone that can't run the 3D. */
   pictures: number[];
   /** A dial to turn at the end: from which place, and how far apart its stops are, in radians. */
-  dial?: { from: number; step: number };
+  dial?: { from: number; step: number; /** It can be turned on the first screen too, up to this place. */ until?: number };
 };
 
 /** What a finger does to the piece, shared with the component that hears the finger. */
@@ -319,14 +319,21 @@ export function runStage(o: Options): () => void {
 
     advance(dt, now);
     show(now);
-    const dialled = !!dial && live() && s >= dial.from;
-    if (dialled !== drag.onDial) { drag.onDial = dialled; el.toggleAttribute('data-dial', dialled); }
+    const start = !!dial && dial.until !== undefined && s <= dial.until; // the dial stands on the first screen too
+    const dialled = !!dial && live() && (s >= dial.from || (start && lift >= 1));
+    if (dialled !== drag.onDial) { drag.onDial = dialled; if (dial && !dialled) drag.stop = Math.round(drag.dial / (Math.PI * 2)) * Math.PI * 2; }
+    el.toggleAttribute('data-dial', dialled && !start);
     if (!scene || !settled) { if (shown && s !== target) raf = requestAnimationFrame(tick); return; }
     if (liftFrom && (now > liftFrom || target > 0.02)) lift = Math.min(1, lift + dt / (target > 0.1 ? 0.8 : 2.3));
 
     if (dial && !(drag.turning && dialled)) {
+      // On the first screen it goes round by itself, slowly, until somebody touches it or a while has passed.
+      const drifts = start && dialled && target === 0 && now - touched < 14000 && !el.hasAttribute('data-turned');
+      if (drifts) drag.stop = Math.round((drag.dial - dial.step * 0.5) / dial.step) * dial.step;
       // it comes to rest with a piece facing you
-      drag.vd += ((drag.stop - drag.dial) * 52 - drag.vd * 14) * dt;
+      if (drifts) drag.vd += (-dial.step / 3.6 - drag.vd) * (1 - Math.exp(-dt * 1.6));
+      else if (!dialled) drag.vd += ((drag.stop - drag.dial) * 22 - drag.vd * 9.4) * dt;
+      else drag.vd += ((drag.stop - drag.dial) * 52 - drag.vd * 14) * dt;
       drag.dial += drag.vd * dt;
     }
     if (!drag.turning || dialled) {

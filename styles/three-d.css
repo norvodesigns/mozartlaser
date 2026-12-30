@@ -260,30 +260,31 @@
 .story--home { height: 680vh; }
 @supports (height: 1svh) { .story--home { height: calc(580svh + 100lvh); } }
 
-/* The photograph ends a little above the foot of the first screen, so the piece stands between the words and the buttons. */
-.story--home .stage__photo { bottom: var(--low); transform-origin: 50% 48%; }
-.story--home .stage__fade { height: calc(var(--low) + 210px); }
-.story--home .still--3 { background: var(--night); }
-.story--home .still--5 { background: var(--surface); }
+/* The first screen is the page itself: the headline in clear space, the pieces standing under it, two ways on.
+   The ring is there from the first paint as a picture of the 3D, and the 3D takes over from it in the same place.
+   Its size goes by its height alone, so the two agree on every screen. */
+.story--home { --size: 40px; --rows: 2; --say: var(--space-5); --foot: 122px; }
+@supports (width: clamp(1px, 2px, 3px)) { .story--home { --size: clamp(36px, min(12.2vw, 7.2vh), 60px); } }
+@media (min-width: 560px) { .story--home { --rows: 1; } }
+.story--home .stage__photo { top: calc(var(--head) + var(--say) + var(--size) * var(--rows)); bottom: calc(var(--low) + var(--foot)); transform-origin: 50% 60%; }
+.story--home .stage__photo img { position: absolute; top: 0; left: 50%; width: auto; max-width: none; height: 100%; transform: translateX(-50%); object-fit: contain; -webkit-mask-image: none; mask-image: none; }
+.story--home .stage__fade { display: none; }
+.story--home .still { background: var(--surface); }
+.story--home .still--3, .story--home .still--4 { background: var(--night); }
+.story--home .still img { object-position: 50% 0; }
 
-.stage__title { position: absolute; left: 0; right: 0; top: calc(var(--head) + 8px); z-index: 3; padding: 0 var(--space-5); text-align: center; will-change: opacity, transform; }
-/* On the wall in the photograph, which is pale whichever theme the page is in. */
-.stage__title h1 {
-  margin: 0; font-family: var(--font-display); font-weight: 400; color: var(--night);
-  font-size: 40px; line-height: 1; letter-spacing: -.02em; text-wrap: balance;
-}
-@supports (width: clamp(1px, 2px, 3px)) { .stage__title h1 { font-size: clamp(34px, min(11.6vw, 6.4vh), 58px); } }
+.stage__title { position: absolute; left: 0; right: 0; top: calc(var(--head) + var(--say)); z-index: 3; text-align: center; will-change: opacity, transform; }
+.stage__title h1 { margin: 0 auto; max-width: 8.4em; font-family: var(--font-display); font-weight: 400; color: var(--ink); font-size: var(--size); line-height: 1; letter-spacing: -.02em; }
+@media (min-width: 560px) { .stage__title h1 { max-width: none; white-space: nowrap; } }
 .story[data-past] .stage__title { visibility: hidden; transition: visibility 0s var(--dur-base); }
 
-.story--home .stage__panel { flex-direction: column; align-items: stretch; justify-content: flex-end; padding-bottom: var(--space-4); text-align: center; }
-.stage__go { display: flex; }
-.stage__go .btn { flex: 1 1 0; padding-left: var(--space-2); padding-right: var(--space-2); white-space: nowrap; }
-.stage__go .btn + .btn { margin-left: var(--space-3); }
-.stage__go .btn--secondary { background: var(--surface); }
-.stage__blurb { display: none; }
+.story--home .stage__panel { flex-direction: column; align-items: center; justify-content: flex-start; height: var(--foot); padding: var(--space-3) var(--space-4) 0; box-sizing: border-box; text-align: center; }
+.stage__go { display: flex; align-items: center; justify-content: center; }
+.stage__go .btn { flex: none; white-space: nowrap; }
+.stage__go .textlink { margin-left: var(--space-5); color: var(--ink); white-space: nowrap; }
 .story--home .said { font-size: 6.7vw; }
 .story--home .buybar .textlink { white-space: nowrap; }
-@media (max-width: 340px) { .stage__go .btn { font-size: 14px; } .story--home .buybar .btn { padding-left: var(--space-4); padding-right: var(--space-4); } }
+@media (max-width: 340px) { .stage__go .textlink { margin-left: var(--space-4); } .story--home .buybar .btn { padding-left: var(--space-4); padding-right: var(--space-4); } }
 .story--home .stage__line { display: block; margin: var(--space-3) 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 
 /* What the piece at the front of the ring is. It lies on the page like the ring does, with nothing round it. */
@@ -305,17 +306,19 @@
 .under__blurb { margin: 0 auto var(--space-6); text-align: center; }
 
 @media (min-width: 961px) {
-  .story--home .stage__photo { bottom: 0; }
-  .stage__title { left: 42%; top: auto; bottom: 50%; padding: 0 clamp(48px, 7vw, 128px); text-align: left; }
-  .stage__title h1 { font-size: clamp(56px, 6vw, 92px); line-height: .98; font-weight: 300; color: var(--ink); }
-  .story--home .stage__panel { top: 50%; bottom: auto; align-items: flex-start; justify-content: flex-start; padding-top: var(--space-5); text-align: left; }
-  .stage__blurb { display: block; margin: 0 0 var(--space-6); max-width: 46ch; font-size: 18px; line-height: 30px; color: var(--ink-muted); }
-  .stage__go .btn { flex: none; padding: var(--space-4) var(--space-6); }
-  .said--high { left: 0; top: 9%; }
+  .story--home { --size: 64px; --say: var(--space-6); --foot: 152px; }
+  .story--home .stage__photo { right: 0; }
+  .stage__title h1 { font-weight: 300; }
+  .story--home .stage__panel { top: auto; right: 0; bottom: 0; left: 0; }
+  .stage__go .btn { padding: var(--space-4) var(--space-6); }
+  .stage__go .textlink { margin-left: var(--space-6); }
+  .said--high { left: 0; top: 7%; }
   .story--home .said { font-size: clamp(27px, 2.9vw, 52px); }
-  .story--home .still--5 img { object-position: 50% 50%; }
+  .story--home .still img { object-position: 50% 0; }
   .ringside { left: 50%; right: auto; bottom: 96px; width: 480px; margin-left: -240px; }
   .ringside a { font-size: 30px; line-height: 36px; }
-  .under__blurb { display: none; }
 }
+@supports (width: clamp(1px, 2px, 3px)) { @media (min-width: 961px) { .story--home { --size: clamp(52px, min(5.6vw, 10vh), 104px); } } }
+/* One way in is enough on the first screen, so the menu bar's own steps back. */
+@media (min-width: 961px) { body:has(.story--home:not([data-past])) .masthead .btn { display: none; } }
 @media (hover: hover) and (pointer: fine) { .ringside a:hover { color: var(--ember); } .ringside button:hover { color: var(--ember); } }
