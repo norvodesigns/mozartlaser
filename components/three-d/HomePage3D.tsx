@@ -14,7 +14,7 @@ const made = (p: Product) => (p.wood ? p.wood.charAt(0).toUpperCase() + p.wood.s
 export function HomePage3D({ products }: { products: Product[] }) {
   const pieces = RING.flatMap(({ slug }): Shown[] => {
     const p = products.find((x) => x.slug === slug);
-    return p ? [{ slug, name: p.name, price: p.price, made: made(p) }] : [];
+    return p ? [{ slug, name: p.name, price: p.price, made: made(p), image: p.images[0].src }] : [];
   });
 
   return (

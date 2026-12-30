@@ -39,7 +39,8 @@ void main(){ vL = aPos; vLn = aNor; vec4 p = uM*vec4(aPos, 1.); vPos = p.xyz; vN
 
 export const PIECE_FS = `${COMMON}${LIGHT}
 in vec3 vPos, vNor, vL, vLn;
-uniform sampler2D uAtlas;
+uniform sampler2D uAtlas, uShipPic; uniform float uOwn; // the ship board has a picture of its own. Both stay where they are for good: a phone that is slow to change a texture between two pieces would show the wrong one
+vec4 pic(vec2 uv){ return uOwn > .5 ? texture(uShipPic, uv) : texture(uAtlas, uv); }
 uniform vec4 uCell;     // its place among the photographs
 uniform vec2 uSize, uTexel;
 uniform float uChar, uOpen;
@@ -49,9 +50,9 @@ void main(){
   vec2 uv = vec2(vL.x/uSize.x+.5, .5-vL.y/uSize.y);
   vec3 N = normalize(vNor), alb; float coat = .55, rough = .46, whole = 1.; vec3 glow = vec3(0.);
   if (vLn.z > .5) {
-    alb = texture(uAtlas, uCell.xy+uv*uCell.zw).rgb;
+    alb = pic( uCell.xy+uv*uCell.zw).rgb;
     float g = alb.g; // the finest grain catches the light
-    vec2 n = vec2(g-texture(uAtlas, uCell.xy+uv*uCell.zw+vec2(uTexel.x, 0.)).g, texture(uAtlas, uCell.xy+uv*uCell.zw+vec2(0., uTexel.y)).g-g);
+    vec2 n = vec2(g-pic( uCell.xy+uv*uCell.zw+vec2(uTexel.x, 0.)).g, pic(uCell.xy+uv*uCell.zw+vec2(0., uTexel.y)).g-g);
     N = normalize(N+n.x*.7*cross(vec3(0., 1., 0.), N)+vec3(0., n.y*.7, 0.));
     if (uOpen > 0.) {
       // The wood gives way from the horizon outwards, the engraved lines last. A rim of it stays, as a frame.
@@ -64,7 +65,7 @@ void main(){
     }
   } else {
     // the edge and the back are the same board: its colour, with the grain running along it
-    vec3 wood = textureLod(uAtlas, uCell.xy+mix(vec2(.5), clamp(uv, .06, .94), .82)*uCell.zw, vLn.z < -.5 ? 6. : 4.).rgb;
+    vec2 wu = uCell.xy+mix(vec2(.5), clamp(uv, .06, .94), .82)*uCell.zw; float wl = vLn.z < -.5 ? 6. : 4.; vec3 wood = uOwn > .5 ? textureLod(uShipPic, wu, wl).rgb : textureLod(uAtlas, wu, wl).rgb;
     float a = noise(vec2(vL.y*(abs(vLn.y) > .5 ? 40. : 1.5)+vL.x*(abs(vLn.y) > .5 ? 1.2 : 26.), vL.z*46.));
     alb = wood*(.62+.42*a);
     if (vLn.z > -.5) alb = mix(alb, vec3(.052, .028, .016)*(.7+.6*a), uChar);

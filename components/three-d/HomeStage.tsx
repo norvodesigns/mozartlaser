@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { formatPrice } from '@/lib/format';
@@ -12,7 +13,7 @@ import { fingers, newHand, runStage } from './stage-engine';
 const FILES = '/three-d/home';
 
 /** What the ring says about a piece. */
-export type Shown = { slug: string; name: string; price: number; made: string };
+export type Shown = { slug: string; name: string; price: number; made: string; image: string };
 
 const WIDE = '(min-width: 961px)', DARK = '(prefers-color-scheme: dark)';
 
@@ -76,7 +77,7 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
       const air = tall('.stage__air'), seen = h - air - tall('.stage__floor');
       return { w, h, lens: h * 0.667, air, hero: lies, room: { x: 0, y: air, w, h: seen }, last: { x: 0, y: air + 12, w, h: seen - tall('.ringside') - 30 } };
     },
-    onMode: setMode, onStills: setStills,
+    onMode: (m) => { setMode(m); if (m === 'stills') setFront(0); }, onStills: setStills,
     onStep: (_, dial) => setFront(facing(dial)),
   }), [hand, ring, story]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -85,7 +86,10 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
 
   const now = pieces.find((p) => p.slug === ring[front].slug);
   const link = useRef<HTMLAnchorElement>(null);
-  const go = (by: number) => { hand.stop -= by * step; hand.wake(); };
+  const go = (by: number) => {
+    if (mode === 'stills') setFront((f) => (f + by + ring.length) % ring.length);
+    else { hand.stop -= by * step; hand.wake(); }
+  };
   const touch = fingers(hand, story, () => root.current, (x, y) => {
     if (!hand.onDial || !stage.current || !scene.current) return;
     const b = stage.current.getBoundingClientRect(), hit = scene.current.pick(x - b.left, y - b.top);
@@ -117,6 +121,11 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
         </div>
         <div className="stage__air" aria-hidden="true" />
         <div className="stage__floor" aria-hidden="true" />
+
+        {/* Without the 3D the last picture has the ship in front, so the arrows bring each other piece's own photograph. */}
+        {mode === 'stills' && front && now ? (
+          <div className="ringphoto"><Image key={now.slug} src={now.image} alt={now.name} fill sizes="(min-width: 961px) 480px, 70vw" /></div>
+        ) : null}
 
         <div className="ringside">
           <button type="button" onClick={() => go(-1)} aria-label="The piece before"><span aria-hidden="true">←</span></button>

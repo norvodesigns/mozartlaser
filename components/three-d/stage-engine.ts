@@ -133,6 +133,7 @@ export function runStage(o: Options): () => void {
 
   let scene: Scene | null = null;
   let over = false;
+  let gone = false; // the phone has taken the canvas away
   let settled = false; // the 3D is on screen, or has been ruled out
   let fetched = false; // its files are here
   let began = 0; // when the page was first scrolled
@@ -208,6 +209,7 @@ export function runStage(o: Options): () => void {
     // ruled out, that goes by the story and not by the scroll: they share one line with its files.
     if (!live() && (early || s > 0)) ask(reached(settled ? target : s) + 2);
     all.forEach((w, i) => w.toggleAttribute('data-on', i <= up && i >= up - 1));
+    if (dial && settled && !scene) el.toggleAttribute('data-dial', s >= dial.from && up === due);
     // A line belongs to its picture, so it waits for it. And on a long way back up they would
     // only flicker past, so they stay away until it is nearly there.
     const at = (up < due && !live()) || s - target > 0.3 ? -1 : lines.findIndex((c) => s >= c.from && s < c.to);
@@ -304,9 +306,10 @@ export function runStage(o: Options): () => void {
     if (over) return;
     cancelAnimationFrame(raf);
     raf = 0;
-    scene?.dispose();
-    scene = null;
+    if (scene) { if (!gone) scene.dispose(); scene = null; }
     settled = true;
+    // the pictures show the dial as it stands at the start
+    drag.dial = drag.stop = drag.vd = 0; drag.onDial = false;
     o.onMode('stills');
     read();
     wake();
@@ -324,7 +327,7 @@ export function runStage(o: Options): () => void {
     const start = !!dial && dial.until !== undefined && s <= dial.until; // the dial stands on the first screen too
     const dialled = !!dial && live() && (s >= dial.from || (start && lift >= 1));
     if (dialled !== drag.onDial) { drag.onDial = dialled; if (dial && !dialled) drag.stop = Math.round(drag.dial / (Math.PI * 2)) * Math.PI * 2; }
-    el.toggleAttribute('data-dial', dialled && !start);
+    if (live()) el.toggleAttribute('data-dial', dialled && !start);
     if (!scene || !settled) { if (shown && s !== target) raf = requestAnimationFrame(tick); return; }
     if (liftFrom && (now > liftFrom || target > 0.02)) lift = Math.min(1, lift + dt / (target > 0.1 ? 0.8 : 2.3));
 
@@ -457,7 +460,10 @@ export function runStage(o: Options): () => void {
   });
   near?.observe(box);
   const onHide = () => { if (!document.hidden) wake(); };
-  const onLost = (e: Event) => { e.preventDefault(); giveUp(); };
+  // A phone short of memory takes the canvas away, most often while the page is in the background. The pictures
+  // stand in until it gives it back.
+  const onLost = (e: Event) => { e.preventDefault(); gone = true; giveUp(); };
+  const onBack = () => { if (over || !gone) return; gone = false; settled = false; fetched = false; begin(); };
   const onTilt = (e: DeviceOrientationEvent) => {
     if (e.beta === null || e.gamma === null) return;
     if (Number.isNaN(tilt.bx)) { tilt.bx = e.beta; tilt.by = e.gamma; }
@@ -477,6 +483,7 @@ export function runStage(o: Options): () => void {
   scheme.addEventListener?.('change', onScheme);
   low();
   cv.addEventListener('webglcontextlost', onLost);
+  cv.addEventListener('webglcontextrestored', onBack);
   read();
   // A page that comes back part of the way down starts there. One that was flicked before this ran starts at the start.
   const came = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
@@ -500,6 +507,7 @@ export function runStage(o: Options): () => void {
     window.removeEventListener('deviceorientation', onTilt);
     scheme.removeEventListener?.('change', onScheme);
     cv.removeEventListener('webglcontextlost', onLost);
+    cv.removeEventListener('webglcontextrestored', onBack);
     doc.removeAttribute('data-quiet');
   };
 }

@@ -294,6 +294,9 @@
   opacity: 0; visibility: hidden; transition: opacity var(--dur-fast) linear, visibility 0s var(--dur-fast);
 }
 .story[data-dial] .ringside { opacity: 1; visibility: visible; transition: opacity var(--dur-panel) linear; }
+.ringphoto { position: absolute; left: 0; right: 0; top: calc(var(--air) * 1.1); bottom: calc(var(--low) + 176px); z-index: 2; background: var(--surface); opacity: 0; visibility: hidden; }
+.story[data-dial] .ringphoto { opacity: 1; visibility: visible; }
+.ringphoto img { object-fit: contain; padding: var(--space-4) var(--space-6); }
 .ringside p { margin: 0; min-width: 0; text-align: center; }
 .ringside a { display: block; font-family: var(--font-display); font-size: 23px; line-height: 27px; color: var(--ink); text-wrap: balance; text-decoration: none; }
 .ringside p span { display: block; font-size: 14px; line-height: 22px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }

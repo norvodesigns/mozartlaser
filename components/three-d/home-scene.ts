@@ -219,7 +219,8 @@ export class HomeScene implements Scene {
       this.lay(at, look, this.P, bright ? [0.050, 0.032, 0.020] : [0.002, 0.0015, 0.001]);
 
       gl.enable(gl.DEPTH_TEST);
-      const p = this.use(this.progs.piece), m = new Float32Array(16), scaled = (pose: Pose, k: number) => { poseMatrix(pose, m); for (let j = 0; j < 12; j++) if (j % 4 < 3) m[j] *= k; return m; };
+      const p = this.use(this.progs.piece); p.t('uAtlas', 6, this.tex.atlas); p.t('uShipPic', 7, this.tex.board);
+      const m = new Float32Array(16), scaled = (pose: Pose, k: number) => { poseMatrix(pose, m); for (let j = 0; j < 12; j++) if (j % 4 < 3) m[j] *= k; return m; };
       p.m('uP', this.P); p.f('uKey', -14, 18, 2); p.f('uKeyCol', ...(bright ? [0.47, 0.44, 0.40] : [0.86, 0.72, 0.55])); p.f('uAmbHi', ...(bright ? [0.66, 0.66, 0.66] : [0.40, 0.38, 0.36])); p.f('uAmbLo', ...(bright ? [0.54, 0.51, 0.47] : [0.22, 0.19, 0.16]));
       this.spots = [];
       const order = poses.map((_, i) => i).sort((a, b) => (a && b ? 0 : a ? -1 : 1)); // the board last: the others may show through it
@@ -228,7 +229,7 @@ export class HomeScene implements Scene {
         this.spots[i] = { x: cam.x + (pose.p[0] / z) * cam.f, y: cam.y - (pose.p[1] / z) * cam.f, r: (Math.max(piece.w, piece.h) * k * 0.5 * cam.f) / z, z: z > 0 ? z : Infinity };
         if (fog > 0.995 || z < 1) return;
         const board = piece.slug === 'ship', cell = board ? [0, 0, 1, 1] : (data.cells as Record<string, number[]>)[piece.slug], round = piece.corner >= piece.w / 2 ? 0.965 : 0.985;
-        p.t('uAtlas', 0, board ? this.tex.board : this.tex.atlas); p.f('uTexel', 1 / (board ? 900 : data.size[0]), 1 / (board ? 1200 : data.size[1]));
+        p.f('uOwn', board ? 1 : 0); p.f('uTexel', 1 / (board ? 900 : data.size[0]), 1 / (board ? 1200 : data.size[1]));
         p.f('uCell', cell[0] + (cell[2] * (1 - round)) / 2, cell[1] + (cell[3] * (1 - round)) / 2, cell[2] * round, cell[3] * round);
         p.f('uSize', piece.w, piece.h); p.f('uChar', piece.char); p.f('uFog', ...L.paper, fog);
         const gone = board && hole ? open : 0; p.f('uOpen', gone);
