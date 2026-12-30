@@ -10,23 +10,40 @@ import { reveal } from '@/lib/reveal';
  * it on /my-device/count; Norvo Studio's script then counts nothing here.
  */
 export function DeviceMark({ wanted }: { wanted: 'out' | 'in' }) {
-  const [out, setOut] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    try {
-      setOut(/(^|;\s*)norvo-skip=1(;|$)/.test(document.cookie));
-    } catch {
-      setOut(false);
-    }
-  }, []);
+    let gone = false;
+    const marked = () => {
+      try {
+        return /(^|;\s*)norvo-skip=1(;|$)/.test(document.cookie) === (wanted === 'out');
+      } catch {
+        return false;
+      }
+    };
+    if (marked()) return;
+    // A copy of the page the browser kept from last time comes without the
+    // cookie, so ask for a fresh one before saying it didn't work.
+    fetch(wanted === 'out' ? '/my-device' : '/my-device/count', { cache: 'no-store', credentials: 'same-origin' })
+      .catch(() => {})
+      .then(() => {
+        if (!gone) setFailed(!marked());
+      });
+    return () => {
+      gone = true;
+    };
+  }, [wanted]);
 
-  const failed = out !== null && out !== (wanted === 'out');
   return (
     <section className="wrap status">
       <div className="head head--center" {...reveal('stagger')}>
         <p className="eyebrow">Visit counts</p>
         <h1>
-          {wanted === 'out' ? (
+          {failed ? (
+            <>
+              That didn&rsquo;t <em>save</em>
+            </>
+          ) : wanted === 'out' ? (
             <>
               This browser is <em>left out</em>
             </>
@@ -38,7 +55,7 @@ export function DeviceMark({ wanted }: { wanted: 'out' | 'in' }) {
         </h1>
         <p className="lede" role="status">
           {failed
-            ? 'That didn’t save. Open this page in a normal window, not a private one, with cookies allowed.'
+            ? 'Open this page in a normal window, not a private one, with cookies allowed.'
             : wanted === 'out'
               ? 'Visits from this browser no longer count in Norvo Studio. Open this page once in every browser you use to look at the site.'
               : 'Visits from this browser show in Norvo Studio like anyone else’s.'}
