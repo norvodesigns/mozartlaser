@@ -21,7 +21,7 @@ const EXIT_MS = 320;
  * the order pages are the worst possible moment to ask for an email address.
  */
 const QUIET = (path: string) =>
-  path.startsWith('/create') || path.startsWith('/order') || path.startsWith('/products/') || path.startsWith('/preview');
+  path.startsWith('/create') || path.startsWith('/order') || path.startsWith('/products/') || path.startsWith('/preview') || path.startsWith('/my-device');
 
 type State = 'idle' | 'sending' | 'ok' | 'error';
 

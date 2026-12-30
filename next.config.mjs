@@ -260,6 +260,20 @@ const nextConfig = {
       },
     ],
   },
+  // Caleb opens /my-device once in each browser he looks at the site with, and
+  // Norvo Studio's script leaves that browser out of the counts. The server sets
+  // the cookie because Safari drops one set by a page's own script after a week.
+  async headers() {
+    const mark = (value, seconds) => [
+      { key: 'Set-Cookie', value: `norvo-skip=${value}; Path=/; Max-Age=${seconds}; Secure; SameSite=Lax` },
+      { key: 'X-Robots-Tag', value: 'noindex' },
+    ];
+    return [
+      // 400 days, the longest Chrome keeps one.
+      { source: '/my-device', headers: mark('1', 400 * 24 * 60 * 60) },
+      { source: '/my-device/count', headers: mark('', 0) },
+    ];
+  },
   async redirects() {
     return [
       ...legacyRedirects,

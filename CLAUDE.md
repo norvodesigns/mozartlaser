@@ -128,6 +128,10 @@ seam it plugs into.
   Studio, through the `window.norvoShop` queue. Slugs only: never a name, an email or
   engraving text. Call `countShop`/`countShopLines`, which can't throw, and never push to
   the queue directly.
+- `/my-device` — Caleb opens it once in each browser he uses, and Norvo Studio leaves that browser's
+  visits out (`/my-device/count` undoes it). `next.config.mjs` sets the cookie, so never `<Link>` to either:
+  fetching the page is what changes the mark. The layout's `data-skip` keeps `/preview` out of the counts, and
+  `data-page-time` times each page.
 - `SITE_URL` in `lib/site.ts` is www, because the bare domain redirects there. Every
   canonical, sitemap entry and schema address goes through it or `absoluteUrl()`.
 - `lib/order-files.ts` — a custom order's file (the customer's photo or design) is
