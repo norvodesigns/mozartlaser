@@ -10,7 +10,8 @@ import {
   add, axis, clamp, cross, ease, euler, lookAt, mix, mix3, mixPose, mul, norm,
   poseMatrix, qconj, qmul, qrot, smooth, type Pose, type V3,
 } from './math';
-import { hex, type Input, type Layout, type Scene, type Turn } from './stage-engine';
+import { hex } from './hex';
+import type { Input, Layout, Scene, Turn } from './stage-engine';
 import type { First } from './home-files';
 
 const NIGHT_A = hex('#33261b'), NIGHT_B = hex('#0f0b08');

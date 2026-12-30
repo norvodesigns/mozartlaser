@@ -3,6 +3,7 @@
 // it can't run. The same rules as the Adventurer's Bookmark page (BookmarkStage), for any scene.
 
 import type { PointerEvent as Press } from 'react';
+import { hex } from './hex';
 import { clamp, smooth } from './math';
 import { openCanvas } from './start';
 
@@ -87,8 +88,6 @@ const ONWARDS = 1.4, BACK = 3.4;
 const FETCHING = 1000, SETTING_UP = 2600;
 
 const middle = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
-const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-export const hex = (h: string) => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255)) as [number, number, number];
 
 type Net = { saveData?: boolean; effectiveType?: string };
 

@@ -7,13 +7,13 @@ import { countShop } from '@/lib/count';
 type Photo = { src: string; width: number; height: number; alt: string; fit?: 'cut' | 'edge' };
 
 /** The real photographs: side by side on a wide screen, a strip to swipe on a phone. */
-export function PhotoStrip({ slug, photos, counted }: { slug: string; photos: Photo[]; counted: boolean }) {
+export function PhotoStrip({ slug, photos, counted, label = 'Photographs of the bookmark' }: { slug: string; photos: Photo[]; counted: boolean; label?: string }) {
   const once = useRef(false);
   return (
     <ul
       className="strip"
       tabIndex={0}
-      aria-label="Photographs of the bookmark"
+      aria-label={label}
       onScroll={(e) => {
         if (once.current || !counted || e.currentTarget.scrollLeft < 40) return;
         once.current = true;

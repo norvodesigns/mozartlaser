@@ -159,6 +159,9 @@ seam it plugs into.
     brings a `Scene`, a `Story` and its layout. The homepage is the first: `HomeStage`, `home-scene`, `home-shaders`,
     `home-story` (what is said, where each part sits, and the pieces in the ring), textures in `public/three-d/home`.
     `BookmarkStage` is the older copy of the same rules, for the Adventurer's page alone.
+  - Every other piece's page is the same code: `PiecePage`, `PieceStage` and `piece-scene`. What is its own is a world in
+    `piece-worlds.ts` (camera, light, sky, what stands up), its words in `piece-stories.ts`, and its files in
+    `public/three-d/<slug>`, traced off its own photos by `web-3d/pieces` in mozartlaser-work. Lines must fit 390 px at 7.1vw.
   - A new page is tried at an unlinked, noindex address under `app/preview/` that counts nothing, and replaces
     a live one only after Caleb's yes. What the scripts that make the textures and tests do is in
     `web-3d/` in mozartlaser-work.
