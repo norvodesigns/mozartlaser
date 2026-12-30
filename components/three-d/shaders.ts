@@ -58,7 +58,7 @@ uniform mat3 uFrom;      // photo pixels to the bookmark's own face
 uniform mat4 uBoard;
 uniform vec3 uPageP, uPageN, uKey, uBgA, uBgB, uHorizon, uMid, uZenith, uSunDir;
 uniform float uWall, uDrift, uDawn, uSoft;
-uniform vec2 uGlow;
+uniform vec2 uGlow, uAir; // uAir: how far down the room above the piece reaches, and how much of it to lay over the wood
 uniform vec3 uTassel[8];
 out vec4 o;
 void main(){
@@ -74,8 +74,8 @@ void main(){
     vec2 g = r.xy/max(-r.z, .2)*46.; vec2 id = floor(g); float h = hash(id);
     vec2 c = fract(g)-.5-(vec2(hash(id+3.1), hash(id+7.7))-.5)*.7;
     s += uStars*step(.90, h)*smoothstep(.16*h, .0, length(c))*smoothstep(.22, .5, el)*(h-.86)*7.;
-    // ranges on ranges, paler the further off
-    for (int i = 0; i < 3; i++) {
+    // ranges on ranges, paler the further off (none in the air behind the words)
+    for (int i = 0; i < 3 && uAir.x == 0.; i++) {
       float k = float(i), f = 7.+k*2.5, x = az*f+k*13.7;
       float top = .135-.045*k+(.115-.018*k)*(.60*(1.-abs(noise(vec2(x, k))*2.-1.))+.26*noise(vec2(x*2.7, k+4.))+.09*noise(vec2(x*7.1, k+9.))-.5);
       vec3 rc = mix(uHorizon*vec3(.80, .72, .74), uMid*vec3(.40, .34, .42), .22+.30*k);
@@ -120,7 +120,7 @@ void main(){
     vec2 e = step(uRect.xy, px)*step(px, uRect.zw);
     col = mix(col, a, uPlate*e.x*e.y*smoothstep(0., 1., (px.y-uRect.y)/uSoft));
   }
-  o = vec4(toSrgb(col)+(hash(gl_FragCoord.xy)-.5)/255., 1.);
+  o = vec4(toSrgb(col)+(hash(gl_FragCoord.xy)-.5)/255., uAir.x > 0. ? uAir.y*(1.-smoothstep(.62, 1.75, px.y/uAir.x)) : 1.);
 }`;
 
 // ---------------------------------------------------------------- the wood

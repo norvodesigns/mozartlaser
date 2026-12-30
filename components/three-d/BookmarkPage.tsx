@@ -87,7 +87,7 @@ export function BookmarkPage({ product, picks, live }: { product: Product; picks
       {live ? <CountView slug={product.slug} /> : null}
       <style>{HERE}</style>
       <noscript>
-        <style>{'.story{height:auto!important}.stage{position:relative!important}.stage__canvas,.stage__hint,.stage__page,.buybar{display:none!important}'}</style>
+        <style>{'.story{height:auto!important}.stage{position:relative!important}.stage__canvas,.stage__hint,.stage__words,.buybar{display:none!important}'}</style>
       </noscript>
 
       <BookmarkStage

@@ -20,21 +20,26 @@ const FILES = '/three-d/adventurers-bookmark';
 const HELD = '/products/adventurers-bookmark/held-view.png';
 
 /**
- * What is said at each part of the story, and from where to where it is on screen (in screens
- * scrolled). A phrase in a list is the one the laser writes. `still` is its picture for a phone
- * that can't run the 3D: a number is the 3D scene itself, drawn ahead of time at that moment,
- * so the words are always true of what's shown.
+ * What is said along the way, and from where to where it is on screen (in screens scrolled). One
+ * line at a time, in the air the picture leaves above the piece. The phrase in a list is the one
+ * the laser writes. `on` is what lies behind it: the dark of the bench, the evening sky, or paper.
  */
-const CHAPTERS: { from: number; to: number; still: 1 | 2 | 3 | 'held' | 'book'; lines: (string | [string])[][]; note?: string }[] = [
-  { from: 0.4, to: 1.02, still: 1, lines: [['It starts as'], ['plain', ['wood.']]], note: 'One piece at a time, at one workbench.' },
-  { from: 1.02, to: 2.16, still: 2, lines: [['The laser burns'], ['in every', ['line.']]], note: 'Then it is sanded and finished by hand.' },
-  { from: 2.16, to: 3.1, still: 3, lines: [['You don’t just read a book.'], ['You go', ['live in it'], 'a while.']] },
-  { from: 3.36, to: 4.2, still: 'held', lines: [['Then you come back'], ['to something', ['real.']]], note: 'Natural poplar and a navy tassel.' },
-  { from: 4.2, to: 99, still: 'book', lines: [['And it keeps'], ['your', ['place.']]] },
+const LINES: { from: number; to: number; on: 'bench' | 'sky' | 'paper'; words: (string | [string])[] }[] = [
+  { from: 0.5, to: 0.92, on: 'bench', words: ['It starts as plain', ['wood.']] },
+  { from: 0.92, to: 2.04, on: 'bench', words: ['The laser burns every', ['line.']] },
+  { from: 2.22, to: 2.58, on: 'sky', words: ['You don’t just read a', ['book.']] },
+  { from: 2.58, to: 3.14, on: 'sky', words: ['You go', ['live in it'], 'a while.'] },
+  { from: 3.4, to: 4.2, on: 'paper', words: ['Come back to something', ['real.']] },
+  { from: 4.2, to: 99, on: 'paper', words: ['It keeps your', ['place.']] },
 ];
 
-/** The page of words is in from the first of these to the second, steps out for the mountain, and is back by the last. */
-const PAGE = { in: [0.1, 0.42], out: [2.72, 2.98], back: [3.24, 3.48] } as const;
+/**
+ * The same story for a phone that can't run the 3D, and from where each picture is shown. A
+ * number is the 3D scene itself, drawn ahead of time at a moment the words above it are true of.
+ */
+const PICTURES: { from: number; still: 1 | 2 | 3 | 'held' | 'book' }[] = [
+  { from: 0.4, still: 1 }, { from: 0.92, still: 2 }, { from: 2.16, still: 3 }, { from: 3.36, still: 'held' }, { from: 4.2, still: 'book' },
+];
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a: number, b: number, x: number) => {
@@ -155,7 +160,6 @@ export function BookmarkStage({
     let dpr = 1;
     let lowest = false;
     let beat = 16.7; // how often this screen refreshes: 33 ms on a phone saving its battery
-    let covered = false; // the page of words is all the way in
     let finger = false;
     let moved = 0; // when the page last scrolled
     let before: { dpr: number; ms: number } | null = null;
@@ -165,7 +169,7 @@ export function BookmarkStage({
     // ---------------------------------------------------------------- the page's side
 
     const part = (name: string) => box.querySelector(name) as HTMLElement;
-    const panel = part('.stage__panel'), fade = part('.stage__fade'), page = part('.stage__page');
+    const panel = part('.stage__panel'), fade = part('.stage__fade');
     const words = [...box.querySelectorAll<HTMLElement>('.said')];
     const wideScreen = window.matchMedia('(min-width: 961px)');
     const ready = new WeakSet<Element>(); // pictures that have been fetched and unpacked
@@ -183,24 +187,20 @@ export function BookmarkStage({
       panel.style.opacity = String(Math.max(0, 1 - gone * 1.8));
       panel.style.transform = `translate3d(0, ${(gone * (wideScreen.matches ? -64 : 48)).toFixed(1)}px, 0)`;
       fade.style.opacity = String(Math.max(0, 1 - gone * 1.4));
-      const sheet = smooth(PAGE.in[0], PAGE.in[1], target) * (1 - smooth(PAGE.out[0], PAGE.out[1], target) + smooth(PAGE.back[0], PAGE.back[1], target));
-      covered = sheet > 0.999;
-      const off = ((1 - sheet) * 101).toFixed(2);
-      page.style.transform = wideScreen.matches ? `translate3d(${off}%, 0, 0)` : `translate3d(0, -${off}%, 0)`;
       el.toggleAttribute('data-past', target > 0.3);
-      const at = CHAPTERS.findIndex((c) => target >= c.from && target < c.to);
+      const at = LINES.findIndex((c) => target >= c.from && target < c.to);
       words.forEach((w, i) => w.toggleAttribute('data-on', i === at));
       // A picture takes over once it has arrived; until then the one before it stays.
       const pictures = [...box.querySelectorAll<HTMLElement>('.still')];
-      let up = CHAPTERS.length - 1;
-      while (up >= 0 && target < CHAPTERS[up].from) up--;
+      let up = PICTURES.length - 1;
+      while (up >= 0 && target < PICTURES[up].from) up--;
       const reached = up;
       while (up >= 0 && !(pictures[up] && ready.has(pictures[up]))) up--;
       pictures.forEach((w, i) => w.toggleAttribute('data-on', i <= up && i >= up - 1));
       // The menu bar would sit on the words, so it steps aside for as long as the story lasts.
       quiet(target > 0.05 && -top < run + 40);
       // The next picture is fetched while this one is being looked at, and no sooner.
-      if (!scene || !settled) setStills((n) => Math.max(n, Math.min(CHAPTERS.length, reached + 2)));
+      if (!scene || !settled) setStills((n) => Math.max(n, Math.min(PICTURES.length, reached + 2)));
     };
     const wake = () => {
       touched = performance.now();
@@ -233,21 +233,23 @@ export function BookmarkStage({
       const f = part('.stage__photo').getBoundingClientRect(), b = box.getBoundingClientRect();
       const p = { x: f.left - b.left, y: f.top - b.top, w: f.width, h: f.height };
       const paper = getComputedStyle(doc).getPropertyValue('--surface').trim();
+      const air = part('.stage__air').offsetHeight;
       if (wideScreen.matches) {
-        const side = page.offsetLeft, open = { x: 0, y: 0, w: side, h };
+        // the piece on the left, the words in the empty room to the right of it
+        const side = w * 0.58;
         layout = {
-          w, h, photo: p, close: open, open, lens: h * 0.95,
+          w, h, photo: p, close: { x: 0, y: 0, w: side, h }, lens: h * 0.95, air: 0,
           hero: { x: 0, y: h * 0.13, w: p.w, h: h * 0.82 },
           room: { x: side * 0.1, y: h * 0.12, w: side * 0.8, h: h * 0.76 },
           paper: [0, 0, 0],
         };
       } else {
-        // between the page of words and the bar with the button
-        const y = page.offsetHeight, seen = h - y - part('.stage__floor').offsetHeight;
+        // between the line of words and the bar with the button
+        const seen = h - air - part('.stage__floor').offsetHeight;
         layout = {
-          w, h, photo: p, close: { x: 0, y, w, h: h - y }, open: { x: 0, y, w, h: h - y }, lens: seen * 1.4,
+          w, h, photo: p, close: { x: 0, y: air * 0.75, w, h: h - air * 0.75 }, lens: seen * 1.4, air,
           hero: { x: 0, y: 76, w, h: panel.offsetTop - 84 },
-          room: { x: 0, y: y + seen * 0.05, w, h: seen * 0.9 },
+          room: { x: 0, y: air + seen * 0.02, w, h: seen * 0.94 },
           paper: [0, 0, 0],
         };
       }
@@ -265,7 +267,7 @@ export function BookmarkStage({
     const refit = () => { fit(); draw(0); };
     const draw = (dt: number) => {
       scene?.frame(s, dt, {
-        yaw: drag.yaw, pitch: drag.pitch, tiltX: tilt.x, tiltY: tilt.y, lift, covered,
+        yaw: drag.yaw, pitch: drag.pitch, tiltX: tilt.x, tiltY: tilt.y, lift,
       });
     };
 
@@ -495,7 +497,7 @@ export function BookmarkStage({
 
         {stills ? (
           <div className="stage__stills" aria-hidden="true">
-            {CHAPTERS.slice(0, stills).map((c) => (
+            {PICTURES.slice(0, stills).map((c) => (
               <div key={c.still} className={`still still--${c.still}`}>
                 {c.still === 'held' ? <Image src={HELD} alt="" width={567} height={1008} sizes="(min-width: 961px) 36vw, 72vw" loading="eager" decoding="sync" />
                   : c.still === 'book' ? <Book alt="" /> : <Drawn n={c.still} />}
@@ -515,9 +517,10 @@ export function BookmarkStage({
         />
         <p className="stage__hint" aria-hidden="true">Drag to turn it</p>
 
-        <div className="stage__page" id="made">
-          {CHAPTERS.map((c) => <Said key={c.still} lines={c.lines} note={c.note} />)}
+        <div className="stage__words" id="made">
+          {LINES.map((c) => <Said key={c.from} words={c.words} on={c.on} />)}
         </div>
+        <div className="stage__air" aria-hidden="true" />
         <div className="stage__floor" aria-hidden="true" />
 
         <div className="stage__fade" aria-hidden="true" />

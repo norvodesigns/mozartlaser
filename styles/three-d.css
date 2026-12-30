@@ -18,14 +18,13 @@
   /* How much of the stage the browser's own bars cover at the top of the page. Browsers
      without svh are measured by the script under the stage. */
   --low: 0px;
-  /* The page of words: a third of a phone, or the right of a wide screen. */
-  --page: 28vh;
+  /* The air above the piece, where the one line of words is said. */
+  --air: 96px;
   position: relative; margin-top: calc(var(--head) * -1); z-index: 2;
   height: 585vh; background: var(--surface);
 }
-@supports (height: 1svh) { .story { height: calc(485svh + 100lvh); --low: calc(100lvh - 100svh); --page: 28svh; } }
-@media (max-height: 640px) { .story { --page: 178px; } }
-@media (min-height: 860px) { .story { --page: 240px; } }
+@supports (height: 1svh) { .story { height: calc(485svh + 100lvh); --low: calc(100lvh - 100svh); } }
+@media (max-height: 640px) { .story { --air: 82px; } }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .story { --cream: var(--ink); --night: var(--ink-inverse); }
 }
@@ -38,7 +37,11 @@
 :root[data-quiet] .masthead:not(:focus-within) { transform: translateY(-110%); visibility: hidden; transition-delay: 0s, var(--dur-base), 0s; }
 
 .stage__photo { position: absolute; top: 40px; right: 0; bottom: 0; left: 0; }
-.stage__photo img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; user-select: none; }
+.stage__photo img {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; user-select: none;
+  /* under the header, so no edge shows when the header steps aside */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 36px); mask-image: linear-gradient(to bottom, transparent, #000 36px);
+}
 
 .stage__canvas {
   position: absolute; top: 0; left: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; pointer-events: none;
@@ -89,28 +92,26 @@
 @keyframes hint { 0%, 25%, 100% { opacity: 0; } 35%, 85% { opacity: .9; } }
 
 /* ---- what is said along the way ----
-   The words have a page of their own, in the page's own colour. It slides in as the photograph
-   leaves, everything in the picture is placed clear of it, and it steps out while the mountain
-   fills the screen. Nothing is ever written over the piece. */
+   One line at a time, near the top of the picture. Everything in the picture is placed clear of
+   it, and what fills the screen dissolves before it gets there, so there is no box, no band and
+   nothing written over the piece. */
 
-.stage__page {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 2; height: var(--page);
-  background: var(--surface); pointer-events: none; will-change: transform;
-  opacity: .997; /* see .buybar: solid, it costs the canvas a strip in some browsers */
-  transform: translateY(-101%);
-}
+.stage__words { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 2; pointer-events: none; }
+/* Measured by the script: the piece starts below it. */
+.stage__air { position: absolute; left: 0; top: 0; width: 1px; height: var(--air); visibility: hidden; }
 /* Measured by the script: how much of the stage the bar with the button covers. */
 .stage__floor { position: absolute; left: 0; bottom: 0; width: 1px; height: calc(var(--low) + 62px); visibility: hidden; }
 
 .said {
-  position: absolute; top: 0; right: var(--space-4); bottom: 0; left: var(--space-4);
-  display: flex; flex-direction: column; justify-content: center; text-align: center;
+  position: absolute; left: 0; right: 0; top: calc(var(--air) * .5); margin: -.58em 0 0; text-align: center; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 400; font-size: 7.1vw; line-height: 1.16; letter-spacing: -.005em;
   color: var(--ink); opacity: 0; transition: opacity var(--dur-fast) linear;
 }
 .said[data-on] { opacity: 1; transition: none; }
-.said h2 { margin: 0; font-family: var(--font-display); font-weight: 300; font-size: 8vw; line-height: 1.16; letter-spacing: -.012em; }
-.said__line { display: block; white-space: nowrap; }
-.said p { margin: var(--space-3) 0 0; font-family: var(--font-display); font-style: italic; font-size: 18px; line-height: 22px; color: var(--ink-muted); }
+/* What lies behind the line decides its colour, whichever theme the page is in. */
+.said--bench { --spark: var(--pine); color: var(--cream); }
+.said--sky { --spark: var(--ember); color: var(--night); }
+.said--paper { --spark: var(--ember); }
 
 /* Each word waits behind its baseline until its turn. Leaving, they go together and are put back unseen. */
 .said__word { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0 .06em .1em; margin: 0 -.06em -.1em; }
@@ -118,11 +119,6 @@
 .said[data-on] .said__word > span {
   transform: none;
   transition: transform var(--dur-reveal) var(--ease-out-soft); transition-delay: calc(var(--i) * 70ms + 80ms);
-}
-.said p { opacity: 0; transform: translateY(var(--rv-y-child)); transition: opacity 0s var(--dur-fast), transform 0s var(--dur-fast); }
-.said[data-on] p {
-  opacity: 1; transform: none;
-  transition: opacity var(--dur-reveal) var(--ease-out-soft), transform var(--dur-reveal) var(--ease-out-soft); transition-delay: calc(var(--i) * 70ms + 420ms);
 }
 
 /* The written word. It is far taller than the line it sits in, so it takes no part in the line's height. */
@@ -142,11 +138,11 @@
 /* the spark at the end of the line being written */
 .said__pen::after {
   content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none;
-  background: radial-gradient(circle at 0 50%, var(--ember) 0, var(--ember) 1.5px, transparent 7px) no-repeat; overflow: visible;
+  background: radial-gradient(circle at 0 50%, var(--spark) 0, var(--spark) 1.5px, transparent 7px) no-repeat; overflow: visible;
 }
 .said[data-on] .said__pen::after { animation: spark var(--dur-entrance) var(--ease-out-soft) both; animation-delay: calc(var(--i) * 70ms + 260ms); }
 @keyframes spark { 0% { opacity: 0; transform: none; } 6%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
-@keyframes cool { from { color: var(--ember); } to { color: inherit; } }
+@keyframes cool { from { color: var(--spark); } to { color: inherit; } }
 
 /* ---- when the 3D can't run: the same story in pictures ----
    The first three are the 3D scene itself, drawn ahead of time; the last two are photographs. */
@@ -160,8 +156,11 @@
 .still--held, .still--book { background: var(--surface); }
 .still img { object-position: 50% 50%; }
 /* The hand in this photograph is cut at its left edge, so it reaches in from the edge of the screen. */
-.still--held img { top: calc(var(--page) + 8px); width: auto; height: calc(100% - var(--page) - var(--low) - 88px); object-fit: contain; }
-.still--book img { top: var(--page); height: calc(100% - var(--page)); object-position: 50% 0; }
+.still--held img { top: calc(var(--air) + 4px); width: auto; height: calc(100% - var(--air) - var(--low) - 80px); object-fit: contain; }
+.still--book img {
+  top: calc(var(--air) * .75); height: calc(100% - var(--air) * .75); object-position: 50% 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 64px); mask-image: linear-gradient(to bottom, transparent, #000 64px);
+}
 
 /* ---- always one tap away ---- */
 
@@ -189,6 +188,7 @@
 
 @media (min-width: 961px) {
   .stage__photo { top: 0; right: 58%; }
+  .stage__photo img { -webkit-mask-image: none; mask-image: none; }
   .stage__fade { display: none; }
   .stage__panel {
     left: 42%; right: 0; top: 0; bottom: 0; flex-direction: column;
@@ -201,15 +201,11 @@
   .stage__buy b { font-size: 24px; font-weight: 400; margin-right: var(--space-2); }
   .stage__line { display: block; margin: var(--space-5) 0 0; font-size: 14px; line-height: 18px; color: var(--ink-muted); }
   .stage__hint { left: 21%; bottom: var(--space-6); }
-  .story { --page: 42vw; }
-  .stage__page { left: auto; bottom: 0; width: var(--page); height: auto; transform: translateX(101%); }
   .stage__floor { height: 0; }
-  .said { left: clamp(40px, 5vw, 96px); right: var(--space-6); text-align: left; }
-  .said h2 { font-size: clamp(34px, 3.5vw, 58px); }
-  .said p { margin-top: var(--space-5); font-size: 22px; line-height: 28px; }
+  .said { left: 58%; top: 50%; font-size: clamp(27px, 2.9vw, 52px); }
   .still img { object-position: 0 50%; }
   .still--held img { top: 8vh; height: 84vh; }
-  .still--book img { top: 0; width: 58%; height: 100%; object-position: 50% 0; }
+  .still--book img { top: 0; width: 58%; height: 100%; object-position: 50% 0; -webkit-mask-image: none; mask-image: none; }
 }
 
 /* ============================================================

@@ -7,33 +7,27 @@ const pen = Allison({ subsets: ['latin'], weight: '400', display: 'swap', preloa
 type Phrase = string | [string];
 
 /**
- * One heading of the story, on its own page. Each word rises from behind its baseline, and the
- * phrase in a list is written by the laser: a spark crosses, and the ink cools behind it.
- * The timing is in the stylesheet, off `--i`; `data-on` on the heading starts it.
+ * One line of the story. Each word rises from behind its baseline, and the phrase in a list is
+ * written by the laser: a spark crosses, and the ink cools behind it. `on` says what is behind
+ * the line, which decides its colour. The timing is in the stylesheet, off `--i`; `data-on` on
+ * the heading starts it.
  */
-export function Said({ lines, note }: { lines: Phrase[][]; note?: string }) {
+export function Said({ words, on }: { words: Phrase[]; on: 'bench' | 'sky' | 'paper' }) {
   let i = 0;
   const turn = () => ({ '--i': i++ }) as CSSProperties;
   return (
-    <div className={`said ${pen.variable}`}>
-      <h2>
-        {lines.map((line, n) => (
-          <span className="said__line" key={n}>
-            {line.map((phrase, k) => (
-              <Fragment key={k}>
-                {typeof phrase === 'string' ? (
-                  phrase.split(' ').map((word) => (
-                    <Fragment key={word}><span className="said__word"><span style={turn()}>{word}</span></span>{' '}</Fragment>
-                  ))
-                ) : (
-                  <><em className="said__pen" style={turn()}><span>{phrase[0]}</span></em>{' '}</>
-                )}
-              </Fragment>
-            ))}
-          </span>
-        ))}
-      </h2>
-      {note ? <p style={turn()}>{note}</p> : null}
-    </div>
+    <h2 className={`said said--${on} ${pen.variable}`}>
+      {words.map((phrase, k) => (
+        <Fragment key={k}>
+          {typeof phrase === 'string' ? (
+            phrase.split(' ').map((word) => (
+              <Fragment key={word}><span className="said__word"><span style={turn()}>{word}</span></span>{' '}</Fragment>
+            ))
+          ) : (
+            <><em className="said__pen" style={turn()}><span>{phrase[0]}</span></em>{' '}</>
+          )}
+        </Fragment>
+      ))}
+    </h2>
   );
 }

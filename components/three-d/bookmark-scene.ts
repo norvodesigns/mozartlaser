@@ -12,6 +12,8 @@ import {
 import * as S from './shaders';
 
 const BASE = '/three-d/adventurers-bookmark';
+/** How far down the photograph's top edge dissolves on a phone. The same in the stylesheet (.stage__photo img). */
+const SOFT = 36;
 const THICK = 0.072; // inches, matched to the photographs
 const E = 4.75 / 2;
 
@@ -22,18 +24,17 @@ export type Layout = {
   photo: { x: number; y: number; w: number; h: number };
   /** Where the photograph lies at the end, when the stage is all picture. */
   close: { x: number; y: number; w: number; h: number };
-  /** Room left for the bookmark on the first screen, and once the page of words has slid in. */
+  /** Room left for the bookmark on the first screen, and in the story, clear of the line of words. */
   hero: { x: number; y: number; w: number; h: number };
   room: { x: number; y: number; w: number; h: number };
   /** The camera's focal length for the story, in css pixels. */
   lens: number;
-  /** The part of the stage the page of words leaves uncovered. */
-  open: { x: number; y: number; w: number; h: number };
+  /** How far down the line of words reaches. Whatever fills the screen dissolves before it. */
+  air: number;
   paper: V3;
 };
 
-/** `covered`: the page of words is all the way in, so nothing under it needs drawing. */
-export type Input = { yaw: number; pitch: number; tiltX: number; tiltY: number; lift: number; covered: boolean };
+export type Input = { yaw: number; pitch: number; tiltX: number; tiltY: number; lift: number };
 
 const N_CORD = 9;
 const N_TAIL = 8;
@@ -439,7 +440,8 @@ export class BookmarkScene {
     const fall = 0.55 * dark;
     const warm = sky;
     const fogFrom = Math.max(1.0, len(fly.pose.p) * 1.02);
-    const gone = closing ? 1 - smooth(B.real - 0.12, B.real + 0.02, s) : smooth(B.fly + 0.02, B.fly + 0.22, s);
+    // the tassel goes on last, so there is none while it is still plain wood
+    const gone = closing ? 1 - smooth(B.real - 0.12, B.real + 0.02, s) : smooth(0.22, 0.42, s);
     const keyCol = mix3(mix3([1.04, 0.98, 0.88], [2.9, 2.05, 1.25], dark), [1.75, 1.34, 0.92], warm);
     const hi = mul(mix3([0.42, 0.43, 0.45], [0.40, 0.50, 0.66], warm), mix(1, 0.22, dark)), lo = mul(mix3([0.29, 0.26, 0.225], [0.36, 0.28, 0.20], warm), mix(1, 0.20, dark));
     const hot = smooth(B.laser - 0.02, B.laser + 0.03, s) * (1 - smooth(0.93, 1, q));
@@ -458,11 +460,6 @@ export class BookmarkScene {
 
     // ---- draw
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    if (input.covered) {
-      const k = gl.drawingBufferWidth / L.w, o = L.open;
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(Math.floor(o.x * k), Math.floor((L.h - o.y - o.h) * k), Math.ceil(o.w * k) + 1, Math.ceil(o.h * k) + 2);
-    } else gl.disable(gl.SCISSOR_TEST);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
     const use = (p: Program) => {
@@ -489,7 +486,7 @@ export class BookmarkScene {
       v1('uStars', smooth(0.25, 0.6, f)); v1('uShadow', smooth(0, 0.12, lift) * (closing ? 1 : 1 - smooth(0.14, B.bench, s)));
       gl.uniform4f(u.uCover, c.x, c.y, c.k, 0);
       const r = closing ? L.close : L.photo;
-      gl.uniform4f(u.uRect, r.x, r.y, r.x + r.w, r.y + r.h); v1('uSoft', 0.001);
+      gl.uniform4f(u.uRect, r.x, r.y, r.x + r.w, r.y + r.h); v1('uSoft', !L.air ? 0.001 : closing ? L.air * 0.7 : SOFT);
       v3('uCam', [cam.f, cam.x, cam.y]);
       const h = data.fromPhoto;
       gl.uniformMatrix3fv(u.uFrom, false, [h[0], h[3], h[6], h[1], h[4], h[7], h[2], h[5], h[8]]);
@@ -505,6 +502,7 @@ export class BookmarkScene {
       const pts = new Float32Array(24);
       for (let i = 0; i < 8; i++) { const p = this.chain[3 + Math.round((i * 13) / 7)], w = add(toRoom(p), pose.p); pts.set(w, i * 3); }
       gl.uniform3fv(u.uTassel, pts);
+      gl.uniform2f(u.uAir, 0, 1);
       draw(gl, this.meshes.quad);
     }
 
@@ -548,6 +546,19 @@ export class BookmarkScene {
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       draw(gl, this.meshes.marks, n);
       gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+    // Whatever is taller than the screen falls away before the line of words: the wood into the
+    // dark of the bench, then the far hills into the evening sky.
+    const air = closing ? sky : smooth(0.36, B.bench - 0.05, s);
+    if (air > 0.002 && L.air > 0) {
+      gl.disable(gl.DEPTH_TEST);
+      const { v1, u } = use(this.progs.plate);
+      v1('uPlate', 0); v1('uShadow', 0); gl.uniform2f(u.uAir, L.air, air);
+      gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+      const top = Math.ceil(L.air * 1.75 * (gl.drawingBufferHeight / L.h)); // only as far down as it reaches
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(0, gl.drawingBufferHeight - top, gl.drawingBufferWidth, top);
+      draw(gl, this.meshes.quad);
+      gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
     }
     gl.bindVertexArray(null);
   }
