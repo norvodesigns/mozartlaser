@@ -16,6 +16,7 @@ export const story = (pieces: number): Story => ({
   ],
   scroll: [[0, 0], [0.5, 0.42], [1.35, 1.1], [1.95, 1.62], [2.85, 2.2], [3.0, 2.32], [3.85, 2.9], [4.4, 3.6], [5.0, PLACES.end]],
   pictures: [0.3, 0.98, 1.6, 2.26, 3.3],
+  heavy: 1.7,
   dial: { from: 3.7, until: 0.05, step: (Math.PI * 2) / pieces },
 });
 

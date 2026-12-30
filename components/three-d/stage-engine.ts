@@ -50,6 +50,8 @@ export type Story = {
   lines: Line[];
   /** How far has to be scrolled, in screens, to reach each place in the story. */
   scroll: [screens: number, place: number][];
+  /** The place that takes the most drawing. A phone's pace is measured there, before anything is shown. */
+  heavy?: number;
   /** From where in the story each of the pictures is shown, on a phone that can't run the 3D. */
   pictures: number[];
   /** A dial to turn at the end: from which place, and how far apart its stops are, in radians. */
@@ -292,8 +294,8 @@ export function runStage(o: Options): () => void {
   };
   /** Resizing wipes the canvas, so it is drawn again before the screen can show it empty. */
   const refit = () => { fit(); draw(0); };
-  const draw = (dt: number) => {
-    scene?.frame(s, dt, {
+  const draw = (dt: number, at = s) => {
+    scene?.frame(at, dt, {
       yaw: drag.yaw, pitch: drag.pitch, tiltX: tilt.x, tiltY: tilt.y, lift, dial: drag.dial,
     });
   };
@@ -389,7 +391,7 @@ export function runStage(o: Options): () => void {
         await frame();
         if (over || !scene) return false;
         const from = performance.now();
-        draw(0.016);
+        draw(0.016, story.heavy);
         scene.finish();
         if (i > 1) work.push(performance.now() - from);
         if (i === 1 && performance.now() - from > 160) return false;

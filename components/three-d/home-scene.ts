@@ -185,7 +185,17 @@ export class HomeScene implements Scene {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
 
-    if (atSea) this.drawSea(s, T, roomCam, roomD, through, input);
+    if (atSea) {
+      if (onPage && again <= 0) { // no more of it than the window shows
+        const at = [-1, 1].flatMap((x) => [-1, 1].map((y) => add(face.p, qrot(face.q, [x * 4.5, y * 6, 0])))).map((p) => (p[2] > -0.8 ? null : [cam.x - (p[0] / p[2]) * cam.f, cam.y + (p[1] / p[2]) * cam.f]));
+        if (at.every(Boolean)) {
+          const xs = at.map((p) => p![0]), ys = at.map((p) => p![1]), x0 = Math.max(0, Math.min(...xs)), y1 = Math.min(L.h, Math.max(...ys));
+          gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(x0 * near), Math.floor((L.h - y1) * near), Math.max(1, Math.ceil((Math.max(...xs) - x0) * near) + 2), Math.max(1, Math.ceil((y1 - Math.min(...ys)) * near) + 2));
+        }
+      }
+      this.drawSea(s, T, roomCam, roomD, through, input);
+      gl.disable(gl.SCISSOR_TEST);
+    }
 
     // ---- the page, with a hole where the board has opened
     if (onPage) {
@@ -272,13 +282,6 @@ export class HomeScene implements Scene {
     const q: Q4 = qmul(euler(0, 0, Math.atan2(h(3.8, 0) - h(-3.8, 0), 7.6) * 1.25 + 0.012), euler(-0.055 + Math.atan2(h(0, -1.2) - h(0, 1.2), 2.4) * 0.6 + 0.02 * Math.sin(T * 0.8), 0, 0));
     const M = poseMatrix({ p: [0, heave * 0.8 - 0.06, 0], q }, new Float32Array(16));
 
-    gl.disable(gl.DEPTH_TEST);
-    const sky = this.use(this.progs.sky);
-    const r = [qrot(back, [1, 0, 0]), qrot(back, [0, 1, 0]), qrot(back, [0, 0, 1])];
-    sky.f('uView', L.w, L.h); sky.f('uCam', cam.f, cam.x, cam.y); sky.f('uDpr', gl.drawingBufferWidth / L.w); sky.f('uSun', ...SUN); sky.f('uT', T);
-    if (this.progs.sky.u.uLook) gl.uniformMatrix3fv(this.progs.sky.u.uLook, false, [...r[0], ...r[1], ...r[2]]);
-    draw(gl, this.quad);
-
     gl.enable(gl.DEPTH_TEST);
     const ship = this.use(this.progs.ship);
     ship.m('uPV', PV); ship.m('uM', M); ship.f('uT', T); ship.f('uSun', ...SUN); ship.f('uEye', ...eye); ship.f('uLamp', 1.3);
@@ -287,6 +290,13 @@ export class HomeScene implements Scene {
     const sea = this.use(this.progs.sea), way = norm([to[0] - eye[0], 0, to[2] - eye[2]]);
     sea.m('uPV', PV); sea.f('uEye', ...eye); sea.f('uWay', way[0], way[2]); sea.f('uT', T); sea.f('uRun', run); sea.f('uCalm', calm); sea.f('uSun', ...SUN); sea.f('uShipY', heave);
     draw(gl, this.sea);
+
+    // the sky last, and only where nothing stands before it
+    const sky = this.use(this.progs.sky);
+    const r = [qrot(back, [1, 0, 0]), qrot(back, [0, 1, 0]), qrot(back, [0, 0, 1])];
+    sky.f('uView', L.w, L.h); sky.f('uCam', cam.f, cam.x, cam.y); sky.f('uDpr', gl.drawingBufferWidth / L.w); sky.f('uSun', ...SUN); sky.f('uT', T);
+    if (this.progs.sky.u.uLook) gl.uniformMatrix3fv(this.progs.sky.u.uLook, false, [...r[0], ...r[1], ...r[2]]);
+    gl.depthFunc(gl.LEQUAL); gl.depthRange(1, 1); draw(gl, this.quad); gl.depthRange(0, 1); gl.depthFunc(gl.LESS);
 
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
     const rope = this.use(this.progs.rope);
