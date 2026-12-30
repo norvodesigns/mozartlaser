@@ -3,9 +3,10 @@ import { revalidateTag } from 'next/cache';
 
 /**
  * Lets the manager portal push a catalogue change to this site the moment
- * it's saved, instead of waiting out the 60s ISR window. Guarded by a
- * shared secret rather than auth, since the caller is a server (the
- * manager portal's own revalidate proxy), not a signed-in browser.
+ * it's saved, or the moment the database sees one, instead of waiting out
+ * the day the catalogue is kept (lib/products.ts). Guarded by a shared
+ * secret rather than auth, since the caller is a server, not a signed-in
+ * browser.
  */
 export async function POST(request: NextRequest) {
   const secret = request.headers.get('x-revalidate-secret');

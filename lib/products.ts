@@ -629,13 +629,18 @@ function fromRemote(row: RemoteProduct): Product {
 }
 
 /**
- * Fetches the live catalogue. Returns null on any failure — a bad response,
- * a network error, or an empty catalogue — so the caller can fall back to
- * the static list rather than showing an empty shop.
+ * How long the site keeps the catalogue. Nobody waits for it: the database
+ * tells the site the moment a product or its photos change (Booking-Module
+ * migration 0075, then app/api/revalidate), and saving in Norvo Studio does
+ * too. This is only for a call that got lost.
  */
-async function fetchRemoteProducts(): Promise<Product[] | null> {
+const CATALOGUE_SECONDS = 86_400;
+/** How long after a failed read the site asks again. */
+const RETRY_SECONDS = 60;
+
+async function readCatalogue(url: string, revalidate: number): Promise<Product[] | null> {
   try {
-    const res = await fetch(CATALOGUE_API_URL, { next: { revalidate: 60, tags: ['products'] } });
+    const res = await fetch(url, { next: { revalidate, tags: ['products'] } });
     if (!res.ok) return null;
     const data = (await res.json()) as { products?: RemoteProduct[] };
     if (!Array.isArray(data.products) || data.products.length === 0) return null;
@@ -643,6 +648,23 @@ async function fetchRemoteProducts(): Promise<Product[] | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Fetches the live catalogue. Returns null on any failure — a bad response,
+ * a network error, or an empty catalogue — so the caller can fall back to
+ * the static list rather than showing an empty shop.
+ *
+ * A page is kept as long as its shortest-lived fetch, so the second try also
+ * makes sure that a page built while the catalogue was out of reach is made
+ * again within a minute, not a day. It has an address of its own because
+ * Next keeps fetches by address.
+ */
+async function fetchRemoteProducts(): Promise<Product[] | null> {
+  return (
+    (await readCatalogue(CATALOGUE_API_URL, CATALOGUE_SECONDS)) ??
+    (await readCatalogue(`${CATALOGUE_API_URL}?again=1`, RETRY_SECONDS))
+  );
 }
 
 /**
