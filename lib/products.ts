@@ -56,7 +56,7 @@ const staticCatalogue: StaticProduct[] = [
     "stripePriceId": null,
     "checkoutName": "Adventurer's Bookmark",
     "wood": "poplar",
-    "material": "poplar · 0.15\" thick · 4.75\" x 1.25\"",
+    "material": "poplar · about 1/16\" thick · 4.75\" x 1.25\"",
     "description": "Mountain contours and a compass design laser-cut from natural poplar and finished by hand. The kind of bookmark you don't lose because you actually want to keep it. Rich dark grain makes the engraving stand out.",
     "bullets": [
       "Natural poplar — rich dark grain",
@@ -286,7 +286,7 @@ const staticCatalogue: StaticProduct[] = [
     "stripePriceId": null,
     "checkoutName": "Historia Bookmark",
     "wood": "poplar",
-    "material": "poplar · 0.15\" thick · 4.75\" x 1.25\"",
+    "material": "poplar · about 1/16\" thick · 4.75\" x 1.25\"",
     "description": "Laser-engraved on natural poplar and finished by hand, the Historia Bookmark maps the ancient Mediterranean in fine detail — sailing ships, the Library of Alexandria, key classical cities, and the Greek word Ιστορία at the top. A subtle timeline runs along the bottom, so you hold centuries of history in your hand while you read. The engraving has real depth, the wood feels solid and warm, and a blue tassel finishes it.",
     "bullets": [
       "Detailed vintage Mediterranean map with historical landmarks",
@@ -309,7 +309,7 @@ const staticCatalogue: StaticProduct[] = [
     "stripePriceId": null,
     "checkoutName": "Jane Austen Quote Bookmark",
     "wood": "poplar",
-    "material": "poplar · 0.15\" thick · 4.75\" x 1.25\"",
+    "material": "poplar · about 1/16\" thick · 4.75\" x 1.25\"",
     "description": "A bookmark laser-engraved on natural poplar featuring a quote from Jane Austen, paired with illustration work that suits the source material. Stained, sealed and finished by hand. The kind of thing a reader keeps.",
     "bullets": [
       "Jane Austen quote with elegant engraved illustration",
@@ -354,7 +354,7 @@ const staticCatalogue: StaticProduct[] = [
     "stripePriceId": null,
     "checkoutName": "Leaf Bookmark",
     "wood": "poplar",
-    "material": "poplar · 0.15\" thick · 4.75\" x 1.25\"",
+    "material": "poplar · about 1/16\" thick · 4.75\" x 1.25\"",
     "description": "A bold layered leaf engraved into natural poplar and finished by hand. The contrast between the dark poplar and the engraving creates real depth — the kind of object that makes reading feel more intentional.",
     "bullets": [
       "Bold layered leaf — precise depth engraving",
@@ -468,7 +468,7 @@ const staticCatalogue: StaticProduct[] = [
     "stripePriceId": null,
     "checkoutName": "Tolkien Quote Bookmark",
     "wood": null,
-    "material": "Walnut · 0.15\" thick · 4.75\" x 1.25\"",
+    "material": "Walnut · about 1/16\" thick · 4.75\" x 1.25\"",
     "description": "A bookmark engraved with a quote from J.R.R. Tolkien's <em>Lord of the Rings</em>, paired with a quill pen illuminated by the moon. Stained, sealed and finished by hand — the kind of bookmark that feels at home in a well-loved book, and stays there for years.",
     "bullets": [
       "Tolkien quote with moonlit quill pen illustration",
@@ -490,7 +490,7 @@ const staticCatalogue: StaticProduct[] = [
     "stripePriceId": null,
     "checkoutName": "Wanderer Bookmark",
     "wood": "poplar",
-    "material": "poplar · 0.15\" thick · 4.75\" x 1.25\"",
+    "material": "poplar · about 1/16\" thick · 4.75\" x 1.25\"",
     "description": "A natural wood bookmark inspired by mountains, exploration, and the timeless quote, “Not all those who wander are lost.” Engraved and finished by hand with a rustic natural finish, it adds a calm, adventurous touch to every book you open.",
     "bullets": [
       "Precision laser-engraved mountain and moon artwork",
@@ -673,6 +673,9 @@ export async function getProducts(): Promise<Product[]> {
   const notYetMigrated = fallback.filter((p) => !migratedSlugs.has(p.slug));
   return [...remote, ...notYetMigrated];
 }
+
+/** Pieces with a page of their own under app/products, so the ordinary listing isn't built for them. */
+export const OWN_PAGE = new Set(['adventurers-bookmark']);
 
 export async function getCategories(): Promise<string[]> {
   const all = await getProducts();

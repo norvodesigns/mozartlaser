@@ -50,7 +50,7 @@ export const collections: Collection[] = [
     description:
       'Wooden bookmarks laser engraved in natural poplar and finished by hand by one maker in California. From {from}, or {personal} with a name. Ships in 3–5 days.',
     lede:
-      'Real wood, 0.15 inches thick, engraved and finished by hand at a California workbench. Slim enough for a paperback, and made to stay with a reader for years.',
+      'Real wood, about 1/16 inch thick, engraved and finished by hand at a California workbench. Slim enough for a paperback, and made to stay with a reader for years.',
     category: 'Bookmarks',
     picksTitleHtml: 'Which one for <em>which</em> reader',
     picks: [
@@ -88,7 +88,7 @@ export const collections: Collection[] = [
     questions: [
       {
         q: 'What are the bookmarks made of?',
-        a: 'Most are natural poplar, 0.15 inches thick. Each one is laser engraved, then sanded and finished by hand. The grain is the tree’s own, so no two are quite alike.',
+        a: 'Most are natural poplar, about 1/16 inch thick. Each one is laser engraved, then sanded and finished by hand. The grain is the tree’s own, so no two are quite alike.',
       },
       {
         q: 'Can a wooden bookmark be engraved with a name?',

@@ -141,6 +141,20 @@ seam it plugs into.
   The ladder, the days and the month's number are `LEAF_SETTINGS.rewards` in `lib/leaf.ts`;
   the database holds the limits. Pieces can only be asked for by the app, with Apple's proof (`lib/app-attest.ts`,
   tests: `node --test scripts/app-attest.test.mjs`). Nothing free is offered on the site itself. Off while `open` is false or `LEAF_REWARDS_DB_TOKEN` is unset.
+- `components/three-d/` — the 3D product page (Adventurer's Bookmark, live since 30 December
+  2026 at `app/products/adventurers-bookmark`, listed in `OWN_PAGE` in `lib/products.ts`).
+  Our own WebGL 2 scene, no library. What Caleb settled, for every page in this style:
+  - The first screen is the real photo, the name, price with shipping, and the button, and works
+    without any of the 3D. Real photos stay further down. A design is never changed.
+  - Words along the way are one slim line in the empty air above the piece (beside it on a wide
+    screen): no box, band or panel, and never over the piece. The word that matters is in Allison
+    handwriting (`--font-pen`), used nowhere else.
+  - The story plays on behind a fast flick, so each line can be read; the page itself is never held.
+  - The 3D gets ready while the page is being scrolled. Never make it wait for the page to be at
+    rest: most visitors scroll at once and don't stop. The piece is seen to come out of the book.
+  - Reduced motion, data saver, no WebGL 2 or a slow phone get `story-1..3`, the scene drawn ahead
+    of time. Draw them again when the framing changes.
+  - Keep under 2.5 s for the main picture on slow 4G, no layout shift, and 800 KB for viewer and model.
 - Every route is static. Read search params on the client inside their own
   `<Suspense>` (see `ProductsBrowser`, `CreateFlow`), not in a page's props —
   that makes the route a per-request render and stops `<Link>` prefetching it.

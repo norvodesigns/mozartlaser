@@ -2,25 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CountView } from '@/components/CountView';
-import { JsonLd } from '@/components/JsonLd';
 import { ProductBuy } from '@/components/ProductBuy';
 import { ProductCard } from '@/components/ProductCard';
+import { ProductData } from '@/components/ProductData';
 import { ProductGallery } from '@/components/ProductGallery';
 import { collectionForCategory, collectionPath } from '@/lib/collections';
 import { reveal } from '@/lib/reveal';
-import { formatPrice, getProduct, getProducts, getRelated } from '@/lib/products';
-import {
-  breadcrumbSchema,
-  plainText,
-  productDescription,
-  productSchema,
-  productTitle,
-} from '@/lib/seo';
-import { absoluteUrl } from '@/lib/site';
+import { formatPrice, getProduct, getProducts, getRelated, OWN_PAGE } from '@/lib/products';
+import { plainText, productMetadata } from '@/lib/seo';
 
 export async function generateStaticParams() {
   const products = await getProducts();
-  return products.map((product) => ({ slug: product.slug }));
+  return products.filter((product) => !OWN_PAGE.has(product.slug)).map((product) => ({ slug: product.slug }));
 }
 
 export async function generateMetadata({
@@ -31,17 +24,7 @@ export async function generateMetadata({
   const product = await getProduct(params.slug);
   if (!product) return { title: 'Product not found' };
 
-  return {
-    title: productTitle(product),
-    description: productDescription(product),
-    alternates: { canonical: `/products/${product.slug}` },
-    openGraph: {
-      title: `${productTitle(product)} | Mozart Laser`,
-      description: plainText(product.description),
-      images: product.images[0] ? [absoluteUrl(product.images[0].src)] : undefined,
-      type: 'website',
-    },
-  };
+  return productMetadata(product);
 }
 
 export default async function ProductPage({ params }: { params: { slug: string } }) {
@@ -56,14 +39,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
 
   return (
     <>
-      <JsonLd data={productSchema(product)} />
-      <JsonLd
-        data={breadcrumbSchema([
-          { name: 'Products', path: '/products' },
-          ...(collection ? [{ name: collection.label, path: collectionPath(collection) }] : []),
-          { name: product.name, path: `/products/${product.slug}` },
-        ])}
-      />
+      <ProductData product={product} />
 
       <CountView slug={product.slug} />
 

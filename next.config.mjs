@@ -254,7 +254,11 @@ const nextConfig = {
     ],
   },
   async redirects() {
-    return legacyRedirects;
+    return [
+      ...legacyRedirects,
+      // Where the 3D page was tried out before it took the listing's place (30 December 2026).
+      { source: '/preview/adventurers-bookmark', destination: '/products/adventurers-bookmark', permanent: false },
+    ];
   },
 };
 

@@ -7,6 +7,7 @@
 // 4.75" × 1.25" on all ten listings, the size Caleb measured on the Adventurer's
 // Bookmark and chose for the rest (December 2026).
 
+import type { Metadata } from 'next';
 import { formatPrice, isVideo } from './format';
 import type { Product } from './products';
 import { SHIPPING_CENTS, SHIPPING_DAYS, tierFor } from './shipping';
@@ -53,6 +54,21 @@ export function productTitle(product: Pick<Product, 'name' | 'material'>): strin
 
 export function productDescription(product: Product): string {
   return `${summarize(product.description, 130)} ${formatPrice(product.price)}, ships in 3–5 days.`;
+}
+
+/** Title, description, address and share picture for a piece's page. */
+export function productMetadata(product: Product): Metadata {
+  return {
+    title: productTitle(product),
+    description: productDescription(product),
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: {
+      title: `${productTitle(product)} | Mozart Laser`,
+      description: plainText(product.description),
+      images: product.images[0] ? [absoluteUrl(product.images[0].src)] : undefined,
+      type: 'website',
+    },
+  };
 }
 
 /** Shipping for one piece on its own: the same rate checkout charges. */

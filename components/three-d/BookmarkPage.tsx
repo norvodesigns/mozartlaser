@@ -70,8 +70,8 @@ const buyable = (p: Product) => ({
 });
 
 /**
- * The Adventurer's Bookmark as a 3D page. `live` is its own address in the shop; without it
- * this is the unlinked preview, which counts nothing.
+ * The Adventurer's Bookmark as a 3D page, at its own address in the shop. Without `live` it
+ * counts nothing, for trying a change at an unlinked address first.
  */
 export function BookmarkPage({ product, picks, live }: { product: Product; picks: Product[]; live: boolean }) {
   const cents = SHIPPING_CENTS[tierFor(product)];
