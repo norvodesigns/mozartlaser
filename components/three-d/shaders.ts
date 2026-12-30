@@ -313,18 +313,28 @@ void main(){
 export const SPRITE_VS = `
 layout(location=0) in vec2 aV; layout(location=1) in vec4 aAt; layout(location=2) in vec4 aLook;   // place and size; kind, strength, phase, stretch
 uniform mat4 uP, uM; out vec2 vV; flat out vec4 vLook;
-void main(){ vec4 p = uM*vec4(aAt.xyz, 1.); p.xy += aV*aAt.w*vec2(1., aLook.w); vV = aV; vLook = aLook; gl_Position = uP*p; }`;
+void main(){
+  vec4 p = uM*vec4(aAt.xyz, 1.); vec2 at = aV*vec2(1., aLook.w);
+  if (aLook.x > 2.5) { float b = aLook.x-3.; at = mat2(cos(b), sin(b), -sin(b), cos(b))*aV; } // a bird leans into its turn
+  p.xy += at*aAt.w; vV = aV; vLook = aLook; gl_Position = uP*p; }`;
 export const SPRITE_FS = `${COMMON}
 in vec2 vV; flat in vec4 vLook; out vec4 o;
+float limb(vec2 p, vec2 a, vec2 b, float ra, float rb){ vec2 q = p-a, e = b-a; float k = clamp(dot(q, e)/dot(e, e), 0., 1.); return length(q-e*k)-mix(ra, rb, k); }
 void main(){
   float r = length(vV), a = vLook.y; vec3 c; float solid = 1.;
   if (vLook.x < .5) { a *= pow(max(1.-r, 0.), 3.); c = mix(vec3(1., .42, .12), vec3(1., .92, .80), a); solid = 0.; }
   else if (vLook.x < 1.5) { float n = noise(vV*2.2+vLook.z*9.); a *= smoothstep(1., .1, r)*(.35+.65*n); c = vec3(.62, .57, .52); }
   else if (vLook.x < 2.5) { a *= smoothstep(1., .35, r); c = vec3(.96, .97, 1.); }
   else {
-    float x = abs(vV.x), lift = vLook.z, y = vV.y-(lift*(x-.12)*.8-.35*x*x*(1.+lift));
-    float w = mix(.13, .012, smoothstep(.0, .95, x)), body = length(vV*vec2(2.6, 6.)-vec2(0., -.2));
-    a *= max(1.-smoothstep(w*.7, w, abs(y)), 1.-smoothstep(.42, .55, body))*step(x, .97); c = vec3(.055, .05, .05);
+    // a bird seen from behind: each wing curves from the shoulder over the wrist to the tip
+    vec2 p = vec2(abs(vV.x), vV.y), wrist = .46*vec2(cos(vLook.z), sin(vLook.z)), tip = wrist+.50*vec2(cos(vLook.w), sin(vLook.w));
+    vec2 from = vec2(0.); float d = 9.;
+    for (int i = 1; i < 7; i++) {
+      float t = float(i)/6.; vec2 to = 2.*t*(1.-t)*wrist+t*t*tip;
+      d = min(d, limb(p, from, to, mix(.088, .006, (t-.1667)*(t-.1667)), mix(.088, .006, t*t))); from = to;
+    }
+    d = min(d, (length((p-vec2(0., -.035))/vec2(.105, .135))-1.)*.105);
+    a *= 1.-smoothstep(-.7, .7, d/fwidth(d)); c = vec3(.055, .05, .05);
   }
   a = clamp(a, 0., 1.); o = vec4(c*a, a*solid);
 }`;

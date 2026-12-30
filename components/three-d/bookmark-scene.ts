@@ -10,8 +10,8 @@ import {
   poseMatrix, qconj, qmul, qrot, smooth, sub, type Pose, type Q4, type V3,
 } from './math';
 import * as S from './shaders';
+import type { Picture, Pictures } from './start';
 
-const BASE = '/three-d/adventurers-bookmark';
 /** How far down the photograph's top edge dissolves on a phone. The same in the stylesheet (.stage__photo img). */
 const SOFT = 36;
 const THICK = 0.072; // inches, matched to the photographs
@@ -34,26 +34,15 @@ export type Layout = {
   paper: V3;
 };
 
+/** Resolves when the page has had its turn; nothing to wait for while there is time left. */
+export type Turn = () => Promise<void> | void;
+
 export type Input = { yaw: number; pitch: number; tiltX: number; tiltY: number; lift: number };
 
 const N_CORD = 9;
 const N_TAIL = 8;
 const SEG = 0.15;
 const TAIL = 2.05 / N_TAIL;
-
-type Picture = ImageBitmap | HTMLImageElement;
-
-/** Fetched and unpacked away from the page's own thread, so scrolling and taps stay free meanwhile. */
-const picture = async (src: string): Promise<Picture> => {
-  try {
-    const got = await fetch(src, { cache: 'force-cache' });
-    if (got.ok) return await createImageBitmap(await got.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  } catch { /* an older browser: the ordinary way below */ }
-  const i = new Image();
-  i.src = src;
-  await i.decode();
-  return i;
-};
 
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 export const hex = (h: string): V3 =>
@@ -64,6 +53,22 @@ const DARK_B = hex('#120d09');
 const HORIZON = hex('#f0d2a4');
 const MID = hex('#c08a78');
 const ZENITH = hex('#22304f');
+
+/**
+ * How bird number `i` holds its wings: the angles of arm and hand, in radians. It glides with the
+ * arms a little up and the tips a little down, and beats now and then. The hand follows the arm
+ * late, as a real one does, and the arm hardly goes below level: wings that both point straight
+ * down read as an arrowhead, not a bird.
+ */
+export const wings = (T: number, i: number) => {
+  const turn = T * (6.2 + i * 0.35) + i * 2.1, go = 0.14 + 0.86 * smooth(-0.35, 0.35, Math.sin(T * 0.75 + i * 1.7));
+  return {
+    beat: go * Math.sin(turn),
+    arm: 0.27 + go * 0.34 * Math.sin(turn),
+    hand: -0.03 + go * 0.40 * Math.sin(turn - 0.55),
+    lean: 0.12 * Math.sin(T * 0.4 + i * 1.3) - 0.05,
+  };
+};
 
 export class BookmarkScene {
   private gl: WebGL2RenderingContext;
@@ -79,43 +84,32 @@ export class BookmarkScene {
   private clock = 0;
   private marks = new Float32Array(48 * 8);
 
-  static async load(canvas: HTMLCanvasElement, photo: HTMLImageElement, rest: () => Promise<void>): Promise<BookmarkScene> {
-    const gl = canvas.getContext('webgl2', {
-      alpha: false, antialias: true, depth: true, stencil: false,
-      powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true,
-    });
-    if (!gl) throw new Error('No WebGL 2');
-    if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4200) throw new Error('The drawing is taller than this phone can hold');
-    // Drawing by processor instead of graphics chip would be a slideshow: say no before fetching anything.
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    const chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip)) throw new Error('No graphics chip');
-    const scene = new BookmarkScene(gl);
-    const [wood, lines, order, page, book] = await Promise.all([
-      ...['wood', 'lines', 'order', 'page'].map((n) => picture(`${BASE}/${n}.webp`)),
-      picture(photo.currentSrc || photo.src),
-    ]);
-    // `rest` waits until nobody is scrolling, so none of these steps can make the page stutter.
-    await rest();
+  /**
+   * `turn` lets the page have its turn whenever a few milliseconds have been used up, so this can go on
+   * under a thumb that is already scrolling. It must never wait for the thumb to stop: many never do.
+   */
+  static async load(gl: WebGL2RenderingContext, files: Promise<Pictures>, turn: Turn): Promise<BookmarkScene> {
+    const scene = new BookmarkScene(gl); // the driver starts on the programs while the pictures arrive
+    scene.build();
+    const { wood, lines, order, page, photo } = await files;
+    await turn();
     scene.tex = {} as typeof scene.tex;
     scene.tex.wood = texture(gl, wood, gl.SRGB8_ALPHA8, gl.RGBA);
-    await rest();
+    await turn();
     scene.tex.lines = texture(gl, lines, gl.R8, gl.RED);
-    await rest();
+    await turn();
     scene.tex.page = texture(gl, page, gl.RGBA8, gl.RGBA, false);
-    await rest();
-    scene.tex.photo = texture(gl, book, gl.RGBA8, gl.RGBA);
-    await rest();
-    await scene.unpack(order, rest);
-    await rest();
-    scene.build();
-    await rest();
+    await turn();
+    scene.tex.photo = texture(gl, photo, gl.RGBA8, gl.RGBA);
+    await turn();
+    await scene.unpack(order, turn);
+    await turn();
     // Let the driver compile in the background where it can; asking too soon would hold up the page.
     const done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
     if (done) {
-      for (let i = 0; i < 200 && !Object.values(scene.progs).every((p) => gl.getProgramParameter(p.p, done)); i++) await new Promise((r) => setTimeout(r, 25));
+      for (let i = 0; i < 300 && !Object.values(scene.progs).every((p) => gl.getProgramParameter(p.p, done)); i++) await new Promise((r) => setTimeout(r, 16));
     }
-    for (const p of Object.values(scene.progs)) { finish(gl, p); await rest(); }
+    for (const p of Object.values(scene.progs)) { finish(gl, p); await turn(); }
     return scene;
   }
 
@@ -144,18 +138,18 @@ export class BookmarkScene {
   }
 
   /** One picture carries three maps side by side: the laser's order, the hills, the sunlight on them. */
-  private async unpack(order: Picture, rest: () => Promise<void>) {
+  private async unpack(order: Picture, turn: Turn) {
     const gl = this.gl;
     const w = order.width / 3, h = order.height;
     const c = document.createElement('canvas');
     c.width = w * 3; c.height = h;
     const x = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
     x.drawImage(order, 0, 0);
-    await rest();
+    await turn();
     const px = x.getImageData(0, 0, w * 3, h).data;
     // A band of rows at a time, with a turn for the page in between.
     const rows = async (each: (j: number) => void) => {
-      for (let j = 0; j < h; j++) { each(j); if (j % 300 === 299) await rest(); }
+      for (let j = 0; j < h; j++) { each(j); if (j % 40 === 39) await turn(); }
     };
     const pick = async (k: number) => {
       const out = new Uint8Array(w * h);
@@ -582,7 +576,8 @@ export class BookmarkScene {
     if (air > 0.01) {
       for (let i = 0; i < 5; i++) {
         const a = T * 0.16 + i * 0.42, r = 0.50 + 0.09 * i;
-        put([-0.04 + Math.cos(a + 2.2) * r, 0.95 + Math.sin(a + 2.2) * r * 0.6, 0.98 + 0.06 * Math.sin(i * 2.1) + 0.02 * Math.sin(T + i)], 0.030 + 0.006 * (i % 3), 3, air * 0.9, Math.sin(T * (5.2 + i * 0.4) + i * 2) * 0.8);
+        const w = wings(T, i);
+        put([-0.04 + Math.cos(a + 2.2) * r, 0.95 + Math.sin(a + 2.2) * r * 0.6, 0.98 + 0.06 * Math.sin(i * 2.1) + 0.02 * Math.sin(T + i) - 0.003 * w.beat], 0.030 + 0.006 * (i % 3), 3 + w.lean, air * 0.9, w.arm, w.hand);
       }
       for (let i = 0; i < 24; i++) {
         const k = (T * 0.05 * (1 + (i % 5) * 0.2) + i * 0.137) % 1;

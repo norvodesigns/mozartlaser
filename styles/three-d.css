@@ -36,7 +36,8 @@
    What else the page asks of the header and footer is in BookmarkPage's own <style>, so it leaves with the page. */
 :root[data-quiet] .masthead:not(:focus-within) { transform: translateY(-110%); visibility: hidden; transition-delay: 0s, var(--dur-base), 0s; }
 
-.stage__photo { position: absolute; top: 40px; right: 0; bottom: 0; left: 0; }
+/* It moves a little closer, towards the middle of the piece, while the 3D is on its way (BookmarkStage). */
+.stage__photo { position: absolute; top: 40px; right: 0; bottom: 0; left: 0; transform-origin: 50% 46%; }
 .stage__photo img {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; user-select: none;
   /* under the header, so no edge shows when the header steps aside */

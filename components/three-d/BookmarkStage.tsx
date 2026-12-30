@@ -6,6 +6,7 @@ import { useCart } from '@/components/CartProvider';
 import { countShop } from '@/lib/count';
 import { Said } from './Said';
 import { SCROLL } from './beats';
+import { fetchPictures, openCanvas } from './start';
 import type { BookmarkScene, Layout } from './bookmark-scene';
 
 export type Buyable = {
@@ -35,6 +36,12 @@ const LINES: { from: number; to: number; hold: number; on: 'bench' | 'sky' | 'pa
 ];
 /** The most of the story that goes by in a second: onwards between two lines, and on the way back up. */
 const ONWARDS = 1.4, BACK = 3.4;
+/**
+ * How long, in milliseconds, the story waits at its start for the 3D when somebody scrolls before it is
+ * ready: a moment while its files are still on their way, longer once they're here and it's being set up.
+ * After that the pictures tell the story, until the 3D takes over from them wherever the story has got to.
+ */
+const FETCHING = 1000, SETTING_UP = 2600;
 
 /**
  * The same story for a phone that can't run the 3D, and from where each picture is shown. A
@@ -122,7 +129,8 @@ function prefersStills(): boolean {
  *
  * The first screen is an ordinary photograph, the name, the price and the button, and it
  * works before (and without) any of the rest. The 3D piece is fetched after that, fades in
- * on top of itself in the photograph, and is then moved by scrolling. Every phone gets the
+ * on top of itself in the photograph, and is then moved by scrolling. It gets ready while the
+ * page is being scrolled too: most visitors start at once and never stop. Every phone gets the
  * same markup, so nothing on the page shifts whichever way it goes.
  *
  * `counted` is off on the preview address: only the product's own page counts visits.
@@ -159,6 +167,10 @@ export function BookmarkStage({
     let layout: Layout | null = null;
     let over = false;
     let settled = false; // the 3D is on screen, or has been ruled out
+    let fetched = false; // its files are here
+    let began = 0; // when the page was first scrolled
+    let leaning = false; // the photograph has moved closer meanwhile
+    let early = 0; // the photograph is in, and the rest has been sent for
     let shown = true;
     let raf = 0;
     let s = 0; // the place in the story on screen
@@ -183,7 +195,7 @@ export function BookmarkStage({
     // ---------------------------------------------------------------- the page's side
 
     const part = (name: string) => box.querySelector(name) as HTMLElement;
-    const panel = part('.stage__panel'), fade = part('.stage__fade');
+    const panel = part('.stage__panel'), fade = part('.stage__fade'), book = part('.stage__photo');
     const words = [...box.querySelectorAll<HTMLElement>('.said')];
     const wideScreen = window.matchMedia('(min-width: 961px)');
     const ready = new WeakSet<Element>(); // pictures that have been fetched and unpacked
@@ -192,6 +204,7 @@ export function BookmarkStage({
     const low = () => measureLow(el, box);
     const pictures = () => [...box.querySelectorAll<HTMLElement>('.still')];
     const live = () => scene !== null && settled;
+    const waits = (now: number) => !settled && s === 0 && began > 0 && now - began < (fetched ? SETTING_UP : FETCHING);
     const has = (i: number, all = pictures()) => !!all[i] && ready.has(all[i]);
     const reached = (place: number) => { let up = PICTURES.length - 1; while (up >= 0 && place < PICTURES[up].from) up--; return up; };
 
@@ -205,6 +218,10 @@ export function BookmarkStage({
       if (document.fonts && document.fonts.load) document.fonts.load(`400 20px ${name}`, 'wood').then(got, got); else got();
     };
 
+    /** Fetches the first so many of the pictures. */
+    let wanted = 0;
+    const ask = (n: number) => { if (n > wanted) { wanted = Math.min(n, PICTURES.length); setStills(wanted); } };
+
     /** Puts the words and pictures for the place in the story on screen. */
     const show = (now: number) => {
       // Set on the two things that move, not as a variable on the whole story: that would make
@@ -217,6 +234,9 @@ export function BookmarkStage({
       const all = pictures(), due = reached(s);
       let up = due;
       while (up >= 0 && !has(up, all)) up--;
+      // The next picture is fetched while this one is being looked at, and no sooner. Until the 3D is
+      // ruled out, that goes by the story and not by the scroll: they share one line with its files.
+      if (!live() && (early || s > 0)) ask(reached(settled ? target : s) + 2);
       all.forEach((w, i) => w.toggleAttribute('data-on', i <= up && i >= up - 1));
       // A line belongs to its picture, so it waits for it. And on a long way back up they would
       // only flicker past, so they stay away until it is nearly there.
@@ -233,14 +253,23 @@ export function BookmarkStage({
      * on at a pace each line can be read at. The page itself is never held: the story stays behind.
      */
     const advance = (dt: number, now: number) => {
-      const said = LINES[line], left = said ? said.hold - (now - since) / 1000 : 0;
-      const waits = target > s && left > 0, next = reached(s) + 1;
-      const most = target < s ? BACK : waits ? Math.min(ONWARDS, (said.to - s) / Math.max(left, 0.05)) : ONWARDS;
+      if (waits(now)) {
+        // The eye goes to the piece while it waits. The 3D starts from wherever that has left the photograph.
+        leaning = true;
+        book.style.transform = `scale(${(1 + 0.07 * smooth(-1, 1, (now - began) / SETTING_UP) - 0.035).toFixed(4)})`;
+        return;
+      }
+      if (leaning && s > 0.6) { leaning = false; book.style.transform = ''; if (live()) refit(); } // out of sight by now
+      const from = s, said = LINES[line], left = said ? said.hold - (now - since) / 1000 : 0;
+      const reading = target > s && left > 0, next = reached(s) + 1;
+      const most = target < s ? BACK : reading ? Math.min(ONWARDS, (said.to - s) / Math.max(left, 0.05)) : ONWARDS;
       speed += (most - speed) * (1 - Math.exp(-dt * 9));
       s += clamp((target - s) * (1 - Math.exp(-dt * 10)), -speed * dt, speed * dt);
-      if (waits) s = Math.min(s, said.to - 0.001);
+      if (reading) s = Math.min(s, said.to - 0.001);
       // Without the 3D it goes no further than the pictures that have arrived.
       if (!live() && next < PICTURES.length && !has(next)) s = Math.min(s, PICTURES[next].from - 0.001);
+      // The piece comes out of the book first, however far down the page already is.
+      if (live() && lift < 1) s = Math.min(s, Math.max(from, lift * 0.5));
       if (Math.abs(target - s) < 0.0004) s = target;
     };
 
@@ -248,19 +277,17 @@ export function BookmarkStage({
       const top = el.getBoundingClientRect().top;
       const run = el.offsetHeight - box.clientHeight;
       target = placeAt((-top / run) * SCROLL[SCROLL.length - 1][0]);
-      if (target > 0.02) fetchPen();
+      if (target > 0) { fetchPen(); if (!began) began = performance.now(); }
       el.toggleAttribute('data-past', target > 0.3);
       // The menu bar would sit on the words, so it steps aside for as long as the story lasts.
       quiet(target > 0.05 && -top < run + 40);
-      // The next picture is fetched while this one is being looked at, and no sooner.
-      if (!live()) setStills((n) => Math.max(n, Math.min(PICTURES.length, reached(target) + 2)));
       show(performance.now());
     };
     const wake = () => {
       touched = performance.now();
       if (!raf && shown && !document.hidden && (live() || s !== target)) { last = 0; raf = requestAnimationFrame(tick); }
     };
-    const onScroll = () => { moved = Date.now(); read(); wake(); };
+    const onScroll = () => { moved = Date.now(); read(); wake(); if (target > 0) hurry(); };
     // Older Safari can leave a picture blank if it is first shown while still being unpacked.
     const onPicture = (e: Event) => {
       const holder = (e.target as Element).closest('.still');
@@ -269,7 +296,12 @@ export function BookmarkStage({
       const pic = e.target as HTMLImageElement;
       if (e.type === 'load' && pic.decode) pic.decode().then(done, done); else done();
     };
-    const onFinger = (e: TouchEvent) => { finger = e.touches.length > 0; moved = Date.now(); };
+    const onFinger = (e: TouchEvent) => { finger = e.touches.length > 0; moved = Date.now(); hurry(); };
+    /** Gives the page a turn after each few milliseconds of setting up, so scrolling goes on meanwhile. */
+    let busy = 0;
+    const turn = () => (performance.now() - busy < 8 ? undefined : new Promise<void>((r) => {
+      requestAnimationFrame(() => window.setTimeout(() => { busy = performance.now(); r(); }, 0));
+    }));
     /** Resolves once nobody has scrolled or touched the page for a moment. */
     const still = (ms = 160) => new Promise<void>((r) => {
       const look = () => {
@@ -284,7 +316,7 @@ export function BookmarkStage({
 
     const measure = () => {
       const w = box.clientWidth, h = box.clientHeight;
-      const f = part('.stage__photo').getBoundingClientRect(), b = box.getBoundingClientRect();
+      const f = book.getBoundingClientRect(), b = box.getBoundingClientRect();
       const p = { x: f.left - b.left, y: f.top - b.top, w: f.width, h: f.height };
       const paper = getComputedStyle(doc).getPropertyValue('--surface').trim();
       const air = part('.stage__air').offsetHeight;
@@ -348,7 +380,7 @@ export function BookmarkStage({
       advance(dt, now);
       show(now);
       if (!scene || !settled) { if (shown && s !== target) raf = requestAnimationFrame(tick); return; }
-      if (liftFrom && now > liftFrom) lift = Math.min(1, lift + dt / (target > 0.1 ? 0.8 : 2.3));
+      if (liftFrom && (now > liftFrom || target > 0.02)) lift = Math.min(1, lift + dt / (target > 0.1 ? 0.8 : 2.3));
 
       if (!drag.turning) {
         drag.yaw += drag.vx * dt; drag.pitch += drag.vy * dt;
@@ -384,21 +416,21 @@ export function BookmarkStage({
       if (shown && !document.hidden && !resting) raf = requestAnimationFrame(tick);
     }
 
+    const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
+    const rhythm = async () => {
+      const empty: number[] = [];
+      for (let i = 0, was = await frame(); i < 7; i++) { const now = await frame(); empty.push(now - was); was = now; }
+      beat = clamp(middle(empty), 16.7, 34);
+    };
     /** A few hidden frames show how fast this phone really is, before anything changes on screen. */
     const rehearse = async () => {
       const most = Math.sqrt((wideScreen.matches ? 2.6e6 : 1.5e6) / (box.clientWidth * box.clientHeight));
       dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, most));
-      const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
-      const empty: number[] = [];
-      for (let i = 0, was = await frame(); i < 7; i++) { const now = await frame(); empty.push(now - was); was = now; }
-      beat = clamp(middle(empty), 16.7, 34);
       for (;;) {
-        await still();
         fit();
         // Nothing is on screen yet, so the browser won't hold us back when we're slow: time the drawing itself.
         const work: number[] = [];
-        for (let i = 0; i < 7; i++) {
-          await still();
+        for (let i = 0; i < 6; i++) {
           await frame();
           if (over || !scene) return false;
           const from = performance.now();
@@ -416,41 +448,50 @@ export function BookmarkStage({
 
     const begin = async () => {
       if (over || scene || settled) return;
-      if (prefersStills()) { giveUp(); return; }
       try {
+        const gl = openCanvas(cv);
         if (!img.complete) await new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); });
         await img.decode().catch(() => undefined);
-        const lib = await import('./bookmark-scene');
+        const files = fetchPictures(img);
+        files.then(() => { fetched = true; }, () => undefined);
+        const [lib] = await Promise.all([import('./bookmark-scene'), rhythm()]);
         if (over) return;
         toLinear = lib.hex;
-        scene = await lib.BookmarkScene.load(cv, img, still);
+        scene = await lib.BookmarkScene.load(gl, files, turn);
         if (over) { scene.dispose(); return; }
-        if (!(await rehearse())) { giveUp(); return; }
-        // It takes over from the photograph, or from the story's pictures, only while everything is at rest.
-        do {
-          await still(260);
-          while (!over && s !== target && shown) await new Promise((r) => window.setTimeout(r, 60));
-          if (over) return;
-          if (s > 0.1) lift = 1;
-          draw(0.016);
-        } while (finger || Date.now() - moved < 200);
+        const from = Date.now();
+        let quick = await rehearse();
+        if (!quick && moved > from && !over) {
+          // A thumb was on the page, which costs the phone something too. Ask again when it's gone.
+          await still(400);
+          quick = await rehearse();
+        }
+        if (over) return;
+        if (!quick) { giveUp(); return; }
+        // At the top it takes over from itself in the photograph, further down from the story's pictures.
+        // Both are drawn from the same place in the story, so it needn't wait for the page to be at rest.
+        if (s > 0.1) lift = 1;
+        draw(0.016);
         settled = true;
         setMode('live');
         if (counted) countShop('three_d_ready', item.slug);
-        liftFrom = performance.now() + (target > 0.1 ? 0 : 700);
+        liftFrom = performance.now() + (target > 0.02 ? 0 : 700);
         wake();
       } catch {
         giveUp();
       }
     };
 
-    // Everything below waits for the page itself: the photograph, the name and the button come first.
-    let early = 0;
-    const soon = () => { if (!early) { early = window.setTimeout(begin, 120); fetchPen(); setStills((n) => Math.max(n, 1)); } };
+    // Everything below waits for the photograph, the name and the button: they come first. After that it
+    // waits for the page to be done with itself, but not once somebody has touched it.
+    let asking = false;
+    const soon = () => { if (!early) { early = window.setTimeout(begin, 60); fetchPen(); show(performance.now()); } };
+    const hurry = () => { if (img.complete) soon(); else if (!asking) { asking = true; img.addEventListener('load', soon, { once: true }); } };
     const idle = () => {
       const w = window as Window & { requestIdleCallback?: (f: () => void, o: { timeout: number }) => number };
       if (w.requestIdleCallback) w.requestIdleCallback(soon, { timeout: 1200 }); else window.setTimeout(soon, 300);
     };
+    if (prefersStills()) giveUp();
     if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
 
     const onSize = () => { low(); read(); if (scene && settled) { refit(); wake(); } };
