@@ -118,15 +118,16 @@ vec3 sky(vec3 d){
 export const SWELLS: [x: number, z: number, long: number, tall: number][] = [
   [0.94, 0.34, 15, 0.34], [0.80, -0.60, 8.6, 0.19], [0.52, 0.85, 5.2, 0.105], [0.99, -0.12, 3.1, 0.055], [0.30, 0.95, 1.9, 0.03],
 ];
+// Written out one by one and not kept in a list: older browsers lose their way in a list of constants.
 const WAVES = `
-const vec4 W[5] = vec4[5](${SWELLS.map((w) => `vec4(${w.map((n) => n.toFixed(3)).join(', ')})`).join(', ')});
+void one(vec4 w, vec2 p, float t, float calm, inout vec3 by, inout vec2 slope, inout float crest){
+  float k = 6.2832/w.z, a = w.w*calm, f = k*dot(w.xy, p)-sqrt(9.8*k)*.62*t, s = sin(f), c = cos(f);
+  by += vec3(-.75*a*s*w.x, a*c, -.75*a*s*w.y); slope += -k*a*s*w.xy; crest += k*a*c;
+}
 // height, how much a point is carried sideways, and the slope
 void swell(vec2 p, float t, float calm, out vec3 by, out vec2 slope, out float crest){
   by = vec3(0.); slope = vec2(0.); crest = 0.;
-  for (int i = 0; i < 5; i++) {
-    float k = 6.2832/W[i].z, a = W[i].w*calm, f = k*dot(W[i].xy, p)-sqrt(9.8*k)*.62*t, s = sin(f), c = cos(f);
-    by += vec3(-.75*a*s*W[i].x, a*c, -.75*a*s*W[i].y); slope += -k*a*s*W[i].xy; crest += k*a*c;
-  }
+  ${SWELLS.map((w) => `one(vec4(${w.map((n) => n.toFixed(3)).join(', ')}), p, t, calm, by, slope, crest);`).join('\n  ')}
 }
 `;
 
