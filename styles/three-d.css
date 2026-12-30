@@ -21,9 +21,9 @@
   /* The air above the piece, where the one line of words is said. */
   --air: 96px;
   position: relative; margin-top: calc(var(--head) * -1); z-index: 2;
-  height: 585vh; background: var(--surface);
+  height: 650vh; background: var(--surface);
 }
-@supports (height: 1svh) { .story { height: calc(485svh + 100lvh); --low: calc(100lvh - 100svh); } }
+@supports (height: 1svh) { .story { height: calc(550svh + 100lvh); --low: calc(100lvh - 100svh); } }
 @media (max-height: 640px) { .story { --air: 82px; } }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .story { --cream: var(--ink); --night: var(--ink-inverse); }
@@ -105,44 +105,37 @@
 .said {
   position: absolute; left: 0; right: 0; top: calc(var(--air) * .5); margin: -.58em 0 0; text-align: center; white-space: nowrap;
   font-family: var(--font-display); font-weight: 400; font-size: 7.1vw; line-height: 1.16; letter-spacing: -.005em;
-  color: var(--ink); opacity: 0; transition: opacity var(--dur-fast) linear;
+  color: var(--ink); opacity: 0; transform: translateY(6px);
+  transition: opacity var(--dur-press) linear, transform 0s var(--dur-press);
 }
-.said[data-on] { opacity: 1; transition: none; }
+/* Whole and readable at once: it has often been scrolled to by a flick, and must not take longer than that. */
+.said[data-on] {
+  opacity: 1; transform: none;
+  transition: opacity var(--dur-fast) linear var(--dur-press), transform var(--dur-slow) var(--ease-out-soft) var(--dur-press);
+}
 /* What lies behind the line decides its colour, whichever theme the page is in. */
 .said--bench { --spark: var(--pine); color: var(--cream); }
-.said--sky { --spark: var(--ember); color: var(--night); }
+.said--sky { --spark: var(--night); color: var(--night); }
 .said--paper { --spark: var(--ember); }
 
-/* Each word waits behind its baseline until its turn. Leaving, they go together and are put back unseen. */
-.said__word { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0 .06em .1em; margin: 0 -.06em -.1em; }
-.said__word > span { display: inline-block; transform: translateY(112%); transition: transform 0s var(--dur-fast); }
-.said[data-on] .said__word > span {
-  transform: none;
-  transition: transform var(--dur-reveal) var(--ease-out-soft); transition-delay: calc(var(--i) * 70ms + 80ms);
-}
-
-/* The written word. It is far taller than the line it sits in, so it takes no part in the line's height. */
-/* The pen is fetched once the photograph is in: it would hold up the first screen for words further down. */
-.story[data-ready] .said__pen { font-family: var(--font-pen), var(--font-display); }
-.said__pen { position: relative; display: inline-block; font-family: var(--font-display); font-style: normal; font-weight: 400; font-size: 2.35em; line-height: .3; letter-spacing: 0; margin: 0 .02em; }
-.said__pen > span {
-  display: inline-block; padding: .5em .16em .4em; margin: -.5em -.16em -.4em;
-  -webkit-clip-path: inset(0 100% 0 0); clip-path: inset(0 100% 0 0);
-  transition: -webkit-clip-path 0s var(--dur-fast), clip-path 0s var(--dur-fast);
-}
-.said[data-on] .said__pen > span {
-  -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0);
-  transition: -webkit-clip-path var(--dur-entrance) var(--ease-out-soft), clip-path var(--dur-entrance) var(--ease-out-soft); transition-delay: calc(var(--i) * 70ms + 260ms);
-  animation: cool var(--dur-entrance) linear both; animation-delay: calc(var(--i) * 70ms + 900ms);
-}
-/* the spark at the end of the line being written */
+/* The word that matters: italic until the handwriting has arrived, which is fetched after the photograph. */
+.said__pen { position: relative; display: inline-block; font-style: italic; }
+/* It is far taller than the line it sits in, so it takes no part in the line's height. */
+.story[data-pen] .said__pen { font-family: var(--font-pen), var(--font-display); font-style: normal; font-size: 2.35em; line-height: .3; letter-spacing: 0; margin: 0 .02em; }
+.said__place { opacity: 0; }
+/* One quick stroke, over the place kept for the word: the box slides in from the left while what is in it slides the other way. */
+.said__stroke { position: absolute; left: -.2em; right: -.2em; top: -.6em; bottom: -.5em; }
+.said__stroke > span { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; transform: translateX(-100%); }
+.said__stroke > span > span { position: absolute; left: 0; top: 0; width: 100%; height: 100%; padding: .6em .2em 0; box-sizing: border-box; transform: translateX(100%); }
+.said__stroke span { transition: transform 0s var(--dur-press); }
+.said[data-on] .said__stroke span { transform: none; transition: transform var(--dur-slow) var(--ease-out-soft) var(--dur-press); }
+/* the spark at the tip */
 .said__pen::after {
   content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none;
-  background: radial-gradient(circle at 0 50%, var(--spark) 0, var(--spark) 1.5px, transparent 7px) no-repeat; overflow: visible;
+  background: radial-gradient(circle at 0 50%, var(--spark) 0, var(--spark) 1.5px, transparent 7px) no-repeat;
 }
-.said[data-on] .said__pen::after { animation: spark var(--dur-entrance) var(--ease-out-soft) both; animation-delay: calc(var(--i) * 70ms + 260ms); }
-@keyframes spark { 0% { opacity: 0; transform: none; } 6%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
-@keyframes cool { from { color: var(--spark); } to { color: inherit; } }
+.said[data-on] .said__pen::after { animation: spark var(--dur-slow) var(--ease-out-soft) var(--dur-press) both; }
+@keyframes spark { 0% { opacity: 0; transform: none; } 6%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
 
 /* ---- when the 3D can't run: the same story in pictures ----
    The first three are the 3D scene itself, drawn ahead of time; the last two are photographs. */

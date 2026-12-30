@@ -1,33 +1,31 @@
 import { Allison } from 'next/font/google';
-import { Fragment, type CSSProperties } from 'react';
 
 /** The hand that writes the words that matter. The same one as in the bookmark's film. */
 const pen = Allison({ subsets: ['latin'], weight: '400', display: 'swap', preload: false, fallback: ['Cormorant Garamond', 'cursive'], variable: '--font-pen' });
 
-type Phrase = string | [string];
-
 /**
- * One line of the story. Each word rises from behind its baseline, and the phrase in a list is
- * written by the laser: a spark crosses, and the ink cools behind it. `on` says what is behind
- * the line, which decides its colour. The timing is in the stylesheet, off `--i`; `data-on` on
- * the heading starts it.
+ * One line of the story. The whole line is there at once, so it can be read at a glance; the
+ * phrase in a list is then written over its own place in one quick stroke, a spark at the tip.
+ * `on` says what is behind the line, which decides its colour. `data-on` on the heading shows it.
+ *
+ * The stroke is two boxes sliding against each other, not a clip or a mask: phones do that
+ * without repainting, so the word can't drop out halfway.
  */
-export function Said({ words, on }: { words: Phrase[]; on: 'bench' | 'sky' | 'paper' }) {
-  let i = 0;
-  const turn = () => ({ '--i': i++ }) as CSSProperties;
+export function Said({ words, on }: { words: (string | [string])[]; on: 'bench' | 'sky' | 'paper' }) {
   return (
     <h2 className={`said said--${on} ${pen.variable}`}>
-      {words.map((phrase, k) => (
-        <Fragment key={k}>
-          {typeof phrase === 'string' ? (
-            phrase.split(' ').map((word) => (
-              <Fragment key={word}><span className="said__word"><span style={turn()}>{word}</span></span>{' '}</Fragment>
-            ))
-          ) : (
-            <><em className="said__pen" style={turn()}><span>{phrase[0]}</span></em>{' '}</>
-          )}
-        </Fragment>
-      ))}
+      {words.map((phrase, k) => {
+        const gap = k < words.length - 1 ? ' ' : '';
+        return typeof phrase === 'string' ? phrase + gap : (
+          <span key={k}>
+            <em className="said__pen">
+              <span className="said__place">{phrase[0]}</span>
+              <span className="said__stroke" aria-hidden="true"><span><span>{phrase[0]}</span></span></span>
+            </em>
+            {gap}
+          </span>
+        );
+      })}
     </h2>
   );
 }

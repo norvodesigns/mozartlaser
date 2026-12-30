@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent as Press, type Ref } fro
 import { useCart } from '@/components/CartProvider';
 import { countShop } from '@/lib/count';
 import { Said } from './Said';
-import { BEATS } from './beats';
+import { SCROLL } from './beats';
 import type { BookmarkScene, Layout } from './bookmark-scene';
 
 export type Buyable = {
@@ -20,18 +20,21 @@ const FILES = '/three-d/adventurers-bookmark';
 const HELD = '/products/adventurers-bookmark/held-view.png';
 
 /**
- * What is said along the way, and from where to where it is on screen (in screens scrolled). One
- * line at a time, in the air the picture leaves above the piece. The phrase in a list is the one
- * the laser writes. `on` is what lies behind it: the dark of the bench, the evening sky, or paper.
+ * What is said along the way, and from where to where in the story. One line at a time, in the
+ * air the picture leaves above the piece. The phrase in a list is the one the laser writes. `on`
+ * is what lies behind it: the dark of the bench, the evening sky, or paper. `hold` is how long,
+ * in seconds, it takes to read: the story doesn't go on without it, however hard the page is flicked.
  */
-const LINES: { from: number; to: number; on: 'bench' | 'sky' | 'paper'; words: (string | [string])[] }[] = [
-  { from: 0.5, to: 0.92, on: 'bench', words: ['It starts as plain', ['wood.']] },
-  { from: 0.92, to: 2.04, on: 'bench', words: ['The laser burns every', ['line.']] },
-  { from: 2.22, to: 2.58, on: 'sky', words: ['You don’t just read a', ['book.']] },
-  { from: 2.58, to: 3.14, on: 'sky', words: ['You go', ['live in it'], 'a while.'] },
-  { from: 3.4, to: 4.2, on: 'paper', words: ['Come back to something', ['real.']] },
-  { from: 4.2, to: 99, on: 'paper', words: ['It keeps your', ['place.']] },
+const LINES: { from: number; to: number; hold: number; on: 'bench' | 'sky' | 'paper'; words: (string | [string])[] }[] = [
+  { from: 0.5, to: 0.92, hold: 1.4, on: 'bench', words: ['It starts as plain', ['wood.']] },
+  { from: 0.92, to: 2.04, hold: 1.7, on: 'bench', words: ['The laser burns every', ['line.']] },
+  { from: 2.28, to: 2.66, hold: 1.4, on: 'sky', words: ['You don’t just read a', ['book.']] },
+  { from: 2.66, to: 3.14, hold: 1.6, on: 'sky', words: ['You go', ['live in it'], 'a while.'] },
+  { from: 3.46, to: 4.2, hold: 1.5, on: 'paper', words: ['Come back to something', ['real.']] },
+  { from: 4.2, to: 99, hold: 0, on: 'paper', words: ['It keeps your', ['place.']] },
 ];
+/** The most of the story that goes by in a second: onwards between two lines, and on the way back up. */
+const ONWARDS = 1.4, BACK = 3.4;
 
 /**
  * The same story for a phone that can't run the 3D, and from where each picture is shown. A
@@ -45,6 +48,13 @@ const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
+};
+/** The place in the story for so many screens scrolled. */
+const placeAt = (screens: number) => {
+  let i = 1;
+  while (i < SCROLL.length - 1 && screens > SCROLL[i][0]) i++;
+  const [x0, y0] = SCROLL[i - 1], [x1, y1] = SCROLL[i];
+  return y0 + (y1 - y0) * clamp((screens - x0) / (x1 - x0));
 };
 const middle = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
@@ -151,8 +161,12 @@ export function BookmarkStage({
     let settled = false; // the 3D is on screen, or has been ruled out
     let shown = true;
     let raf = 0;
-    let s = 0;
-    let target = 0;
+    let s = 0; // the place in the story on screen
+    let target = 0; // the place that has been scrolled to
+    let speed = ONWARDS;
+    let line = -1; // which line is up, and since when
+    let since = 0;
+    let pen = false; // the handwriting has arrived
     let lift = 0;
     let liftFrom = 0;
     let last = 0;
@@ -176,44 +190,84 @@ export function BookmarkStage({
     const quiet = (on: boolean) => doc.toggleAttribute('data-quiet', on);
 
     const low = () => measureLow(el, box);
-    const read = () => {
-      const top = el.getBoundingClientRect().top;
-      const run = el.offsetHeight - box.clientHeight;
-      target = clamp((-top / run) * BEATS.end, 0, BEATS.end);
-      // Set on the three things that move, not as a variable on the whole story: that would make
+    const pictures = () => [...box.querySelectorAll<HTMLElement>('.still')];
+    const live = () => scene !== null && settled;
+    const has = (i: number, all = pictures()) => !!all[i] && ready.has(all[i]);
+    const reached = (place: number) => { let up = PICTURES.length - 1; while (up >= 0 && place < PICTURES[up].from) up--; return up; };
+
+    /** The handwriting is fetched once the photograph is in: it would hold up the first screen for words further down. */
+    let asked = false;
+    const fetchPen = () => {
+      if (asked) return;
+      asked = true;
+      const got = () => { pen = true; if (line < 0) el.setAttribute('data-pen', ''); };
+      const name = getComputedStyle(words[0]).getPropertyValue('--font-pen');
+      if (document.fonts && document.fonts.load) document.fonts.load(`400 20px ${name}`, 'wood').then(got, got); else got();
+    };
+
+    /** Puts the words and pictures for the place in the story on screen. */
+    const show = (now: number) => {
+      // Set on the two things that move, not as a variable on the whole story: that would make
       // the browser work out every style in it again on each step of a scroll.
-      const gone = smooth(0.05, 0.4, target);
-      if (target > 0.02) el.setAttribute('data-ready', '');
+      const gone = smooth(0.05, 0.4, Math.max(s, target));
       panel.style.opacity = String(Math.max(0, 1 - gone * 1.8));
       panel.style.transform = `translate3d(0, ${(gone * (wideScreen.matches ? -64 : 48)).toFixed(1)}px, 0)`;
       fade.style.opacity = String(Math.max(0, 1 - gone * 1.4));
-      el.toggleAttribute('data-past', target > 0.3);
-      const at = LINES.findIndex((c) => target >= c.from && target < c.to);
-      words.forEach((w, i) => w.toggleAttribute('data-on', i === at));
       // A picture takes over once it has arrived; until then the one before it stays.
-      const pictures = [...box.querySelectorAll<HTMLElement>('.still')];
-      let up = PICTURES.length - 1;
-      while (up >= 0 && target < PICTURES[up].from) up--;
-      const reached = up;
-      while (up >= 0 && !(pictures[up] && ready.has(pictures[up]))) up--;
-      pictures.forEach((w, i) => w.toggleAttribute('data-on', i <= up && i >= up - 1));
+      const all = pictures(), due = reached(s);
+      let up = due;
+      while (up >= 0 && !has(up, all)) up--;
+      all.forEach((w, i) => w.toggleAttribute('data-on', i <= up && i >= up - 1));
+      // A line belongs to its picture, so it waits for it. And on a long way back up they would
+      // only flicker past, so they stay away until it is nearly there.
+      const at = (up < due && !live()) || s - target > 0.3 ? -1 : LINES.findIndex((c) => s >= c.from && s < c.to);
+      if (at === line) return;
+      line = at; since = now;
+      if (pen) el.setAttribute('data-pen', ''); // between two lines, so none changes while it is being read
+      words.forEach((w, i) => w.toggleAttribute('data-on', i === at));
+    };
+
+    /**
+     * Moves the story towards the place that has been scrolled to. It keeps up with a finger, but
+     * a flick goes past whole scenes in less time than it takes to read one line, so then it plays
+     * on at a pace each line can be read at. The page itself is never held: the story stays behind.
+     */
+    const advance = (dt: number, now: number) => {
+      const said = LINES[line], left = said ? said.hold - (now - since) / 1000 : 0;
+      const waits = target > s && left > 0, next = reached(s) + 1;
+      const most = target < s ? BACK : waits ? Math.min(ONWARDS, (said.to - s) / Math.max(left, 0.05)) : ONWARDS;
+      speed += (most - speed) * (1 - Math.exp(-dt * 9));
+      s += clamp((target - s) * (1 - Math.exp(-dt * 10)), -speed * dt, speed * dt);
+      if (waits) s = Math.min(s, said.to - 0.001);
+      // Without the 3D it goes no further than the pictures that have arrived.
+      if (!live() && next < PICTURES.length && !has(next)) s = Math.min(s, PICTURES[next].from - 0.001);
+      if (Math.abs(target - s) < 0.0004) s = target;
+    };
+
+    const read = () => {
+      const top = el.getBoundingClientRect().top;
+      const run = el.offsetHeight - box.clientHeight;
+      target = placeAt((-top / run) * SCROLL[SCROLL.length - 1][0]);
+      if (target > 0.02) fetchPen();
+      el.toggleAttribute('data-past', target > 0.3);
       // The menu bar would sit on the words, so it steps aside for as long as the story lasts.
       quiet(target > 0.05 && -top < run + 40);
       // The next picture is fetched while this one is being looked at, and no sooner.
-      if (!scene || !settled) setStills((n) => Math.max(n, Math.min(PICTURES.length, reached + 2)));
+      if (!live()) setStills((n) => Math.max(n, Math.min(PICTURES.length, reached(target) + 2)));
+      show(performance.now());
     };
     const wake = () => {
       touched = performance.now();
-      if (scene && settled && !raf && shown && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); }
+      if (!raf && shown && !document.hidden && (live() || s !== target)) { last = 0; raf = requestAnimationFrame(tick); }
     };
     const onScroll = () => { moved = Date.now(); read(); wake(); };
     // Older Safari can leave a picture blank if it is first shown while still being unpacked.
     const onPicture = (e: Event) => {
       const holder = (e.target as Element).closest('.still');
       if (!holder) return;
-      const done = () => { ready.add(holder); read(); };
+      const done = () => { ready.add(holder); read(); wake(); };
       const pic = e.target as HTMLImageElement;
-      if (pic.decode) pic.decode().then(done, done); else done();
+      if (e.type === 'load' && pic.decode) pic.decode().then(done, done); else done();
     };
     const onFinger = (e: TouchEvent) => { finger = e.touches.length > 0; moved = Date.now(); };
     /** Resolves once nobody has scrolled or touched the page for a moment. */
@@ -281,17 +335,19 @@ export function BookmarkStage({
       settled = true;
       setMode('stills');
       read();
+      wake();
     };
 
     function tick(now: number) {
       raf = 0;
-      if (!scene || over) return;
+      if (over) return;
       const gap = last ? now - last : 16;
       last = now;
       const dt = Math.min(gap, 50) / 1000;
 
-      s += (target - s) * (1 - Math.exp(-dt * 10));
-      if (Math.abs(target - s) < 0.0004) s = target;
+      advance(dt, now);
+      show(now);
+      if (!scene || !settled) { if (shown && s !== target) raf = requestAnimationFrame(tick); return; }
       if (liftFrom && now > liftFrom) lift = Math.min(1, lift + dt / (target > 0.1 ? 0.8 : 2.3));
 
       if (!drag.turning) {
@@ -370,12 +426,12 @@ export function BookmarkStage({
         scene = await lib.BookmarkScene.load(cv, img, still);
         if (over) { scene.dispose(); return; }
         if (!(await rehearse())) { giveUp(); return; }
-        // It takes over from the photograph, or from the story's pictures, only while the page is at rest.
+        // It takes over from the photograph, or from the story's pictures, only while everything is at rest.
         do {
           await still(260);
+          while (!over && s !== target && shown) await new Promise((r) => window.setTimeout(r, 60));
           if (over) return;
-          s = target;
-          if (target > 0.1) lift = 1;
+          if (s > 0.1) lift = 1;
           draw(0.016);
         } while (finger || Date.now() - moved < 200);
         settled = true;
@@ -390,7 +446,7 @@ export function BookmarkStage({
 
     // Everything below waits for the page itself: the photograph, the name and the button come first.
     let early = 0;
-    const soon = () => { if (!early) { early = window.setTimeout(begin, 120); el.setAttribute('data-ready', ''); setStills((n) => Math.max(n, 1)); } };
+    const soon = () => { if (!early) { early = window.setTimeout(begin, 120); fetchPen(); setStills((n) => Math.max(n, 1)); } };
     const idle = () => {
       const w = window as Window & { requestIdleCallback?: (f: () => void, o: { timeout: number }) => number };
       if (w.requestIdleCallback) w.requestIdleCallback(soon, { timeout: 1200 }); else window.setTimeout(soon, 300);
@@ -402,7 +458,10 @@ export function BookmarkStage({
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onSize);
     sizes?.observe(box);
     if (!sizes) window.addEventListener('resize', onSize);
-    const near = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => { shown = e.isIntersecting; if (shown) wake(); });
+    const near = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => {
+      shown = e.isIntersecting;
+      if (shown) wake(); else { s = target; show(performance.now()); } // out of sight, it needn't be played
+    });
     near?.observe(box);
     const onHide = () => { if (!document.hidden) wake(); };
     const onLost = (e: Event) => { e.preventDefault(); giveUp(); };
@@ -419,13 +478,18 @@ export function BookmarkStage({
     const onScheme = () => { if (scene && settled) { refit(); wake(); } };
     window.addEventListener('scroll', onScroll, { passive: true });
     (['touchstart', 'touchend', 'touchcancel'] as const).forEach((n) => window.addEventListener(n, onFinger, { passive: true }));
-    box.addEventListener('load', onPicture, true);
+    (['load', 'error'] as const).forEach((n) => box.addEventListener(n, onPicture, true));
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('deviceorientation', onTilt);
     scheme.addEventListener?.('change', onScheme);
     low();
     cv.addEventListener('webglcontextlost', onLost);
     read();
+    // A page that comes back part of the way down starts there. One that was flicked before this ran starts at the start.
+    const came = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (came && came.type !== 'navigate') s = target;
+    show(performance.now());
+    wake();
 
     return () => {
       over = true;
@@ -438,7 +502,7 @@ export function BookmarkStage({
       window.removeEventListener('load', idle);
       window.removeEventListener('scroll', onScroll);
       (['touchstart', 'touchend', 'touchcancel'] as const).forEach((n) => window.removeEventListener(n, onFinger));
-      box.removeEventListener('load', onPicture, true);
+      (['load', 'error'] as const).forEach((n) => box.removeEventListener(n, onPicture, true));
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('deviceorientation', onTilt);
       scheme.removeEventListener?.('change', onScheme);
