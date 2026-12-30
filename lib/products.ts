@@ -602,6 +602,17 @@ type RemoteProduct = {
   images: RemoteImage[];
 };
 
+/**
+ * A photo that lives in this repo's /public, by its path. The catalogue holds
+ * some as https://mozartlaser.com/products/..., and Vercel keeps the resized
+ * copies of a full address by its name alone, so a photo replaced under the
+ * same name would go on showing the old one. By path it goes by the file
+ * itself. absoluteUrl() puts the domain back where one is needed.
+ */
+function ownPath(url: string): string {
+  return url.replace(/^https:\/\/(?:www\.)?mozartlaser\.com(?=\/)/, '');
+}
+
 function fromRemote(row: RemoteProduct): Product {
   return {
     slug: row.slug,
@@ -618,7 +629,7 @@ function fromRemote(row: RemoteProduct): Product {
     description: row.description ?? '',
     bullets: row.bullets ?? [],
     images: (row.images ?? []).map((image) => ({
-      src: image.url,
+      src: ownPath(image.url),
       width: image.width ?? 1000,
       height: image.height ?? 1000,
       alt: image.alt,
