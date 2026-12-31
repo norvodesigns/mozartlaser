@@ -134,8 +134,8 @@ export const TOLD: Record<string, Told> = {
   },
   'stone-steel-and-sky': {
     title: ['Stone, Steel,', 'and Sky'],
-    lines: [{ from: 0.46, to: 1.1, words: ['First the moon, in', ['relief.']], night: true }, { from: 1.6, to: 2.1, words: ['Then the Golden', ['Gate.']], night: true }, { from: 2.44, to: 2.92, words: ['And then Big', ['Ben.']], night: true }, { from: 3.12, to: 3.6, words: ['Each one finished by', ['hand.']], night: true }, { from: 3.92, to: 99, words: ['Hang all three, or give', ['one.']] }],
-    drawn: [[0.3, 0.96], [1.5, 1.92], [2.4, 2.72]], end: 4.1, heavy: 2.0,
+    lines: [{ from: 0.46, to: 1.16, words: ['First the moon, in', ['relief.']], night: true }, { from: 1.58, to: 2.14, words: ['Then the Golden', ['Gate.']], night: true }, { from: 2.48, to: 2.98, words: ['And then Big', ['Ben.']], night: true }, { from: 3.2, to: 3.76, words: ['Each one finished by', ['hand.']], night: true }, { from: 4.02, to: 99, words: ['Hang all three, or give', ['one.']] }],
+    drawn: [[0.3, 0.94], [1.5, 1.98], [2.42, 2.76], [3.1, 3.24]], end: 4.2, heavy: 0.5,
     alt: 'standing side by side on a white hearth: the moon in dark stained poplar, the Golden Gate Bridge, and Big Ben, each engraved on a plaque of its own.',
     also: ['moon', 'golden-gate-bridge', 'big-ben-plaque', 'catalina'],
   },

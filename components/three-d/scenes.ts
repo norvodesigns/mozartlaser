@@ -5,8 +5,9 @@ import { fetchBoard, type BoardFiles } from './kit-files';
 import { fetchMoon } from './moon-files';
 import { fetchPiece } from './piece-files';
 import type { Scene, Turn } from './stage-engine';
+import { trioLater } from './trio-files';
 
-type Own = { code: () => Promise<{ load(gl: WebGL2RenderingContext, files: Promise<BoardFiles>, turn: Turn): Promise<Scene> }>; first?: string[]; later?: string[] };
+type Own = { code: () => Promise<{ load(gl: WebGL2RenderingContext, files: Promise<BoardFiles>, turn: Turn): Promise<Scene> }>; first?: string[]; later?: string[] | (() => string[]) };
 /** The pieces with a scene of their own that is built on the kit, and the pictures each needs besides the kit's. */
 const OWN: Record<string, Own> = {
   'golden-gate-bridge': { code: () => import('./gate-scene').then((m) => m.GateScene) },
@@ -15,7 +16,7 @@ const OWN: Record<string, Own> = {
   dove: { code: () => import('./dove-scene').then((m) => m.DoveScene), first: ['bare'] },
   'animal-plaque': { code: () => import('./pet-scene').then((m) => m.PetScene), first: ['bare'] },
   'rose-on-cross': { code: () => import('./rose-scene').then((m) => m.RoseScene), first: [] },
-  'stone-steel-and-sky': { code: () => import('./trio-scene').then((m) => m.TrioScene), first: ['moon', 'ben', 'disc'] },
+  'stone-steel-and-sky': { code: () => import('./trio-scene').then((m) => m.TrioScene), first: ['moon', 'moon-real'], later: trioLater },
   'custom-coaster': { code: () => import('./turn-scene').then((m) => m.TurnScene), first: ['designs', 'sheet'] },
   'landmarks-of-aviation': { code: () => import('./wings-scene').then((m) => m.WingsScene), first: ['flyer-bare', 'jumbo', 'jumbo-bare', 'concorde', 'concorde-bare'] },
   'np-coasters': { code: () => import('./parks-scene').then((m) => m.ParksScene), first: ['canyon', 'yellowstone'], later: ['yosemite'] },
@@ -42,7 +43,7 @@ export async function openScene(slug: string, gl: WebGL2RenderingContext, photo:
   }
   const own = OWN[slug];
   if (own) {
-    const got = fetchBoard(slug, photo, own.first ?? [], own.later);
+    const got = fetchBoard(slug, photo, own.first ?? [], typeof own.later === 'function' ? own.later() : own.later);
     got.then(here, none);
     return (await own.code()).load(gl, got, turn);
   }

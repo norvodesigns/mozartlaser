@@ -204,6 +204,11 @@ seam it plugs into.
     `web-3d/` in mozartlaser-work.
   - A coaster set is shown whole, always: all its pieces in sight, and whatever is drunk from stands on a spare duplicate (Caleb, 31 December 2026).
     No crayon, no toys, nothing childish in a scene. The custom coaster's designs are drawn by `web-3d/boards/designs.js` in mozartlaser-work.
+  - Never a frame of wood round a lifelike scene, and nothing of the scene on top of the wood (Caleb, 31 December 2026: it "looks absolutely terrible"). A world
+    fills the screen, or the wood does; one turns into the other (`trio-scene`: the wooden moon becomes the real one, a line of light engraves the tower).
+  - What has to look real is modelled and rendered, not drawn in the browser: `web-3d/worlds` in mozartlaser-work (Blender scripts, scanned materials, real terrain).
+    The page gets each world as sheets, `<name>`, `-cut` (what covers what) and `-far` (how far away it is), laid back in space on a net (`FAR_VS`), and fog
+    and sky are worked out live. `trio-worlds.json` says where on the engraving each sheet lies; `plates.py` writes it.
   - A window cut into the depth buffer is drawn at depth 1, so everything seen through it is drawn with `gl.depthRange(0, 0.9999)`, sky too. At the same
     depth a phone can round the two differently from frame to frame, and the whole sky flickers (Caleb's iPhone); Chrome on a computer never shows it.
   - What a piece's page says beside the button is `piece-copy.ts`, not the catalogue's description. It states nothing that the catalogue doesn't.
