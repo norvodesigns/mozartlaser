@@ -27,6 +27,7 @@ const OWN: Record<string, Own> = {
   'winter-sky-coaster-set': { code: () => import('./winter-scene').then((m) => m.WinterScene), first: ['set'] },
   'slate-winter-sky-coasters': { code: () => import('./trail-scene').then((m) => m.TrailScene), first: ['marks'] },
   'slate-monogram-coasters': { code: () => import('./laurel-scene').then((m) => m.LaurelScene), first: ['marks', 'letters', 'garden'] },
+  'christmas-coin-2026': { code: () => import('./tree-scene').then((m) => m.TreeScene), first: ['back', 'room'] },
   ship: { code: () => import('./squall-scene').then((m) => m.SquallScene), first: ['bare', 'cut', 'lines', 'knife'] },
   train: { code: () => import('./loco-scene').then((m) => m.LocoScene) },
 };

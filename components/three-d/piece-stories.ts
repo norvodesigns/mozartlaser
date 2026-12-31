@@ -190,6 +190,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'on a linen table in a garden, against a jug of laurel, with lemons and a glass of lemonade: four slate coasters engraved with a letter H in a laurel wreath.',
     also: ['slate-winter-sky-coasters', 'custom-coaster', 'round-door-plaque', 'celtic-cross'],
   },
+  'christmas-coin-2026': {
+    title: ['Christmas', '2026'],
+    lines: [{ from: 0.44, to: 1.10, words: ['The star goes on', ['last.']] }, { from: 1.56, to: 2.02, words: ['On the back, your', ['name.']] }, { from: 2.26, to: 2.64, words: ['Then it’s put', ['away.']] }, { from: 2.90, to: 3.26, words: ['And next year,', ['found.']] }, { from: 3.52, to: 99, words: ['One Christmas, to', ['keep.']] }],
+    drawn: [[0.36, 0.84], [1.24, 1.92], [2.12, 2.55], [2.78, 3.05], [3.47, 3.50]], end: 3.9, heavy: 1.9, computer: true,
+    alt: 'leaning on an open box of glass balls in front of a small lit tree and a window on a snowy night: a two inch poplar coin engraved with a star, the word Christmas and MMXXVI.',
+    also: ['dragon-coin', 'christmas-carol-bookmark', 'winter-sky-coaster-set', 'round-door-plaque'],
+  },
   'dragon-coin': {
     title: ['Book Dragon', 'coin'],
     lines: [{ from: 0.46, to: 0.98, words: ['Somebody’s still', ['up.']], night: true }, { from: 1.16, to: 1.62, words: ['Some dragons keep', ['gold.']], night: true }, { from: 1.76, to: 2.28, words: ['This one keeps', ['books.']], night: true }, { from: 2.52, to: 3.0, words: ['One more', ['chapter.']], night: true }, { from: 3.42, to: 99, words: ['Up all night', ['again.']] }],
@@ -297,6 +304,7 @@ export const WHY: Record<string, string> = {
   'celtic-cross': 'One endless knot, on a board for the kitchen.',
   'ship-plaque': 'A tall ship with a swan’s neck for a prow, under full sail.',
   'round-door-plaque': 'A round door in a hill, with smoke from the chimney.',
+  'christmas-coin-2026': 'A star, the year in Roman numerals, and your family’s name on the back if you like.',
   'slate-monogram-coasters': 'Your initial in a laurel wreath, on four pieces of slate split by hand.',
   'slate-winter-sky-coasters': 'The same four constellations, pale on dark stone.',
   'winter-sky-coaster-set': 'Orion, Cassiopeia, the Big Dipper and the Pleiades, one to a cup.',
