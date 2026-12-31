@@ -50,14 +50,14 @@ void main(){
 }`;
 
 export const SKY_FS = `${COMMON}
-uniform sampler2D uNoise, uDisc; uniform vec2 uView; uniform float uDpr, uTime, uAround, uIn, uStars; uniform vec4 uLens, uAim, uDiscAt; // where its picture begins, and how far it reaches
-// The night comes round the wooden moon first (uAround), and then into it, from its shadow to its bright edge (uIn).
+uniform sampler2D uNoise, uDisc; uniform vec2 uView; uniform float uDpr, uTime, uAround, uDawn, uIn, uStars; uniform vec3 uDusk; uniform vec4 uLens, uAim, uDiscAt; // where its picture begins, and how far it reaches
+// First the dark closes round the wooden moon until nothing else is left of its plaque (uAround), then the night's blue comes up in it (uDawn), and then the night goes into the moon, from its shadow to its bright edge (uIn).
 ${HEAVEN}
 in vec3 vRay; in vec2 vFog; out vec4 o;
 void main(){
   vec2 px = vec2(gl_FragCoord.x/uDpr, uView.y-gl_FragCoord.y/uDpr), q = (px-uMoon.xy)/uMoon.zw; vec3 d = normalize(vRay), c = heaven(d.y); float r = length(q);
   // the wooden moon as it was measured on the engraving, and how far the night has come into it
-  float in_ = smoothstep(1.004, .990, length(vec2(q.x*.8539+.1394, q.y*.9802-.0175)))*smoothstep(-.235, -.13, q.x+.03*noise(q*23.)), gone = smoothstep(0., .42, uIn*1.5-.06-(q.x*.42+.40+.16*noise(q*7.)+.08*noise(q*31.)));
+  float in_ = smoothstep(1.004, .990, length(vec2(q.x*.8539+.1394, q.y*.9802-.0175)))*smoothstep(-.235, -.13, q.x+.03*noise(q*23.)), gone = smoothstep(0., .42, uIn*1.5-.06-(clamp(q.x, -1., 1.)*.42+.40+.16*noise(q*7.)+.08*noise(q*31.)));
   // stars, as large as they are however near the camera comes
   vec2 e = (px-uAim.zw)/uLens.w+uAim.xy; float star = 0.;
   if (uStars > 0.) for (int i = 0; i < 2; i++){ float size = i < 1 ? 19. : 47.; vec2 g = e/size+float(i)*17.3, id = floor(g), at = fract(g)-.5-(vec2(hash(id+3.1), hash(id+7.7))-.5)*.8; float h = hash(id+.7), big = i < 1 ? .55 : .95; star += step(.80, h)*smoothstep(big, big*.25, length(at)*size*uLens.w)*(i < 1 ? .05+.9*(h-.80) : .12+22.*(h-.80)*(h-.80))*(.8+.2*sin(uTime*(1.+2.*h)+h*40.)); }
@@ -68,7 +68,7 @@ void main(){
   vec2 t = vec2((q.x-uDiscAt.x)/(uDiscAt.y-uDiscAt.x), (q.y+uDiscAt.y)/(2.*uDiscAt.y)); vec2 fx = dFdx(t), fy = dFdy(t);
   if (t.x > 0. && t.x < 1. && t.y > 0. && t.y < 1.) { vec3 l = textureGrad(uDisc, t, fx, fy).rgb*gone; c += l*vec3(1.10, 1.04, .94)*(1.-.45*w)-glow*.80*gone*smoothstep(1.005, .985, r)*smoothstep(.0, .20, q.x+.22*sqrt(max(1.-q.y*q.y, 0.))); }
   vec2 f = veiled(vFog); c = c*(1.-f.x)+mist(f, px)*f.x;
-  o = vec4(toSrgb(c)+(hash(gl_FragCoord.xy)-.5)/200., mix(uAround, 1., gone)*(1.-in_*(1.-gone)));
+  o = vec4(toSrgb(mix(uDusk, c, uDawn))+(hash(gl_FragCoord.xy)-.5)/200., mix(uAround, 1., gone)*(1.-in_*(1.-gone)));
 }`;
 
 /** A picture on a fine net. Each point of it is as far away as it was, so it moves as it would when the camera does. */

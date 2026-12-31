@@ -17,8 +17,8 @@ import WORLDS from './trio-worlds.json';
 
 /** The colour behind the words in the dark room. */
 const INK = hex('#0b0f1a');
-/** From when to when the night comes round the wooden moon, and into it; from when the camera draws back from it, and when it is down at the bridge, when the fog hides everything, from when to when the beam goes over the picture, when day comes back to the room, and when it is there. */
-const TURN = [0.62, 0.92, 0.94, 1.18], DEEP = 1.12, DOWN = 1.84, WHITE = 2.36, BEAM = [2.84, 3.22], HOME = 3.72, END = 4.2;
+/** From when to when the dark closes round the wooden moon, and the night goes into it; from when to when the night comes up in that dark; from when the camera draws back from it, and when it is down at the bridge, when the fog hides everything, from when to when the beam goes over the picture, when day comes back to the room, and when it is there. */
+const TURN = [0.56, 0.76, 0.94, 1.18], DAWN = [0.74, 0.96], DEEP = 1.12, DOWN = 1.84, WHITE = 2.36, BEAM = [2.84, 3.22], HOME = 3.72, END = 4.2;
 
 /** From the world to a camera that looks `yaw` round from -z towards +x, and up by `pitch`. */
 const turned = (yaw: number, pitch: number, roll: number) => qmul(euler(0, 0, -roll), qmul(euler(-pitch, 0, 0), euler(0, yaw, 0)));
@@ -39,6 +39,8 @@ const mixN = <T extends number[]>(a: T, b: T, t: number) => a.map((v, i) => mix(
 export class TrioScene extends Stand {
   private set: One[] = [];
   private net!: Mesh;
+  /** The moon's plaque where it is just now, while the camera is still on its way to it. */
+  private held: { cam: Cam; pose: Pose } | null = null;
   /** How long each world has been here: what comes late comes out of the fog, it doesn't jump into the picture. */
   private here = [0, 0];
   private kind = gateSheet(window.innerWidth, window.innerHeight);
@@ -109,6 +111,7 @@ export class TrioScene extends Stand {
       at = mixPose(mixPose(this.by(BEN, { p: [((mid[0] - roomCam.x) / roomCam.f) * far, (-(mid[1] - roomCam.y) / roomCam.f) * far, -far], q: [0, 0, 0, 1] }), all, step), rest, home);
     }
     const poses = this.set.map((o) => after(after(at, back(rest)), o.shelf));
+    this.held = !closing && s < DEEP ? { cam, pose: poses[SKY] } : null;
 
     this.begin();
     const beam = BEAM[0] < s && s < BEAM[1] ? mix(L.air * 0.4, L.h + 30, (s - BEAM[0]) / (BEAM[1] - BEAM[0])) : s < BEAM[0] ? 0 : L.h + 30;
@@ -139,7 +142,7 @@ export class TrioScene extends Stand {
 
     if (!closing) {
       if (s < TURN[3]) plaques(0);
-      if (s > TURN[0]) { this.world(s < WHITE ? GATE : TOWER, s); strip = mix3(strip, this.above(s), smooth(TURN[0], TURN[1], s)); }
+      if (s > TURN[0]) { this.world(s < WHITE ? GATE : TOWER, s); strip = mix3(strip, this.above(s), smooth(DAWN[0], DAWN[1], s)); }
     } else {
       if (s < BEAM[1]) { this.world(TOWER, s); strip = this.above(s); }
       if (s > BEAM[0]) plaques(s < BEAM[1] ? beam : 0);
@@ -174,7 +177,7 @@ export class TrioScene extends Stand {
   private world(world: Drawn, s: number) {
     const gl = this.gl, L = this.layout, gate = world === GATE, shot = gate ? this.gate() : this.ben(), { fog, gone, near } = this.way(world, s), other = gate ? this.ben() : shot, first = gate ? shot : this.gate();
     // ---- the moon: out of the wood, up to its place over the bridge, and through the fog to its place behind the spire
-    const cam = this.roomCam(), wood = seen(this.poseOfMoon(cam), this.moonOnWood()), unit = cam.f / -wood[2], size = WORLDS.moon.radius * this.set[SKY].data.size[0] * unit, small = Math.min(L.w * 0.112, L.h * 0.072), go = 1 - near, over = smooth(WHITE - 0.10, WHITE + 0.16, s);
+    const cam = this.held?.cam ?? this.roomCam(), wood = seen(this.held?.pose ?? this.poseOfMoon(cam), this.moonOnWood()), unit = cam.f / -wood[2], size = WORLDS.moon.radius * this.set[SKY].data.size[0] * unit, small = Math.min(L.w * 0.112, L.h * 0.072), go = 1 - near, over = smooth(WHITE - 0.10, WHITE + 0.16, s);
     const r = size * (small / size) ** go, k = shot.k * (gate ? r / small : 1), place = (q: Shot, m: [number, number]): [number, number] => [q.to[0] + (m[0] - q.from[0]) * q.k, q.to[1] + (m[1] - q.from[1]) * q.k];
     const w: [number, number] = [cam.x + wood[0] * unit, cam.y - wood[1] * unit], m0 = mixN(w, place(first, GATE.moon), smooth(0, 1, go)), at = mixN(m0, place(other, TOWER.moon), over);
     const from: [number, number] = gate ? GATE.moon : shot.from, to = gate ? m0 : shot.to, turn = qconj(world.look), I = [0, 1, 2].map((i) => qrot(turn, [i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0])), rows = [0, 1, 2].flatMap((c) => [I[0][c], I[1][c], I[2][c]]);
@@ -187,7 +190,7 @@ export class TrioScene extends Stand {
       return u;
     };
     const sky = set('sky');
-    sky.tex('uDisc', 1, this.tex['moon-real']); sky.v4('uDiscAt', [WORLDS.moon.left, WORLDS.moon.reach, 0, 0]); sky.v1('uTime', this.clock); sky.v1('uAround', smooth(TURN[0], TURN[1], s)); sky.v1('uIn', smooth(TURN[2], TURN[3], s)); sky.v1('uStars', smooth(TURN[1], 1.3, s));
+    sky.tex('uDisc', 1, this.tex['moon-real']); sky.v4('uDiscAt', [WORLDS.moon.left, WORLDS.moon.reach, 0, 0]); sky.v1('uTime', this.clock); sky.v1('uAround', smooth(TURN[0], TURN[1], s)); sky.v1('uDawn', smooth(DAWN[0], DAWN[1], s)); sky.v3('uDusk', INK); sky.v1('uIn', smooth(TURN[2], TURN[3], s)); sky.v1('uStars', smooth(DAWN[1], 1.3, s));
     this.blend(true); draw(gl, this.net); this.blend(false);
     const name = gate ? this.kind : 'tower', here = this.here[gate ? 0 : 1];
     if (!this.tex[name] || !this.tex[`${name}-cut`] || !this.tex[`${name}-far`] || here <= 0 || s < DEEP - 0.06) return;

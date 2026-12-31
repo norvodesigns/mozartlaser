@@ -343,6 +343,8 @@ html:has(.story--home[data-mode="live"]:not([data-past]) .stage__canvas:hover), 
 .stage__go .btn { flex: none; white-space: nowrap; }
 .stage__go .textlink { margin-left: var(--space-5); color: var(--ink); white-space: nowrap; }
 .story--home .said { font-size: 6.7vw; }
+/* On a tablet the line stops growing with the screen, or its handwriting reaches over the top edge. */
+@media (min-width: 540px) and (max-width: 960px) { .story--home .said, .story--piece .said { font-size: 38px; } }
 .story--home .buybar .textlink { white-space: nowrap; }
 @media (max-width: 340px) { .stage__go .textlink { margin-left: var(--space-4); } .story--home .buybar .btn { padding-left: var(--space-4); padding-right: var(--space-4); } }
 .story--home .stage__line { display: block; margin: var(--space-3) 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
