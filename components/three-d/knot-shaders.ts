@@ -2,7 +2,10 @@
 // up out of the wood; and the year that grows along it, a season to each arm. Everything is measured on the board: x across it, y up
 // it, z out of it, in inches from its middle. The room it leans in is reached through uRoom.
 
+import { BOARD } from './board-side';
 import { COMMON } from './kit-shaders';
+
+const WALL = (-(1.95 + BOARD.thick)).toFixed(3); // the wall is where the top of the board leans on it
 
 const AIR = `${COMMON}
 uniform sampler2D uNoise, uCord; uniform float uTime, uOut, uFront, uSink, uLate, uMist; uniform vec3 uFrom; uniform mat4 uRoom; uniform vec4 uYear; // the season where we are: spring, summer, autumn, winter
@@ -54,13 +57,13 @@ uniform vec2 uView; uniform float uDpr; uniform vec3 uCam; uniform mat3 uTurn; o
 void main(){
   vec2 px = vec2(gl_FragCoord.x/uDpr, uView.y-gl_FragCoord.y/uDpr); vec3 dl = normalize(uTurn*vec3((px.x-uCam.y)/uCam.x, -(px.y-uCam.z)/uCam.x, -1.)), c = vec3(0.);
   if (uOut < 1.) {
-    vec3 e = (uRoom*vec4(uFrom, 1.)).xyz, d = mat3(uRoom)*dl; const float WALL = -2.75; float tf = d.y < -.0005 ? -e.y/d.y : 1e4, tw = d.z < -.0005 ? (WALL-e.z)/d.z : 1e4; bool floor_ = tf < tw; vec3 p = e+d*min(min(tf, tw), 200.), N, alb; float gloss = 0., near;
+    vec3 e = (uRoom*vec4(uFrom, 1.)).xyz, d = mat3(uRoom)*dl; const float WALL = ${WALL}; float tf = d.y < -.0005 ? -e.y/d.y : 1e4, tw = d.z < -.0005 ? (WALL-e.z)/d.z : 1e4; bool floor_ = tf < tw; vec3 p = e+d*min(min(tf, tw), 200.), N, alb; float gloss = 0., near;
     if (floor_) { // a slab of slate, split and not sawn
       vec2 q = p.xz; float a = texture(uNoise, q*vec2(.031, .043)).r, b = texture(uNoise, q*.13+.2).b, f = texture(uNoise, q*.43).a, step_ = smoothstep(.47, .50, a+.10*b)*.5+smoothstep(.61, .635, a+.12*f)*.5; alb = mix(vec3(.070, .082, .095), vec3(.150, .168, .180), b*.7+f*.3)*(.85+.25*step_); vec2 g = vec2(texture(uNoise, q*.13+vec2(.2+.012, .2)).b-b, texture(uNoise, q*.13+vec2(.2, .2+.012)).b-b); N = normalize(vec3(-g.x*1.5, 1., -g.y*1.5)); gloss = .22; near = .55*exp(-max(p.z-WALL, 0.)/.7); }
     else { // lime wash over rubble, painted every spring
       vec2 q = p.xy; float a = texture(uNoise, q*.040+.3).r, b = texture(uNoise, q*.12).g, f = texture(uNoise, q*.55).a, a2 = texture(uNoise, q*.040+vec2(.3+.010, .3)).r, a3 = texture(uNoise, q*.040+vec2(.3, .3+.010)).r, b2 = texture(uNoise, q*.12+vec2(.010, 0.)).g, b3 = texture(uNoise, q*.12+vec2(0., .010)).g;
       N = normalize(vec3((a-a2)*7.+(b-b2)*1.4, (a-a3)*7.+(b-b3)*1.4, 1.)); alb = vec3(.87, .835, .765)*(.93+.07*f)*(.92+.10*b); near = .62*exp(-p.y/.55); }
-    float s = past(p, true); vec3 back_ = (uBack*vec4(p, 1.)).xyz; near = max(near, .62*exp(-max(rr(back_.xy, HALF.xy, HALF.z), 0.)/.55)*smoothstep(3.2, .4, abs(back_.z+.4))); // where it is close to the board, less light comes in
+    float s = past(p, true); vec3 back_ = (uBack*vec4(p, 1.)).xyz; near = max(near, .62*exp(-max(rr(back_.xy, HALF.xy, HALF.z), 0.)/.55)*smoothstep(3.2, .4, abs(back_.z+.25))); // where it is close to the board, less light comes in
     for (int i = 0; i < 3; i++) { vec4 k = uPots[i]; if (floor_) near = max(near, .72*exp(-max(length(p.xz-k.xy)-k.z, 0.)/.34)); }
     c = indoors(alb*(1.-near*.75), N, -d, p, gloss, 16., s);
   }
@@ -105,7 +108,7 @@ export const SIDE_VS = `
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; uniform mat4 uP, uM; out vec3 vPos, vNor; void main(){ vPos = aPos; vNor = aNor; gl_Position = uP*(uM*vec4(aPos, 1.)); }`;
 export const SIDE_FS = `${AIR}
 in vec3 vPos, vNor; out vec4 o;
-void main(){ float g = abs(vNor.y) > .5 ? noise(vec2(vPos.x*9., vPos.z*26.)) : noise(vec2(vPos.y*1.3, (vPos.x+vPos.z)*24.)); vec3 alb = mix(vec3(.44, .235, .125), vec3(.64, .39, .235), g), N = normalize(vNor), V = normalize(uFrom-vPos), r = (uRoom*vec4(vPos, 1.)).xyz; o = vec4(out_(mix(indoors(alb, normalize(mat3(uRoom)*N), normalize(mat3(uRoom)*V), r, .08, 20., 1.), day(alb, N, V, .05, 1., 0.), uOut)), 1.); }`;
+void main(){ float g = abs(vNor.y) > .5 ? noise(vec2(vPos.x*9., vPos.z*26.)) : noise(vec2(vPos.y*1.3, (vPos.x+vPos.z)*24.)); vec3 alb = mix(vec3(.44, .235, .125), vec3(.64, .39, .235), g), N = normalize(vNor), V = normalize(uFrom-vPos), r = (uRoom*vec4(vPos, 1.)).xyz; o = vec4(out_(mix(indoors(alb, normalize(mat3(uRoom)*N), normalize(mat3(uRoom)*V), r, .08, 20., 1.), day(alb, N, V, .05, 1., 0.), uOut)*(N.z < -.3 ? .55 : 1.)), 1.); }`;
 
 /** The cord: a rounded band along the drawn line. aAt: where on the board it was; aUp: how high at the end; aRun: how far along; aSide: its side. */
 export const CORD_VS = `

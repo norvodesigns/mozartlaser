@@ -155,6 +155,10 @@ seam it plugs into.
     screen): no box, band or panel, and never over the piece. The word that matters is in Allison
     handwriting (`--font-pen`), used nowhere else.
   - The story plays on behind a fast flick, so each line can be read; the page itself is never held.
+  - The first turn of the wheel is answered at once, whether the 3D is there or not (Caleb: "everything does not start scrolling fast
+    enough when the page loads"). The photograph moves closer from the first pixel (`LEAN` in `page-bits.ts` before any other script
+    is in, then `closer` in `stage-engine.ts`), the first line shows on a strip of its own, and the 3D starts loading as soon as the
+    photograph is in and takes it over where it stands. Time it with `web-3d/tests/firstscroll.js` in mozartlaser-work.
   - The 3D gets ready while the page is being scrolled. Never make it wait for the page to be at
     rest: most visitors scroll at once and don't stop. The piece is seen to come out of the book.
   - Reduced motion, data saver, no WebGL 2 or a slow phone get `story-1..3`, the scene drawn ahead
@@ -183,6 +187,8 @@ seam it plugs into.
     the others are built on `kit.ts` (`Stand`: the photograph's camera, the piece's face and edge, the room, the strip for the words) and bring a world of their own,
     e.g. `gate-scene`, `gate-build` (the bridge at its real size) and `gate-shaders`. `solid.ts` builds things out of boxes, beams and wires; `tracks.ts` says how much of what there is when.
     The world stands exactly where the engraving has it at the moment the wood gives way, so work out the engraving's own camera first (`web-3d/boards/gate.py` in mozartlaser-work).
+  - A cutting board is thin, with a small bevel at the bottom of its side (Caleb, 31 December 2026). `board-side.ts` holds the numbers
+    for every scene; they are an estimate until he has measured one.
   - A piece's words stand on a strip in the page's own colour, or the night's where a line says `night`; `under()` in `piece-stories.ts` says which
     for a drawn picture, and `piece-layout.ts` holds the sizes that the page, the scene and the drawing of the pictures share. After a change
     to a plan, a shader or a texture, draw `story-N` again with `web-3d/lab/stills.js`.

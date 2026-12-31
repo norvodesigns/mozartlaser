@@ -1,12 +1,15 @@
 // What the graphics chip runs for the ship board: a kitchen table on a stormy evening, the storm outside, and a sea that is the
 // board's own wood, risen into waves. Inches; the top of the board lies at height nought, its grain runs away from you.
 
+import { BOARD } from './board-side';
 import { COMMON } from './kit-shaders';
+
+const TALL = BOARD.thick.toFixed(3), num = (v: number) => v.toFixed(3); // how high the top of the board is over the table, and its side
 
 const AIR = `${COMMON}
 uniform sampler2D uNoise; uniform float uTime, uGold, uFlash, uOut, uReach, uAmp; uniform vec3 uFrom; uniform vec4 uPots[8]; uniform int uMany; uniform vec3 uBoard; // half its width and height, and its corners
 // uGold: from the storm to the evening after it. uOut: from the kitchen out to sea.
-const vec3 WICK = vec3(-5.35, 2.45, -8.7), SUN = vec3(-.32, .085, -.943);
+const vec3 WICK = vec3(-5.35, ${num(3.2 - BOARD.thick)}, -8.7), SUN = vec3(-.32, .085, -.943);
 const vec3 PANE = vec3(-.50, .72, -.48), LAMP = vec3(.36, .84, .40); // towards the window, towards the lamp over the table
 vec3 out_(vec3 c){ c = c/(1.+max(c-.60, 0.)*.62); return toSrgb(c)+(hash(gl_FragCoord.xy)-.5)/255.; }
 vec3 sky(vec3 d){
@@ -28,10 +31,10 @@ float pane(vec3 p){
 vec3 kept(vec3 p, bool far){
   vec3 s = vec3(1., 1., 0.); const vec2 A = vec2(.7214, .6925), B = vec2(-.6690, -.7433); // away from the one light, and from the other
   for (int i = 0; i < uMany; i++) {
-    vec4 c = uPots[i]; bool on = c.w < 0.; vec2 d = p.xz-c.xy; float top = on ? -c.w : c.w-.75, foot = on ? 0. : -.75, r = dot(d, d), reach_ = c.z+(top-foot)*1.4+.8; if (r > reach_*reach_ || p.y > top || on && p.y < -.02) continue;
+    vec4 c = uPots[i]; bool on = c.w < 0.; vec2 d = p.xz-c.xy; float top = on ? -c.w : c.w-${TALL}, foot = on ? 0. : -${TALL}, r = dot(d, d), reach_ = c.z+(top-foot)*1.4+.8; if (r > reach_*reach_ || p.y > top || on && p.y < -.02) continue;
     float up = top-p.y; vec2 k = vec2(dot(d, A), abs(dot(d, vec2(-A.y, A.x)))), m = vec2(dot(d, B), abs(dot(d, vec2(-B.y, B.x)))); float t = .10+.13*max(k.x, 0.), u = .10+.13*max(m.x, 0.), l = up*.963+c.z*.5, n = up*.641+c.z*.5;
     s.x *= 1.-.78*smoothstep(c.z+t, c.z-t, k.y)*smoothstep(-c.z, 0., k.x)*smoothstep(l+t*2., l-t, k.x); s.y *= 1.-.78*smoothstep(c.z+u, c.z-u, m.y)*smoothstep(-c.z, 0., m.x)*smoothstep(n+u*2., n-u, m.x);
-    if (far && on == (p.y > -.3)) s.z = max(s.z, .74*exp(-max(sqrt(r)-c.z, 0.)/.36));
+    if (far && on == (p.y > -.2)) s.z = max(s.z, .74*exp(-max(sqrt(r)-c.z, 0.)/.36));
   }
   return s;
 }
@@ -66,11 +69,11 @@ vec3 kitchen(vec3 d){
 void main(){
   vec2 px = vec2(gl_FragCoord.x/uDpr, uView.y-gl_FragCoord.y/uDpr); vec3 d = normalize(uTurn*vec3((px.x-uCam.y)/uCam.x, -(px.y-uCam.z)/uCam.x, -1.)), c = vec3(0.);
   if (uOut < 1.) {
-    float t = d.y < -.0005 ? (-.75-uFrom.y)/d.y : 1e4; vec3 p = uFrom+d*t; float on = d.y < -.0005 ? smoothstep(-31.4, -30.8, p.z) : 0.; c = kitchen(d);
+    float t = d.y < -.0005 ? (-${TALL}-uFrom.y)/d.y : 1e4; vec3 p = uFrom+d*t; float on = d.y < -.0005 ? smoothstep(-31.4, -30.8, p.z) : 0.; c = kitchen(d);
     if (on > 0.) {
       vec2 q = p.xz; float foot = t/uCam.x, b = q.y/4.6, i = floor(b), e = abs(fract(b)-.5); q.x += i*9.1; float g = texture(uNoise, vec2(q.x*.014, q.y*.19+i*.37)).b*.55+texture(uNoise, vec2(q.x*.024, q.y*.52+i*.21)).a*.45;
       vec3 alb = mix(vec3(.040, .021, .013), vec3(.170, .094, .052), smoothstep(.22, .80, g))*(.82+.34*hash(vec2(i, 5.))); alb *= 1.-.55*smoothstep(.5-.012-foot*.5, .5-.002, e);
-      float r = rr(p.xz, uBoard.xy+uReach, uBoard.z+uReach), dark = 1.; { vec2 a = p.xz+normalize(PANE).xz/normalize(PANE).y*.75, z = p.xz+normalize(LAMP).xz/normalize(LAMP).y*.75; dark = mix(1., .50, smoothstep(.34, -.34, rr(a, uBoard.xy+uReach, uBoard.z+uReach))*.5+smoothstep(.26, -.26, rr(z, uBoard.xy+uReach, uBoard.z+uReach))*.5); dark *= 1.-.70*exp(-max(r, 0.)/.30); }
+      float r = rr(p.xz, uBoard.xy+uReach, uBoard.z+uReach), dark = 1.; { vec2 a = p.xz+normalize(PANE).xz/normalize(PANE).y*${TALL}, z = p.xz+normalize(LAMP).xz/normalize(LAMP).y*${TALL}; dark = mix(1., .50, smoothstep(.22, -.22, rr(a, uBoard.xy+uReach, uBoard.z+uReach))*.5+smoothstep(.18, -.18, rr(z, uBoard.xy+uReach, uBoard.z+uReach))*.5); dark *= 1.-.78*exp(-max(r+.10, 0.)/.20); }
       vec3 N = normalize(vec3((texture(uNoise, q*vec2(.05, .6)).a-.5)*.05, 1., 0.)); c = mix(c, indoors(alb, N, -d, p, .34, 22., 1.)*dark*mix(1., .55, smoothstep(6., 26., length(p.xz-vec2(0., -1.)))*(1.-uGold)), on);
     }
   }
@@ -116,10 +119,10 @@ void main(){
 /** The sawn edge of the board, which runs out with it. */
 export const SIDE_VS = `
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; uniform mat4 uP, uM; uniform float uReach; out vec3 vPos, vNor;
-void main(){ vec3 p = aPos+vec3(aNor.x, 0., aNor.z)*uReach; vPos = p; vNor = aNor; gl_Position = uP*(uM*vec4(p, 1.)); }`;
+void main(){ vec2 n = normalize(aNor.xz); vec3 p = aPos+vec3(n.x, 0., n.y)*uReach; vPos = p; vNor = aNor; gl_Position = uP*(uM*vec4(p, 1.)); }`;
 export const SIDE_FS = `${AIR}
 in vec3 vPos, vNor; out vec4 o;
-void main(){ float g = noise(vec2((vPos.x+vPos.z)*1.1, vPos.y*9.))*.6+noise(vec2((vPos.x+vPos.z)*7., vPos.y*30.))*.4; vec3 alb = mix(vec3(.30, .145, .060), vec3(.52, .29, .135), g), c = indoors(alb, normalize(vNor), normalize(uFrom-vPos), vPos, .10, 20., 1.); o = vec4(out_(mix(c, outside(alb, normalize(vNor), normalize(uFrom-vPos), .1), uOut)), 1.); }`;
+void main(){ float g = noise(vec2((vPos.x+vPos.z)*1.1, vPos.y*9.))*.6+noise(vec2((vPos.x+vPos.z)*7., vPos.y*30.))*.4; vec3 alb = mix(vec3(.30, .145, .060), vec3(.52, .29, .135), g), c = indoors(alb, normalize(vNor), normalize(uFrom-vPos), vPos, .10, 20., 1.); c *= vNor.y < -.3 ? .34+.42*smoothstep(-${TALL}, -${num(BOARD.lip)}, vPos.y) : 1.; o = vec4(out_(mix(c, outside(alb, normalize(vNor), normalize(uFrom-vPos), .1), uOut)), 1.); }`;
 
 /**
  * The engraved ship. It lies in the wood as the picture it is, and stands up on the line where the water meets it; and as it
@@ -176,7 +179,7 @@ void main(){
   else if (k > 10.5) { vec2 t = vCol.rg*vec2(260., 210.); float px = fwidth(t.x)+fwidth(t.y), w = .10*clamp(1.3-px*.6, 0., 1.); alb = vec3(.80, .74, .65)*(1.-w*(step(.5, fract(t.x))+step(.5, fract(t.y)))); alb = mix(alb, vec3(.055, .085, .13), smoothstep(.012, .0, abs(abs(vCol.g-.5)-.40)-.010)+smoothstep(.006, .0, abs(abs(vCol.g-.5)-.355)-.004)); gloss = 0.; }
   else if (k > 4.5) { gloss = 1.1; sharp = 26.; } else if (k > 3.5) { alb *= 1.; gloss = .10; } else if (k < .5) { gloss = .5; sharp = 50.; }
   vec3 c = indoors(alb, N, V, vPos, gloss, sharp, 0.); if (k > 3.5 && k < 4.5) c += alb*vec3(1.1, .46, .13)*smoothstep(-2.4, .2, vPos.y-WICK.y)*.9; if (k > 4.5 && k < 5.5) c += alb*mix(vec3(.10, .09, .08), vec3(.42, .30, .18), smoothstep(-.4, .8, reflect(-V, N).y));
-  c *= .45+.55*smoothstep(-.8, .7, vPos.y+(vPos.y > 0. ? .5 : 0.)); c = mix(c, haze(outside(alb, N, V, 0.), vPos), uOut); o = vec4(out_(c), uShow);
+  c *= .45+.55*smoothstep(-${num(BOARD.thick + .05)}, ${num(1.45 - BOARD.thick)}, vPos.y+(vPos.y > 0. ? .5 : 0.)); c = mix(c, haze(outside(alb, N, V, 0.), vPos), uOut); o = vec4(out_(c), uShow);
 }`;
 /** The knife, as it lies beside the board in the photograph. */
 export const KNIFE_VS = `
