@@ -1,5 +1,5 @@
-// The page of the custom coaster. It has no engraving of its own, so it shows what it could bear. On a kitchen table lies a child's
-// drawing in crayon, and leaning on the mug beside it is the same drawing in wood. The coaster stands up and turns on its edge like
+// The page of the custom coaster. It has no engraving of its own, so it shows what it could bear. On a kitchen table lies a
+// wildflower drawn in pencil, and leaning on the mug beside it is the same flower in wood. The coaster stands up and turns on its edge like
 // a coin, and like a revolving door it sweeps the next place into the room with every turn: the coffee bar with its name, the
 // wedding with two initials, the lake with its house. In the end it falls and lies there blank, beside a blank sheet and a pencil.
 
@@ -27,7 +27,7 @@ const VIEW: [when: number, eye: V3, at: V3, rest?: boolean][] = [
 ];
 /** For the shadows: x, z, how thick, how high; four of each place. */
 const POTS: number[][][] = [
-  [[2.65, -1.25, 1.42, 3.3], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+  [[2.65, -1.25, 1.42, 3.7], [2.65, -1.25, 2.0, 0.4], [0, 0, 0, 0], [0, 0, 0, 0]],
   [[-2.7, -1.9, 1.15, 1.4], [-2.7, -1.9, 2.0, 0.1], [0, 0, 0, 0], [0, 0, 0, 0]],
   [[-2.45, -1.2, 0.72, 1.0], [2.2, -1.9, 0.9, 0.05], [3.5, -3.0, 0.9, 0.05], [0, 0, 0, 0]],
   [[2.9, -1.9, 0.95, 3.0], [-2.7, -1.3, 0.55, 1.0], [0, 0, 0, 0], [0, 0, 0, 0]],
@@ -55,13 +55,13 @@ export class TurnScene extends Stand {
     const round = (o: Solid, at: V3, line: [r: number, y: number][], paint: Paint, sides = 48) => o.skin(sides, line.length - 1, (i, j) => { const a = (i / sides) * PI * 2; return [at[0] + line[j][0] * Math.cos(a), at[1] + line[j][1], at[2] - line[j][0] * Math.sin(a)]; }, paint);
     const ear = (o: Solid, at: V3, turn: number, wide: number, high: number, thick: number, paint: Paint) => o.skin(18, 10, (i, j) => { const a = -PI / 2 + (i / 18) * PI, b = (j / 10) * PI * 2, x = wide * Math.cos(a) + thick * Math.cos(b) * Math.cos(a), y = high * Math.sin(a) + thick * Math.cos(b) * Math.sin(a), z = thick * 0.8 * Math.sin(b); return [at[0] + x * Math.cos(turn) + z * Math.sin(turn), at[1] + y, at[2] - x * Math.sin(turn) + z * Math.cos(turn)]; }, paint, -1);
 
-    { // the kitchen: a mug, and crayons
-      const o = new Solid(), glaze: Paint = [0.62, 0.60, 0.56, 0], p: V3 = [2.65, 0, -1.25];
+    { // the kitchen: a mug on a coaster of its own, a pencil and a sheet of paper
+      const o = new Solid(), glaze: Paint = [0.62, 0.60, 0.56, 0], p: V3 = [2.65, THICK, -1.25], pine: Paint = [0.52, 0.32, 0.155, 1];
+      round(o, [2.65, 0, -1.25], [[R - 0.04, 0], [R, 0.03], [R + 0.012, THICK / 2], [R, THICK - 0.03], [R - 0.05, THICK], [1.2, THICK]], pine, 72);
       round(o, p, [[0, 0.02], [1.18, 0.02], [1.32, 0.08], [1.40, 0.24], [1.42, 0.6], [1.42, 3.05], [1.41, 3.22], [1.36, 3.28], [1.30, 3.22], [1.28, 3.0], [1.28, 2.6]], glaze); round(o, p, [[1.28, 2.62], [0.6, 2.62], [0, 2.62]], [0.20, 0.10, 0.055, 3]); ear(o, add(p, [1.36, 1.72, 0]), 0.5, 0.85, 0.92, 0.17, glaze);
-      const crayon = (c: V3) => { const k = new Solid(), body: Paint = [c[0], c[1], c[2], 1], dark: Paint = [c[0] * 0.35, c[1] * 0.35, c[2] * 0.35, 1], wax: Paint = [c[0] * 0.92, c[1] * 0.92, c[2] * 0.92, 1]; k.barrel([0, 0.17, 0], [[0, -1.6], [0.13, -1.6], [0.15, -1.55], [0.15, -1.42]], wax, 18); k.barrel([0, 0.17, 0], [[0.168, -1.42], [0.168, -1.2]], dark, 18); k.barrel([0, 0.17, 0], [[0.168, -1.2], [0.168, 0.8]], body, 18); k.barrel([0, 0.17, 0], [[0.168, 0.8], [0.168, 1.0]], dark, 18); k.barrel([0, 0.17, 0], [[0.15, 1.0], [0.15, 1.12], [0.055, 1.5], [0, 1.54]], wax, 18); return k; };
-      o.add(crayon([0.62, 0.055, 0.03]), [-3.0, 0, 2.05], 0.35).add(crayon([0.03, 0.16, 0.52]), [-1.9, 0, 2.75], -0.18).add(crayon([0.80, 0.42, 0.02]), [-4.3, 0, -0.1], 1.25).add(crayon([0.05, 0.30, 0.075]), [3.9, 0, 1.4], 1.9); this.solid[KITCHEN] = o.mesh(gl);
-      const q = new Solid(), yel: Paint = [0.72, 0.40, 0.035, 0]; q.barrel([0, 0.15, 0], [[0, -2.9], [0.12, -2.9], [0.13, -2.62]], [0.62, 0.20, 0.17, 1], 14); q.barrel([0, 0.15, 0], [[0.138, -2.62], [0.138, -2.3]], [0.42, 0.36, 0.24, 5], 14); q.barrel([0, 0.15, 0], [[0.14, -2.3], [0.14, 2.3]], yel, 6); q.barrel([0, 0.15, 0], [[0.138, 2.3], [0.045, 2.78]], [0.60, 0.40, 0.23, 1], 12); q.barrel([0, 0.15, 0], [[0.045, 2.78], [0, 2.94]], [0.035, 0.033, 0.035, 1], 10); this.pencil = q.mesh(gl);
-      const s = new Solid(); s.skin(24, 16, (i, j) => { const u = i / 24, v = j / 16, x = (u - 0.5) * 7.6, z = (v - 0.5) * 5.43, up = 0.02 + 0.32 * Math.pow(Math.max(0, u + (1 - v) - 1.45) / 0.55, 2) + 0.10 * Math.pow(Math.max(0, 0.9 - u - (1 - v) * 0.5) / 0.9, 4), c = Math.cos(0.13), t = Math.sin(0.13); return [-1.25 + x * c + z * t, up, -1.15 + z * c - x * t]; }, (_, i, j) => [i / 24, j / 16, 0, 0], -1); this.paper = s.mesh(gl);
+      this.solid[KITCHEN] = o.mesh(gl);
+      const q = new Solid(), black: Paint = [0.020, 0.020, 0.022, 0]; q.barrel([0, 0.15, 0], [[0, -2.92], [0.10, -2.92], [0.138, -2.86]], black, 14); q.barrel([0, 0.15, 0], [[0.14, -2.86], [0.14, 2.3]], black, 6); q.barrel([0, 0.15, 0], [[0.138, 2.3], [0.045, 2.78]], [0.60, 0.40, 0.23, 1], 12); q.barrel([0, 0.15, 0], [[0.045, 2.78], [0, 2.94]], [0.035, 0.033, 0.035, 1], 10); this.pencil = q.mesh(gl);
+      const s = new Solid(); s.skin(24, 16, (i, j) => { const u = i / 24, v = j / 16, x = (u - 0.5) * 5.1, z = (v - 0.5) * 7.14, up = 0.02 + 0.32 * Math.pow(Math.max(0, u + (1 - v) - 1.45) / 0.55, 2) + 0.10 * Math.pow(Math.max(0, 0.9 - u - (1 - v) * 0.5) / 0.9, 4), c = Math.cos(0.13), t = Math.sin(0.13); return [-1.55 + x * c + z * t, up, -0.95 + z * c - x * t]; }, (_, i, j) => [i / 24, j / 16, 0, 0], -1); this.paper = s.mesh(gl);
     }
     { // the bar: a cup of coffee
       const o = new Solid(), g: Paint = [0.66, 0.63, 0.58, 0], p: V3 = [-2.7, 0, -1.9];
@@ -77,13 +77,13 @@ export class TurnScene extends Stand {
       for (const [x, z] of [[-1.2, 2.3], [-3.3, 1.3], [2.9, 1.2], [3.6, -0.1], [-0.9, -3.0], [1.4, 3.0], [-4.2, -2.6]]) { const a = rnd() * 6, k = 0.8 + 0.4 * rnd(), w = 0.36 * k, l = 0.5 * k; o.skin(8, 6, (i, j) => { const u = (i / 8 - 0.5) * 2, v = j / 6, wide = w * Math.sin(PI * Math.min(0.96, v * 0.9 + 0.08)), px = u * wide, pz = (v - 0.5) * l * 2, y = 0.03 + 0.30 * u * u * wide + 0.22 * Math.pow(v, 3); return [x + px * Math.cos(a) + pz * Math.sin(a), y, z + pz * Math.cos(a) - px * Math.sin(a)]; }, [0.80, 0.58, 0.55, 1], -1); }
       this.solid[WEDDING] = o.mesh(gl); this.clear[WEDDING] = g.mesh(gl);
     }
-    { // the lake: a lantern, and the float of a fishing line
+    { // the lake: a lantern, and two stones from the shore
       const o = new Solid(), g = new Solid(), m: Paint = [0.075, 0.095, 0.085, 5], p: V3 = [2.9, 0, -1.9], at = (x: number, y: number, z: number): V3 => { const c = Math.cos(0.45), s = Math.sin(0.45); return [p[0] + x * c + z * s, y, p[2] + z * c - x * s]; }, bar = (a: V3, b: V3, t: number) => o.beam(at(...a), at(...b), t, t, m);
       o.beam(at(-1, 0.12, 0), at(1, 0.12, 0), 2.0, 0.24, m); o.beam(at(-0.92, 2.76, 0), at(0.92, 2.76, 0), 1.84, 0.12, m); for (const [x, z] of [[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]]) bar([x, 0.2, z], [x, 2.75, z], 0.11);
       const roof = (r: number, y: number): V3[] => [[-r, y, r], [r, y, r], [r, y, -r], [-r, y, -r]].map(([x, h, z]) => at(x, h, z)); { const a = roof(1.0, 2.82), b = roof(0.36, 3.4); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; o.quad(a[i], a[j], b[j], b[i], m); } o.quad(b[0], b[1], b[2], b[3], m); }
       for (let i = 0; i < 14; i++) { const a = (i / 14) * PI, b = ((i + 1) / 14) * PI; bar([0.62 * Math.cos(a), 3.4 + 0.72 * Math.sin(a), 0], [0.62 * Math.cos(b), 3.4 + 0.72 * Math.sin(b), 0], 0.06); }
       round(o, p, [[0, 0.24], [0.42, 0.24], [0.42, 1.18], [0.36, 1.22], [0, 1.18]], [0.86, 0.72, 0.52, 4], 24); o.beam(at(0, 1.18, 0), at(0.02, 1.36, 0), 0.03, 0.03, [0.02, 0.015, 0.01, 1]);
-      { const f: V3 = [-2.7, 0, -1.3], k = 14, ball = (a: number, b: number, c: Paint) => round(o, add(f, [0, 0.52, 0]), Array.from({ length: k + 1 }, (_, i) => { const t = a + ((b - a) * i) / k; return [0.52 * Math.cos(t), 0.52 * Math.sin(t)] as [number, number]; }), c, 36); ball(-PI / 2, 0, [0.66, 0.63, 0.58, 0]); ball(0, PI / 2, [0.60, 0.05, 0.03, 0]); o.beam(add(f, [0, 1.0, 0]), add(f, [0.02, 1.35, 0]), 0.09, 0.09, [0.66, 0.63, 0.58, 0]); }
+      for (const [x, y, z, r, h, c] of [[-2.75, 0, -1.3, 0.66, 0.42, 0.21], [-2.68, 0.40, -1.28, 0.42, 0.30, 0.34]]) round(o, [x, y, z], Array.from({ length: 13 }, (_, i) => { const t = -PI / 2 + (PI * i) / 12; return [r * Math.cos(t) ** 0.8, (h / 2) * (1 + Math.sin(t))] as [number, number]; }), [c, c * 0.97, c * 0.93, 0], 32); // two stones from the shore
       for (let i = 0; i < 4; i++) { const c = [[-0.8, 0.8], [0.8, 0.8], [0.8, -0.8], [-0.8, -0.8]], j = (i + 1) % 4; g.quad(at(c[i][0], 0.24, c[i][1]), at(c[j][0], 0.24, c[j][1]), at(c[j][0], 2.7, c[j][1]), at(c[i][0], 2.7, c[i][1]), [1, 1, 1, 2]); }
       this.solid[LAKE] = o.mesh(gl); this.clear[LAKE] = g.mesh(gl);
     }
@@ -120,10 +120,10 @@ export class TurnScene extends Stand {
     { const u = set('room'); u.v2('uView', L.w, L.h); u.v1('uDpr', this.dpr); u.v3('uCam', [cam.f, cam.x, cam.y]); u.m3('uTurn', turned); gl.uniform4fv(this.progs.room.u.uPots, new Float32Array([...POTS[a].flat(), ...POTS[b].flat()])); u.v3('uDisc', pose.p); u.v3('uFace', facing); u.v1('uR', R); draw(gl, this.quad); }
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     this.blend(true);
-    if (a === KITCHEN || b === KITCHEN) { const u = set('paper'); u.m4('uIn', one); u.tex('uDrawn', 2, this.tex.crayon); u.v1('uBlank', blank); u.v3('uDisc', pose.p); u.v3('uFace', facing); u.v1('uR', R); draw(gl, this.paper); }
+    if (a === KITCHEN || b === KITCHEN) { const u = set('paper'); u.m4('uIn', one); u.tex('uDrawn', 2, this.tex.sheet); u.v1('uBlank', blank); u.v3('uDisc', pose.p); u.v3('uFace', facing); u.v1('uR', R); draw(gl, this.paper); }
     const prop = (own: number, m: Mesh, A: Float32Array, shade = 0) => { const u = set('prop'); gl.uniform1i(this.progs.prop.u.uOwn, own); u.m4('uIn', A); u.v4('uDark', [pose.p[0], pose.p[1], 0, shade]); draw(gl, m); }, places = a === b ? [a] : [a, b];
     for (const w of places) prop(w, this.solid[w], one);
-    if (blank > 0 && places.includes(KITCHEN)) prop(KITCHEN, this.pencil, poseMatrix({ p: [-1.5, 0.06, -1.0], q: axis([0, 1, 0], 0.62) }, new Float32Array(16)));
+    if (places.includes(KITCHEN)) prop(KITCHEN, this.pencil, poseMatrix(blank > 0 ? { p: [-1.7, 0.06, -0.8], q: axis([0, 1, 0], 0.62) } : { p: [-0.9, 0, 3.55], q: axis([0, 1, 0], -1.36) }, new Float32Array(16)));
     // the coaster: its edge, and a face on either side
     prop(-1, this.rim, poseMatrix(pose, new Float32Array(16)));
     for (const side of [1, -1]) { const q: Q4 = side > 0 ? pose.q : qmul(pose.q, axis([0, 1, 0], PI)), p = add(pose.p, qrot(q, [0, 0, THICK / 2 + 0.002])); const u = set('wood'); u.m4('uIn', poseMatrix({ p, q }, new Float32Array(16))); u.v1('uR', R); u.tex('uWood', 2, this.tex.face); u.tex('uDesigns', 3, this.tex.designs); gl.uniform1i(this.progs.wood.u.uWhich, side > 0 ? front : behind); gl.enable(gl.CULL_FACE); draw(gl, this.disc); gl.disable(gl.CULL_FACE); }
@@ -135,7 +135,7 @@ export class TurnScene extends Stand {
     const pos: number[] = [], shine: number[] = [], put = (q: V3, size: number, c: V3, k: number, cover = 0) => { if (k <= 0.004 || pos.length >= 600) return; const v = flat(q); if (v[2] > -0.6) return; pos.push(...v, size); shine.push(c[0] * k, c[1] * k, c[2] * k, cover * k); };
     const T = this.clock;
     if (here(BAR) > 0) for (let i = 0; i < 16; i++) { const t = (i / 16 + T * 0.09) % 1; put([-2.7 + 0.34 * Math.sin(i * 2.1 + t * 5) * (0.4 + t), 1.4 + 3.2 * t, -1.9 + 0.2 * Math.cos(i * 1.7)], 0.45 + 1.1 * t, [0.55, 0.42, 0.32], 0.15 * Math.sin(PI * t) * here(BAR), 0.5); }
-    if (here(KITCHEN) > 0) for (let i = 0; i < 14; i++) { const t = (i / 14 + T * 0.08) % 1; put([2.65 + 0.36 * Math.sin(i * 2.3 + t * 5) * (0.4 + t), 3.2 + 2.6 * t, -1.25 + 0.2 * Math.cos(i * 1.7)], 0.5 + 1.1 * t, [0.95, 0.92, 0.86], 0.11 * Math.sin(PI * t) * here(KITCHEN), 0.6); }
+    if (here(KITCHEN) > 0) for (let i = 0; i < 14; i++) { const t = (i / 14 + T * 0.08) % 1; put([2.65 + 0.36 * Math.sin(i * 2.3 + t * 5) * (0.4 + t), 3.6 + 2.6 * t, -1.25 + 0.2 * Math.cos(i * 1.7)], 0.5 + 1.1 * t, [0.95, 0.92, 0.86], 0.11 * Math.sin(PI * t) * here(KITCHEN), 0.6); }
     if (here(WEDDING) > 0) put([-2.43, 1.0, -1.2], 2.6, [0.55, 0.27, 0.09], 0.42 * here(WEDDING));
     if (here(LAKE) > 0) { put([2.92, 1.6, -1.9], 3.6, [0.6, 0.30, 0.10], 0.45 * here(LAKE)); for (let i = 0; i < 18; i++) { const w = 0.5 + 0.5 * Math.sin(T * (0.7 + 0.13 * (i % 5)) + i * 2.4); put([-7 + ((i * 5.3) % 14) + 0.5 * Math.sin(T * 0.3 + i), 0.8 + ((i * 1.7) % 5.6) + 0.3 * Math.sin(T * 0.5 + i * 2), -4 - ((i * 2.9) % 9)], 0.20, [0.75, 0.80, 0.22], w * w * here(LAKE)); } }
     this.lay(P, pos, shine); gl.depthMask(true);

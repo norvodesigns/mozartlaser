@@ -1,5 +1,5 @@
-// The page of the National Parks coasters. They lean on a porch over Zion's valley before sunrise, beside a mug of coffee. Zion's
-// coaster comes up, its wood gives way to the valley it shows, and one flies through its ring; there the next one is waiting. So it
+// The page of the National Parks coasters. All four lean on the step of a porch over Zion's valley before sunrise, and a mug
+// of coffee stands above them on a spare one. Zion's coaster comes up, its wood gives way to the valley it shows, and one flies through its ring; there the next one is waiting. So it
 // goes on through a whole day: the Grand Canyon at noon, Yosemite at night, Old Faithful in the morning. And out of its steam comes
 // that of the mug, which is still warm.
 
@@ -16,6 +16,8 @@ import { Solid } from './solid';
 import { glide } from './tracks';
 
 const INK = hex('#0d1424');
+/** On the porch we stand here, in inches, and look down by so many degrees. */
+const EYE: V3 = [0, 7.5, 18.3], TILT = 16.4;
 const R = 1.75, THICK = 0.25, END = 4.62;
 const [ZION, CANYON, YOSEMITE, YELLOWSTONE] = [0, 1, 2, 3];
 const deg = Math.PI / 180;
@@ -32,7 +34,7 @@ const HOURS: Hour[] = [
 type Way = [when: number, eye: V3, look: V3, rest?: boolean][];
 const on = (river: (z: number) => number, z: number, y: number, k = 0.8): V3 => [river(z) * k, y, z];
 const WAYS: Way[] = [
-  [[0, [0, 300, 0], [0, -11.9, 0], true], [0.62, [0, 300, 0], [0, -2.5, 0]], [1.0, [0, 292, -60], [0, -2.5, 0]], [1.30, on(virgin, -640, 150), [5, -1, -5]], [1.64, on(virgin, -1300, 84), [-4, 2, 5]], [2.04, on(virgin, -2150, 120), [0, 3, 0]]],
+  [[0, [0, 300, 0], [0, -TILT, 0], true], [0.62, [0, 300, 0], [0, -2.5, 0]], [1.0, [0, 292, -60], [0, -2.5, 0]], [1.30, on(virgin, -640, 150), [5, -1, -5]], [1.64, on(virgin, -1300, 84), [-4, 2, 5]], [2.04, on(virgin, -2150, 120), [0, 3, 0]]],
   [[1.70, [90, 1290, 1050], [-3, -17, 0]], [2.04, [60, 1130, 420], [-2, -15, 0]], [2.42, on(colorado, -1300, 640), [6, -6, 7]], [2.86, on(colorado, -3300, 560), [-3, 0, -4]]],
   [[2.52, [-4, 46, 60], [1, 8, 0]], [2.86, [0, 26, 22], [1, 8, 0]], [3.22, [6.5, 2.6, -42], [7, 11, 0], true], [3.70, [6, 2.4, -44], [0, 25, 0]]],
   [[3.36, [-8, 7, 26], [2, 7, 0]], [3.70, [-6, 5.4, 6], [3, 8, 0]], [4.10, [-1, 6, -36], [5, 17, 0]], [4.34, [3, 17, -62], [6, 28, 0]]],
@@ -46,12 +48,15 @@ const DOORS: { come: number; there: number; go: number; gone: number; open: [num
 ];
 const FULL = 4.34; // the steam hides everything, and the porch is there again
 
-// ---- the porch, in inches: the table top is y = 0, and we stand at z = 16
-const EYE: V3 = [0, 5.2, 16], TILT = 11.9;
-const MUG: V3 = [3.35, THICK, -1.9], CUP = 1.52;
+// ---- the porch, in inches: the table top is y = 0, and we stand at EYE
+/** The step they lean on: how high it is, and where it begins. */
+const STEP = 2.9, NOSE = -0.95;
+const MUG: V3 = [1.75, STEP + THICK, -4.3], CUP = 1.52;
 const lean = (x: number, z: number, roll: number, turn: number): Pose => { const back = 17 * deg; return { p: [x, R * Math.cos(back) + THICK * Math.sin(back), z - R * Math.sin(back)], q: qmul(euler(0, turn * deg, 0), qmul(euler(-back, 0, 0), euler(0, 0, roll * deg))) }; };
-/** Where each lies: Zion before the canyon, the canyon before Yellowstone, and Yosemite under the mug. */
-const PLACES: Pose[] = [lean(1.55, 0.62, 2, -3), lean(-0.40, 0.31, -3, 0), { p: [MUG[0], THICK, MUG[2]], q: euler(-90 * deg, 0, 24 * deg) }, lean(-2.34, 0, 2.5, 2)];
+/** Where each leans. They lie over each other as in the shop's photographs, so nothing shows that those don't. */
+const PLACES: Pose[] = [lean(2.90, 1.13, 2, -2), lean(0.98, 0.82, -3, 0), lean(-2.90, 0.20, 2.5, 1), lean(-0.95, 0.51, -1.5, 0)], ROW = [YOSEMITE, YELLOWSTONE, CANYON, ZION];
+/** The spare one, under the mug. */
+const SPARE: Pose = { p: MUG, q: qmul(euler(-90 * deg, 0, 0), euler(0, 0, 200 * deg)) };
 const DAWN: Light = { key: [0, 0, 0], keyCol: [1.18, 0.74, 0.42], hi: [0.44, 0.40, 0.44], lo: [0.26, 0.20, 0.19] };
 /** The light each coaster is seen in when it comes up. */
 const LIT: Light[] = [DAWN, { ...DAWN, keyCol: [0.52, 0.34, 0.20], hi: [0.60, 0.53, 0.52], lo: [0.44, 0.35, 0.33] }, { ...DAWN, keyCol: [0.60, 0.55, 0.46], hi: [0.56, 0.58, 0.62], lo: [0.44, 0.38, 0.34] }, { ...DAWN, keyCol: [0.22, 0.27, 0.42], hi: [0.20, 0.25, 0.40], lo: [0.12, 0.15, 0.25] }];
@@ -96,7 +101,10 @@ export class ParksScene extends Stand {
   /** The table, the mug, and what makes a coaster round. */
   private things() {
     const gl = this.gl, top = new Solid(), mug = new Solid(), rim = new Solid(), n = 72;
-    top.quad([-26, 0, 16], [26, 0, 16], [26, 0, -7.4], [-26, 0, -7.4], [1, 1, 1, 1], [0, 1, 0]); top.quad([-26, 0, -7.4], [26, 0, -7.4], [26, -1.4, -7.4], [-26, -1.4, -7.4], [1, 1, 1, 1]);
+    top.quad([-30, 0, 20], [30, 0, 20], [30, 0, NOSE - 0.3], [-30, 0, NOSE - 0.3], [1, 1, 1, 1], [0, 1, 0]);
+    // the step: its riser, and the board on top, which stands out a little and has its edge broken
+    const e = 0.07; top.quad([-30, 0, NOSE - 0.3], [30, 0, NOSE - 0.3], [30, STEP - 0.8, NOSE - 0.3], [-30, STEP - 0.8, NOSE - 0.3], [1, 1, 1, 1], [0, 0, 1]); top.quad([-30, STEP - 0.8, NOSE], [30, STEP - 0.8, NOSE], [30, STEP - e, NOSE], [-30, STEP - e, NOSE], [1, 1, 1, 1], [0, 0, 1]);
+    top.quad([-30, STEP - e, NOSE], [30, STEP - e, NOSE], [30, STEP, NOSE - e], [-30, STEP, NOSE - e], [1, 1, 1, 1], norm([0, 1, 1])); top.quad([-30, STEP, NOSE - e], [30, STEP, NOSE - e], [30, STEP, -8.6], [-30, STEP, -8.6], [1, 1, 1, 1], [0, 1, 0]);
     const blue: [number, number, number, number] = [0.030, 0.085, 0.13, 2], lip: [number, number, number, number] = [0.012, 0.018, 0.026, 3];
     mug.lathe(MUG, [[CUP - 0.10, 0], [CUP - 0.02, 0.06], [CUP, 0.16], [CUP, 3.02]], blue, 56).lathe(MUG, [[CUP, 3.02], [CUP + 0.055, 3.06], [CUP + 0.055, 3.13], [CUP, 3.17], [CUP - 0.07, 3.14], [CUP - 0.07, 3.02]], lip, 56);
     mug.skin(56, 1, (i, j) => { const a = (i / 56) * Math.PI * 2, r = (CUP - 0.07) * (1 - j); return [MUG[0] + r * Math.cos(a), MUG[1] + 2.72, MUG[2] - r * Math.sin(a)]; }, [0.030, 0.012, 0.005, 4], 1);
@@ -208,12 +216,12 @@ export class ParksScene extends Stand {
   /** Yosemite's comes last: at first there is hardly anything to see of it under the mug. */
   private faceOf(i: number) { return [this.tex.face, this.tex.canyon, this.tex.yosemite ?? this.tex.canyon, this.tex.yellowstone][i]; }
 
-  private coaster(i: number, cam: Cam, pose: Pose, light: Light, open: number, tint: V3 = [1, 1, 1]) {
+  private coaster(i: number, cam: Cam, pose: Pose, light: Light, open: number, tint: V3 = [1, 1, 1], over: V3 = [0, 0, 0]) {
     const gl = this.gl, P = this.lens(cam, 0.3, 400), M = poseMatrix(pose, new Float32Array(16)), I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     const e = this.use('porch'); e.m4('uP', P); e.m4('uM', M); e.m4('uIn', I); e.light(light); e.tex('uNoise', 0, this.tex.noise); e.v3('uToSun', [0, 1, 0]); e.v4('uMug', [99, 0, 99, 0]); gl.uniform4fv(this.progs.porch.u.uDiscs, new Float32Array(16));
     draw(gl, this.rims); if (open > 0.02) draw(gl, this.wall);
-    const u = this.use('disc'); u.m4('uP', P); u.m4('uM', M); u.light(light); u.v1('uR', R); u.tex('uFace', 0, this.faceOf(i)); u.v1('uGrain', 1.15); u.v1('uCoat', 0.45); u.v3('uTint', tint); u.v1('uOpen', open); u.v3('uCut', DOORS[i].cut);
+    const u = this.use('disc'); u.m4('uP', P); u.m4('uM', M); u.light(light); u.v1('uR', R); u.tex('uFace', 0, this.faceOf(i)); u.v1('uGrain', 1.15); u.v1('uCoat', 0.45); u.v3('uTint', tint); u.v1('uOpen', open); u.v3('uCut', DOORS[i].cut); u.v3('uOver', over);
     this.blend(true); draw(gl, this.disc); this.blend(false); gl.disable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
   }
 
@@ -230,7 +238,8 @@ export class ParksScene extends Stand {
     P[2] = 0; P[6] = 0; P[10] = -1; P[14] = 0;
     u.m4('uP', P); u.m4('uM', poseMatrix(pose, new Float32Array(16))); u.v1('uR', R); u.v1('uOpen', open); u.v3('uCut', DOORS[i].cut);
     gl.colorMask(false, false, false, false); gl.depthFunc(gl.ALWAYS); draw(gl, this.disc); gl.colorMask(true, true, true, true);
-    then();
+    // and it is clearly before it: at the same depth, a phone's rounding decides anew in every picture which of the two is seen, and the sky flickers
+    gl.depthRange(0, 0.9999); then(); gl.depthRange(0, 1);
     gl.disable(gl.SCISSOR_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
   }
 
@@ -239,10 +248,17 @@ export class ParksScene extends Stand {
     const gl = this.gl, P = this.lens(cam, 0.3, 400), M = poseMatrix(view, new Float32Array(16)), I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), sun = HOURS[ZION].sun, light = this.dawn(view);
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
     const u = this.use('porch'); u.m4('uP', P); u.m4('uM', M); u.m4('uIn', I); u.light(light); u.tex('uNoise', 0, this.tex.noise); u.v3('uToSun', sun); u.v4('uMug', [...MUG, CUP]);
-    gl.uniform4fv(this.progs.porch.u.uDiscs, new Float32Array([ZION, CANYON, YELLOWSTONE].flatMap((i) => [...PLACES[i].p, i === ZION ? 1 - held : 1]).concat(0, 0, 0, 0)));
+    gl.uniform4fv(this.progs.porch.u.uDiscs, new Float32Array(ROW.flatMap((i) => [...PLACES[i].p, i === ZION ? 1 - held : 1])));
     draw(gl, this.table); draw(gl, this.mug);
     gl.disable(gl.DEPTH_TEST);
-    for (const i of held ? [YOSEMITE, YELLOWSTONE, CANYON] : [YOSEMITE, YELLOWSTONE, CANYON, ZION]) this.coaster(i, cam, after(view, this.turned(i, input)), { ...light, hi: [1.0, 0.84, 0.70], lo: [0.80, 0.62, 0.49] }, 0);
+    const shade: Light = { ...light, hi: [1.0, 0.84, 0.70], lo: [0.80, 0.62, 0.49] };
+    this.coaster(ZION, cam, after(view, SPARE), shade, 0, [1, 1, 1], [0, 0, CUP / R]);
+    ROW.forEach((i, k) => {
+      if (held && i === ZION) return;
+      // the next one lies over it, and keeps a little of the light from it
+      const me = this.turned(i, input), next = ROW[k + 1], q = next === undefined || (held && next === ZION) ? null : qrot(qconj(me.q), add(PLACES[next].p, mul(me.p, -1)));
+      this.coaster(i, cam, after(view, me), shade, 0, [1, 1, 1], q ? [q[0] / R, q[1] / R, 1] : undefined);
+    });
   }
   /** A coaster on the table; Zion's, in front, turns with a finger. */
   private turned(i: number, input: Input): Pose {

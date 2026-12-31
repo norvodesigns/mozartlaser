@@ -5,10 +5,10 @@ import { ProductBuy } from '@/components/ProductBuy';
 import { formatPrice, isVideo } from '@/lib/format';
 import type { Product } from '@/lib/products';
 import { reveal } from '@/lib/reveal';
-import { plainText } from '@/lib/seo';
 import { SHIPPING_CENTS, tierFor } from '@/lib/shipping';
 import { HERE, LEAN, LOW, PLAIN } from './page-bits';
 import { PhotoStrip } from './PhotoStrip';
+import { COPY } from './piece-copy';
 import { TOLD, WHY } from './piece-stories';
 import { PieceStage } from './PieceStage';
 import { QuickAdd } from './QuickAdd';
@@ -29,7 +29,7 @@ const fitted = (src: string) => (/held/.test(src) ? 'edge' as const : /front/.te
 
 /** Any piece's page in 3D. Without `live` it counts nothing, for trying it at an unlinked address first. */
 export function PiecePage({ product, all, live }: { product: Product; all: Product[]; live: boolean }) {
-  const told = TOLD[product.slug];
+  const told = TOLD[product.slug], copy = COPY[product.slug];
   const cents = SHIPPING_CENTS[tierFor(product)], shipping = formatPrice(cents / 100);
   const chosen = told.also.flatMap((slug) => all.filter((p) => p.slug === slug));
   const sameRate = chosen.every((p) => SHIPPING_CENTS[tierFor(p)] === cents);
@@ -45,7 +45,7 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
         item={buyable(product)}
         priceLine={formatPrice(product.price)}
         shippingLine={`+ ${shipping} shipping`}
-        ask={product.custom ? 'Start your order' : undefined}
+        ask={product.custom ? 'Have one made' : undefined}
       />
       <script dangerouslySetInnerHTML={{ __html: `${LOW};${LEAN}` }} />
 
@@ -53,8 +53,8 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
         <section className="section real" aria-labelledby="real">
           <div className="wrap">
             <div className="head head--sub" {...reveal('stagger')}>
-              <p className="eyebrow">{told.computer ? 'Up close' : 'Photographs'}</p>
-              <h2 id="real">{told.computer ? <>Look at it <em>longer</em></> : <>The <em>real</em> one</>}</h2>
+              <p className="eyebrow">{told.computer ? 'The engraving' : 'Photographs'}</p>
+              <h2 id="real">{told.computer ? <>A closer <em>look</em></> : <>The <em>real</em> one</>}</h2>
             </div>
           </div>
           <PhotoStrip slug={product.slug} photos={photos} counted={live} label={`Pictures of the ${product.name}`} />
@@ -66,10 +66,9 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
           <div className="facts__words" {...reveal('stagger')}>
             <p className="eyebrow">{product.category}</p>
             <h2 className="pdp__title" id="details">{product.name}</h2>
-            <p className="pdp__desc">{plainText(product.description)}</p>
+            <p className="pdp__desc">{copy.text}</p>
             <ul className="pdp__bullets">
-              {product.bullets.map((b) => <li key={b}><span>{b}</span></li>)}
-              <li><span>Engraved in a one-person studio in California, then sanded, sealed and finished by hand</span></li>
+              {copy.facts.map((f) => <li key={f}><span>{f}</span></li>)}
             </ul>
             <p className="pdp__meta">
               {product.wood ? <span className={`swatch swatch--${product.wood}`} aria-hidden="true" /> : null}
@@ -120,7 +119,7 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
                     </Link>
                     <p className="match__why">{WHY[p.slug]}</p>
                     {p.custom ? (
-                      <Link className="btn btn--secondary btn--sm match__add" href={`/products/${p.slug}`}>Make it yours · {formatPrice(p.price)}</Link>
+                      <Link className="btn btn--secondary btn--sm match__add" href={`/products/${p.slug}`}>Have one made · {formatPrice(p.price)}</Link>
                     ) : <QuickAdd item={buyable(p)} label={formatPrice(p.price)} />}
                   </li>
                 );

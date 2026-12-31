@@ -36,5 +36,7 @@ void main(){
   vec2 q = (px-uMoon.xy)/uMoon.z, t = vec2((q.x+.36)/1.38, (q.y+1.02)/2.04); float r = length(q-vec2(.34, 0.)), l = 0.;
   if (t.x > 0. && t.x < 1. && t.y > 0. && t.y < 1.) l = texture(uDisc, t).r;
   float far = max(r-.72, 0.), h = uHalo*(.22*exp(-far*3.2)+.17*exp(-far*.80))*smoothstep(uReach, uReach*.45, r), side = q.x+.31*sqrt(max(1.-q.y*q.y, 0.)), on = smoothstep(-.01, .14, side)*smoothstep(.988, .972, length(q))*uMuch;
-  o = vec4(toSrgb((l*1.12*smoothstep(-.02, .26, side)+.004)*vec3(1.06, 1.0, .90))*on+vec3(.56, .68, .96)*h*(1.-on), on);
+  // where the moon itself is dark there is only the sky to see: its light covers what is behind it by as much as it is bright
+  vec3 c = toSrgb(l*1.12*smoothstep(-.02, .26, side)*vec3(1.06, 1.0, .90)); float cover = smoothstep(0., .46, c.g)*on;
+  o = vec4(c*on+vec3(.56, .68, .96)*h*(1.-cover), cover);
 }`;

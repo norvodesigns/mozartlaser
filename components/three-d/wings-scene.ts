@@ -1,4 +1,5 @@
-// The page of the aviation coasters. They lie beside a glass of water on a table in a control tower, over a sea of cloud at sunset.
+// The page of the aviation coasters. They lie on a table in a control tower, over a sea of cloud at sunset, before a glass of water
+// that stands on a spare one.
 // The Wright Flyer comes off its wood, goes round the glass and out of the window; the 747 follows, so that the water shakes; over
 // the clouds Concorde overtakes them both. For once all three fly side by side. Then they turn for home, and each comes down on its
 // own coaster and lies in the wood again.
@@ -18,7 +19,7 @@ import { glide } from './tracks';
 const INK = hex('#141a33');
 const R = 1.9, THICK = 0.42, END = 4.24, deg = Math.PI / 180;
 const SUN = norm([-0.30, 0.13, -1]);
-const GLASS: V3 = [-1.45, 0, -4.7], PANE = -9.3;
+const GLASS: V3 = [-1.45, THICK + 0.01, -4.7], PANE = -9.3;
 /** How much smaller than the screen the clouds are drawn. */
 const SOFT = 2.7;
 const [FLYER, JUMBO, CONCORDE] = [0, 1, 2];
@@ -48,6 +49,8 @@ const CRAFT: One[] = [
     [1.60, [-2.45, 1.2, -0.5], [0, 20, 0], true], [1.98, [4.6, 1.4, -106], [0, 5, 0]], [2.14, [4.8, 2.6, -140], [2, 7, 0]], [2.32, [3.6, 4.4, -178], [2, 5, 6]], [2.52, [3.2, 1.6, -166], [0, 4, 0]], [2.72, [2.4, 0.9, -154], [0, 3, 0]], [2.94, [2.4, 0.9, -152], [0, 3, 0]],
     [3.12, [-3.4, 3.0, -118], [-172, 3, -28]], [3.25, [-2.4, 4.4, -58], [-180, -2, 0]], [3.36, [-4.7, 4.4, -18], [-178, 4, 0]], [3.51, [-5.1, 2.4, -4.4], [-190, 9, 0]], [3.78, [-2.45, 0.9, -0.4], [-180, 40, 0], true]] },
 ];
+/** The one under the glass. */
+const SPARE = flat([GLASS[0], THICK, GLASS[2]], 14, 0);
 /** Where we stand, and what we look at. */
 const EYE: V3 = [0, 7.9, 9.5], AT: V3 = [0, 7.9 - 12 * Math.sin(27.8 * deg), 9.5 - 12 * Math.cos(27.8 * deg)];
 const VIEW: [when: number, eye: V3, at: V3, rest?: boolean][] = [
@@ -92,7 +95,7 @@ export class WingsScene extends Stand {
     t.quad([-20.4, -0.4, 27], [20.4, -0.4, 27], [20.4, 17, 27], [-20.4, 17, 27], [1, 1, 1, 4], [0, 0, -1]); t.quad([-20.4, -0.3, 27], [20.4, -0.3, 27], [20.4, -0.3, PANE], [-20.4, -0.3, PANE], [1, 1, 1, 4], [0, 1, 0]);
     this.tower = t.mesh(gl);
     g.lathe(GLASS, [[1.16, 0.02], [1.22, 0.10], [1.58, 5.9]], [1, 1, 1, 0], 64).lathe(GLASS, [[1.58, 5.9], [1.55, 5.96], [1.50, 5.9]], [1, 1, 1, 0], 64); this.glass = g.mesh(gl);
-    w.lathe(GLASS, [[0.92, 0.34], [1.12, 0.40], [1.18, 0.5], [1.41, 4.2]], [1, 1, 1, 1], 64); w.skin(64, 6, (i, j) => { const a = (i / 64) * Math.PI * 2, r = 1.41 * (1 - j / 6); return [GLASS[0] + r * Math.cos(a), 4.2, GLASS[2] - r * Math.sin(a)]; }, [1, 1, 1, 2], 1); this.water = w.mesh(gl);
+    w.lathe(GLASS, [[0.92, 0.34], [1.12, 0.40], [1.18, 0.5], [1.41, 4.2]], [1, 1, 1, 1], 64); w.skin(64, 6, (i, j) => { const a = (i / 64) * Math.PI * 2, r = 1.41 * (1 - j / 6); return [GLASS[0] + r * Math.cos(a), GLASS[1] + 4.2, GLASS[2] - r * Math.sin(a)]; }, [1, 1, 1, 2], 1); this.water = w.mesh(gl);
     const ring = (r: number, y: number) => (i: number): V3 => [r * Math.cos((i / n) * Math.PI * 2), r * Math.sin((i / n) * Math.PI * 2), y], b = 0.09;
     rim.skin(n, 5, (i, j) => ring([R, R + 0.035, R + 0.045, R + 0.035, R, R - b][j], [0, -0.05, -THICK / 2, -THICK + 0.10, -THICK + 0.03, -THICK][j])(i), [0.55, 0.33, 0.165, 0], -1); this.rim = rim.mesh(gl);
   }
@@ -145,7 +148,7 @@ export class WingsScene extends Stand {
     const view = lookAt(eye, aim, [0, 1, 0]), M = poseMatrix(view, new Float32Array(16)), P = this.lens(cam, 0.3, 900), out = qconj(view.q), ax = [qrot(out, [1, 0, 0]), qrot(out, [0, 1, 0]), qrot(out, [0, 0, 1])], turn = [0, 1, 2].flatMap((r) => ax.map((a) => a[r]));
     // the clouds go by while we fly, and stand still at the table
     const fast = smooth(1.5, 2.0, s) * (1 - smooth(3.05, 3.4, s)); this.gone += dt * 26 * fast;
-    const world: V3 = [eye[0], 25 + eye[1], eye[2]], set = (name: string) => { const u = this.use(name); u.tex('uNoise', 0, this.tex.noise); u.v3('uEye', world); u.v3('uSun', SUN); u.v1('uTime', this.clock); u.v1('uDrift', -this.gone - 260 * smooth(1.5, 3.2, s)); u.v3('uGlass', GLASS); return u; };
+    const world: V3 = [eye[0], 25 + eye[1], eye[2]], set = (name: string) => { const u = this.use(name); u.tex('uNoise', 0, this.tex.noise); u.v3('uEye', world); u.v3('uSun', SUN); u.v1('uTime', this.clock); u.v1('uDrift', -this.gone - 260 * smooth(1.5, 3.2, s)); u.v3('uGlass', [GLASS[0], R, GLASS[2]]); return u; };
 
     this.begin(); this.air.begin();
     // at the table nobody sees the clouds below the sill: they aren't drawn there
@@ -160,7 +163,7 @@ export class WingsScene extends Stand {
     {
       const u = set('tower'); u.m4('uP', P); u.m4('uM', M); u.v3('uFrom', eye); u.m4('uIn', one); gl.uniform4fv(this.progs.tower.u.uDiscs, new Float32Array(CRAFT.flatMap((c) => [...c.lies.p, R])));
       this.blend(true); draw(gl, this.tower); this.blend(false);
-      if (table) for (const c of CRAFT) { u.m4('uIn', poseMatrix(c.lies, new Float32Array(16))); draw(gl, this.rim); }
+      if (table) for (const p of [...CRAFT.map((c) => c.lies), SPARE]) { u.m4('uIn', poseMatrix(p, new Float32Array(16))); draw(gl, this.rim); }
       this.blend(true);
       if (table) CRAFT.forEach((c, i) => {
         const w = this.where(i, s), f = set('wood'); f.m4('uP', P); f.m4('uM', M); f.v3('uFrom', eye); f.m4('uIn', poseMatrix(c.lies, new Float32Array(16))); f.v1('uR', R);
@@ -168,6 +171,7 @@ export class WingsScene extends Stand {
         const high = Math.max(w.p[1] - c.lies.p[1], 0); f.v1('uAway', smooth(1, 0.90, w.wood)); f.v4('uCast', [w.p[0] + 0.3 * high, 1.3 + 0.5 * high, w.p[2] + high * 0.8, smooth(1, 0.8, w.wood) * smooth(4, 0.5, high)]);
         draw(gl, this.disc);
       });
+      if (table) { const f = set('wood'); f.m4('uP', P); f.m4('uM', M); f.v3('uFrom', eye); f.m4('uIn', poseMatrix(SPARE, new Float32Array(16))); f.v1('uR', R); f.tex('uFace', 2, this.tex.face); f.tex('uBare', 3, this.tex['flyer-bare']); f.v1('uAway', 0); f.v4('uCast', [GLASS[0], 1.35, GLASS[2], 0.7]); draw(gl, this.disc); }
       this.blend(false);
       if (table) { const g = set('glass'); g.m4('uP', P); g.m4('uM', M); g.m4('uIn', one); g.v3('uFrom', eye); g.v1('uShake', this.shake(s)); this.blend(true); draw(gl, this.water); this.blend(false); }
     }

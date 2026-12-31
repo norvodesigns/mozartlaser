@@ -178,12 +178,12 @@ float gone(vec2 q){
 }
 `;
 export const DISC_FS = `${COMMON}${LIGHT}${HOLE}
-in vec2 vQ; in vec3 vPos; uniform mat4 uM; uniform sampler2D uFace; uniform float uGrain, uCoat; uniform vec3 uTint; out vec4 o;
+in vec2 vQ; in vec3 vPos; uniform mat4 uM; uniform sampler2D uFace; uniform float uGrain, uCoat; uniform vec3 uTint, uOver; out vec4 o; // uOver: the middle of what lies on it, and how wide that is
 void main(){
   float r = length(vQ), e = fwidth(r), a = clamp((1.-r)/e+.5, 0., 1.); if (a < .004) discard; vec2 uv = vec2(vQ.x, -vQ.y)*.5+.5;
   vec3 alb = texture(uFace, uv).rgb, k = vec3(.3, .6, .1); float g = dot(alb, k); vec3 n = vec3(vec2(g-dot(texture(uFace, uv+vec2(1.3/720., 0.)).rgb, k), dot(texture(uFace, uv+vec2(0., 1.3/720.)).rgb, k)-g)*uGrain, 1.);
   n.xy += vQ/max(r, .01)*smoothstep(.965, 1., r)*.8; // the edge is broken by hand
-  vec3 c = film(shade(alb*uTint, normalize(mat3(uM)*normalize(n)), vPos, .46, uCoat));
+  vec3 c = film(shade(alb*uTint, normalize(mat3(uM)*normalize(n)), vPos, .46, uCoat)*(uOver.z > 0. ? 1.-.52*exp(-max(length(vQ-uOver.xy)-uOver.z, 0.)*13.) : 1.));
   if (uOpen > 0.) { float h = gone(vQ), w = max(fwidth(h), 1e-4); a *= clamp(.5-h/w, 0., 1.); c *= mix(vec3(1.), vec3(.20, .11, .06), smoothstep(-.035, -.004, h)); c += vec3(1., .30, .05)*.55*smoothstep(-.012, 0., h)*(1.-smoothstep(.55, .75, uOpen)); }
   if (a < .004) discard; o = vec4(toSrgb(c), a);
 }`;
@@ -201,18 +201,21 @@ void main(){
   if (k < .5) { float a = texture(uNoise, vec2(atan(vAt.y, vAt.x)*1.4, vAt.z*.8)).b*.6+texture(uNoise, vec2(atan(vAt.y, vAt.x)*4., vAt.z*2.)).a*.4; alb *= .62+.62*a; }
   else if (k < 1.5) {
     // planks that run away from us, grey from the weather, with the light of the morning along their grain
-    float w = 2.9, i = floor(vAt.x/w+.37), f = fract(vAt.x/w+.37), g = texture(uNoise, vec2(vAt.x*.16+i*.37, vAt.z*.012+i*.61)).b, h = texture(uNoise, vec2(vAt.x*.55+i*.21, vAt.z*.03)).a, big = texture(uNoise, vec2(vAt.x*.05+i*.7, vAt.z*.02)).r;
+    vec3 at = abs(N.z) > .5 || vAt.y > 2. ? vec3((abs(N.z) > .5 ? vAt.y+(vAt.y > 2. ? 5.8 : 12.4) : vAt.z+30.7), 0., vAt.x*.9+3.) : vAt; // the step's boards run across
+    float w = 2.9, i = floor(at.x/w+.37), f = fract(at.x/w+.37), g = texture(uNoise, vec2(at.x*.16+i*.37, at.z*.012+i*.61)).b, h = texture(uNoise, vec2(at.x*.55+i*.21, at.z*.03)).a, big = texture(uNoise, vec2(at.x*.05+i*.7, at.z*.02)).r;
     // the grain bends round a knot here and there
-    vec2 q = vec2((f-.5)*w, vAt.z+i*7.3), kn = vec2((hash(vec2(i, floor(q.y/11.)))-.5)*1.5, (floor(q.y/11.)+.5)*11.), to = q-kn; float kr = length(to*vec2(1., .42)), bend = q.x+.55*sign(to.x)*exp(-kr*kr*2.2)*step(.45, hash(vec2(floor(q.y/11.), i+5.)));
-    float fine = noise(vec2(bend*26.+i*9., vAt.z*.55))*.5+noise(vec2(bend*9.+i*5., vAt.z*.22))*.5, line = smoothstep(.60, .74, noise(vec2(bend*13.+i*31., vAt.z*.16)))*smoothstep(.30, .02, fwidth(bend*13.));
+    vec2 q = vec2((f-.5)*w, at.z+i*7.3), kn = vec2((hash(vec2(i, floor(q.y/11.)))-.5)*1.5, (floor(q.y/11.)+.5)*11.), to = q-kn; float kr = length(to*vec2(1., .42)), bend = q.x+.55*sign(to.x)*exp(-kr*kr*2.2)*step(.45, hash(vec2(floor(q.y/11.), i+5.)));
+    float fine = noise(vec2(bend*26.+i*9., at.z*.55))*.5+noise(vec2(bend*9.+i*5., at.z*.22))*.5, line = smoothstep(.60, .74, noise(vec2(bend*13.+i*31., at.z*.16)))*smoothstep(.30, .02, fwidth(bend*13.));
     alb = mix(vec3(.150, .088, .050), vec3(.400, .262, .158), smoothstep(.20, .85, g*.36+h*.22+fine*.42)); alb *= 1.-.42*line; alb *= .80+.34*hash(vec2(i, 3.)); alb *= .86+.26*big;
-    float gap = min(f, 1.-f)*w, e = fwidth(vAt.x); alb *= mix(.16, 1., smoothstep(.02, .05+e, gap)); N = normalize(N+vec3((h-g)*.24+.5*(smoothstep(.12, .0, f*w)-smoothstep(.12, .0, (1.-f)*w)), 0., 0.)*mat3(1.)); rough = .5; coat = .30;
+    float gap = min(f, 1.-f)*w, e = fwidth(at.x); alb *= mix(.16, 1., smoothstep(.02, .05+e, gap)); if (at.y == 0. && vAt.y > .01 || abs(N.z) > .5) { alb *= 1.; } else N = normalize(N+vec3((h-g)*.24+.5*(smoothstep(.12, .0, f*w)-smoothstep(.12, .0, (1.-f)*w)), 0., 0.)*mat3(1.)); rough = .5; coat = .30;
   } else if (k < 2.5) { float s = texture(uNoise, vec2(atan(vAt.z-uMug.z, vAt.x-uMug.x)*1.6, vAt.y*1.05)).a; alb = mix(alb, vec3(.72, .74, .72), smoothstep(.80, .84, s)); rough = .20; coat = 1.; }
   else if (k < 3.5) { rough = .22; coat = 1.; } else { rough = .08; coat = 1.6; }
   // the shadow of the mug and of the coasters: what stands between a place and the sun
   vec3 L = uToSun; float s = 1.;
-  { vec2 q = vAt.xz-uMug.xz, l = normalize(L.xz); float t = dot(-q, l), side = abs(q.x*l.y-q.y*l.x), rise = vAt.y+max(t, 0.)*L.y/length(L.xz); if (k < 1.5 && t > 0.) s *= 1.-smoothstep(.14+.03*t, -.14-.03*t, side-uMug.w)*smoothstep(3.55, 3.15-.05*t, rise); }
-  for (int j = 0; j < 4; j++) { vec4 c = uDiscs[j]; if (c.w <= 0. || k > .5 && k > 1.5) continue; float t = (c.z-vAt.z)/L.z; vec3 p = vAt+L*t; float r = length((p-c.xyz).xy*vec2(1., 1.06)); if (t > .02) s *= 1.-smoothstep(1.75+.05*t, 1.68-.05*t, r)*c.w; dark *= 1.-.45*exp(-pow(length(vAt.xz-c.xz-vec2(0., .35))/1.6, 2.))*c.w*step(.5, k); }
+  { vec2 q = vAt.xz-uMug.xz, l = normalize(L.xz); float t = dot(-q, l), side = abs(q.x*l.y-q.y*l.x), rise = vAt.y-uMug.y+.25+max(t, 0.)*L.y/length(L.xz); if (k < 1.5 && t > 0.) s *= 1.-smoothstep(.14+.03*t, -.14-.03*t, side-uMug.w)*smoothstep(3.55, 3.15-.05*t, rise); }
+  for (int j = 0; j < 4; j++) { vec4 c = uDiscs[j]; if (c.w <= 0. || k > .5 && k > 1.5) continue; float t = (c.z-vAt.z)/L.z; vec3 p = vAt+L*t; float r = length((p-c.xyz).xy*vec2(1., 1.06)); if (t > .02) s *= 1.-smoothstep(1.75+.05*t, 1.68-.05*t, r)*c.w; dark *= 1.-.45*exp(-pow(length(vAt.xz-c.xz-vec2(0., .35))/1.6, 2.))*c.w*step(.5, k)*smoothstep(2.6, 1.4, vAt.y); }
+  if (k > .5 && k < 1.5 && vAt.y > 2.) dark *= 1.-.55*exp(-max(length(vAt.xz-uMug.xz-vec2(0., .1))-1.72, 0.)*2.6)*step(2.89, vAt.y);
+  if (k > .5 && k < 1.5 && vAt.y < 2.05) dark *= .55+.45*smoothstep(2.1, .6, vAt.y)*smoothstep(-1.3, .6, vAt.z+vAt.y*.5); // under the step's edge
   vec3 V = normalize(-vPos), S = normalize(uKey-vPos), H = normalize(S+V); float nl = max(dot(N, S), 0.)*s, fr = .04+.70*pow(1.-max(dot(N, V), 0.), 4.);
   vec3 R = reflect(-V, N), sky = mix(uAmbLo, uAmbHi*1.7, smoothstep(-.1, .6, R.y));
   vec3 c = alb*(mix(uAmbLo, uAmbHi, N.y*.5+.5)*dark+uKeyCol*nl)+coat*(uKeyCol*nl*(.04+.4*pow(1.-max(dot(H, V), 0.), 5.))*ggx(max(dot(N, H), 0.), rough*rough)+fr*sky*(1.-rough)*dark);

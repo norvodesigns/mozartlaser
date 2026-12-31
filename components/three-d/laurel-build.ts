@@ -41,7 +41,7 @@ export function table(gl: WebGL2RenderingContext): { solid: Mesh; leaves: Mesh }
   const J = JUG, jug: Paint = [0.70, 0.66, 0.58, 3]; turned(o, J, [[1.15, 0], [1.28, 0.06], [1.75, 0.9], [2.02, 2.2], [1.85, 3.7], [1.30, 4.9], [1.12, 5.6], [1.22, 6.25], [1.34, 6.45], [1.27, 6.5], [1.12, 6.2]], jug, 56, 6); rod(o, (flow([[1.15, 5.7, 0, 0.19], [1.9, 6.1, 0, 0.21], [2.75, 5.3, 0, 0.21], [2.75, 3.9, 0, 0.20], [2.25, 3.0, 0, 0.20], [1.85, 2.75, 0, 0.23]], 6)).map(([x, y, z, q]): [V3, number] => [add(J, qrot(axis([0, 1, 0], -0.5), [x, y, z])), q]), jug, 14); o.lathe(add(J, [0, 5.4, 0]), [[1.12, 0], [0, 0.01]], [0.02, 0.02, 0.012, 3], 30);
   const up = (x: number, y: number, z: number): V3 => add(J, [x, 5.2 + y, z]); [[-4.6, 5.4, 1.5], [-2.9, 7.6, -0.6], [-1.1, 8.9, 0.8], [0.8, 9.4, -0.8], [2.6, 7.7, 0.9], [4.6, 5.9, -0.3], [-5.2, 2.6, -0.8], [5.4, 3.0, 1.2], [1.6, 6.0, 1.9], [-1.9, 5.4, 2.0], [0.1, 7.2, -2.0], [-3.5, 4.2, -2.1], [3.7, 4.4, -2.3]].forEach(([x, y, z]) => sprig([up(x * 0.04, -0.6, z * 0.04), up(x * 0.20, y * 0.30, z * 0.2), up(x * 0.56, y * 0.70, z * 0.55), up(x, y * 0.97, z)], 15, 1.85));
   for (let k = 0; k < 9; k++) { const z = -8 - k * 4.6; sprig([[-0.9 + 0.8 * Math.sin(k * 2.1), 0.22, z + 3], [0.2 * Math.sin(k), 0.34, z], [0.9 * Math.sin(k * 1.3 + 1), 0.24, z - 3.4]], 15, 1.7, true); }
-  sprig([[-6.4, 0.16, 6.3], [-5.0, 0.24, 6.6], [-3.2, 0.20, 6.2], [-1.9, 0.12, 6.75]], 12, 1.35, true); sprig([[6.9, 0.16, 3.0], [6.0, 0.20, 4.4], [4.9, 0.14, 5.4]], 8, 1.25, true);
+  sprig([[-6.9, 0.16, 7.8], [-5.4, 0.24, 8.3], [-3.7, 0.20, 7.9], [-2.4, 0.12, 8.5]], 12, 1.35, true); sprig([[8.7, 0.16, 4.6], [7.7, 0.20, 6.0], [6.4, 0.14, 6.7]], 8, 1.25, true);
   return { solid: o.mesh(gl), leaves: leavesAt(gl, at, turn, look) };
 }
 
@@ -73,9 +73,8 @@ function slice(o: Solid, m: V3, n: V3, r: number) {
 }
 export function lemons(): Solid {
   const o = new Solid(), body = (m: V3, turn: number, tip: number, from: number) => { const q = qmul(axis([0, 1, 0], turn), axis([0, 0, 1], tip)); o.skin(32, 20, (i, j) => { const t = mix(from, 1, j / 20), x = (t - 0.5) * 2.9, e = Math.sin(PI * Math.min(1, Math.max(0, t))) ** 0.62, r = 1.02 * e * (1 - 0.18 * Math.abs(2 * t - 1) ** 6) + 0.02, a = (i / 32) * 2 * PI; return add(m, qrot(q, [x, r * Math.cos(a), r * Math.sin(a)])); }, [0.80, 0.56, 0.045, 6]); return q; };
-  body([-4.35, 0.98, 3.4], 0.5, 0.08, 0); const m: V3 = [-2.95, 0.90, 5.0], q = body(m, -2.05, 0.16, 0.5); slice(o, add(m, qrot(q, [0.02, 0, 0])), qrot(q, [-1, 0, 0]), 1.0); return o;
+  body([-6.75, 0.98, 3.0], 0.5, 0.08, 0); const m: V3 = [-6.15, 0.90, 5.2], q = body(m, -2.05, 0.16, 0.5); slice(o, add(m, qrot(q, [0.02, 0, 0])), qrot(q, [-1, 0, 0]), 1.0); return o;
 }
-export const plate = (): Solid => { const o = new Solid(); turned(o, [0, 0, 0], [[0, 0.12], [2.9, 0.12], [3.4, 0.20], [3.9, 0.50], [5.1, 0.72], [5.2, 0.76], [5.15, 0.80], [3.95, 0.60], [3.3, 0.30], [2.6, 0.24], [0, 0.24]], [0.80, 0.78, 0.74, 3], 72, 5); return o; };
 /** Chips that fly off when the block opens: where from (the fourth number says which way and how fast). */
 export function chips(gl: WebGL2RenderingContext): Mesh {
   const o = new Solid(), a: V3 = [-0.12, 0, 0], b: V3 = [0.10, 0.05, 0.01], c: V3 = [0.13, -0.05, -0.01], d: V3 = [-0.02, -0.09, 0.02], up: V3 = [0, 0, 0.03]; for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]] as [V3, V3][]) { o.tri(add(p, up), add(d === p ? a : b, up), add(q, up), [0.11, 0.115, 0.125, 7]); o.quad(p, q, add(q, up), add(p, up), [0.11, 0.115, 0.125, 7]); } o.quad(add(a, up), add(d, up), add(c, up), add(b, up), [0.12, 0.125, 0.135, 7]);

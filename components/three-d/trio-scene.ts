@@ -38,7 +38,7 @@ const MOON: [place: number, by: number, at: V3, r: number, rest?: boolean][] = [
   [1.16, SKY, [-0.955, -0.107, 0], 2.8, true], [1.5, BRIDGE, [-3.5, 1.7, -1.2], 2.0], [1.78, BRIDGE, [-1.75, 2.15, -1.6], 1.45], [2.0, BRIDGE, [-0.7, 2.0, -1.6], 1.32], [2.2, BRIDGE, [1.0, 2.2, -1.6], 1.32],
   [2.5, TOWER, [-1.5, 1.9, -1.6], 1.4], [2.74, TOWER, [-0.1, 2.15, -1.6], 1.36], [2.94, TOWER, [1.1, 2.9, -1.4], 1.36], [3.14, BRIDGE, [4.2, 5.8, -0.6], 1.9], [3.34, BRIDGE, [-0.4, 6.4, -0.2], 2.3], [3.5, SKY, [0.6, 3.0, 0.5], 2.6], [HOME, SKY, [-0.955, -0.107, 0.05], 2.8, true],
 ];
-const OPEN: [from: number, to: number, shut: number, closed: number][] = [[0.98, 1.24, 3.36, 3.56], [1.44, 1.74, 3.30, 3.50], [2.28, 2.56, 3.24, 3.44]];
+const OPEN: [from: number, to: number, shut: number, closed: number][] = [[0.98, 1.24, 3.36, 3.56], [1.32, 1.56, 3.30, 3.50], [2.18, 2.42, 3.24, 3.44]];
 const NIGHT = { low: hex('#46568a'), mid: hex('#222f5c'), high: hex('#0b1230'), sun: [0.62, 0.72, 0.95] as V3, lit: hex('#8b97bd'), dim: hex('#3d466c') };
 
 export class TrioScene extends Stand {
@@ -49,7 +49,7 @@ export class TrioScene extends Stand {
   static async load(gl: WebGL2RenderingContext, files: Promise<BoardFiles>, turn: Turn): Promise<TrioScene> {
     const scene = new TrioScene(gl);
     // the moon is drawn here, so the bridge's sky leaves its own light out
-    const air = G.AIR_FS.replace('uSunCol*7.*', 'uSunCol*0.*').replace('.7*pow(m, 220.)', '0.');
+    const air = G.AIR_FS.replace('uSunCol*7.*', 'uSunCol*0.*').replace('.7*pow(m, 220.)', '0.').replace('1.6*pow(max(dot(r, uSun), 0.), 320.)', '.8*pow(max(dot(r, uSun), 0.), 150.)');
     scene.make('air', FULL_VS, air); scene.make('steel', G.STEEL_VS, G.STEEL_FS); scene.make('lattice', G.STEEL_VS, G.LATTICE_FS); scene.make('wire', WIRE_VS, G.WIRE_FS);
     scene.make('tower', B.TOWN_VS, B.TOWER_FS); scene.make('hole', S.HOLE_VS, S.HOLE_FS); scene.make('night', FULL_VS, S.NIGHT_FS); scene.make('moon', FULL_VS, S.MOON_FS);
     scene.tex.noise = noises(gl);
@@ -94,7 +94,7 @@ export class TrioScene extends Stand {
     const near = smooth(0.08, 0.84, s), home = smooth(HOME - 0.16, END, s), cam = Stand.between(photoCam, roomCam, closing ? 1 - home : near), rest = this.set[BRIDGE].shelf;
 
     // ---- the way: up to the moon, on to the bridge, on to the tower, and back until all three are there
-    const step = [smooth(1.22, 1.66, s), smooth(2.12, 2.52, s), smooth(2.9, 3.3, s)], pull = (t: number) => -(wide ? 2.4 : 3.2) * Math.sin(Math.PI * t) ** 2;
+    const step = [smooth(1.18, 1.58, s), smooth(2.12, 2.46, s), smooth(2.9, 3.3, s)], pull = (t: number) => -(wide ? 2.4 : 3.2) * Math.sin(Math.PI * t) ** 2;
     const lean: Pose = { p: rest.p, q: qmul(euler((input.pitch + input.tiltX) * 0.12 * (1 - near), (Math.sin(input.yaw) * 0.16 + input.tiltY * 0.12) * (1 - near), 0), rest.q) };
     let at = mixPose(lean, this.before(SKY, roomCam, room, 0.96, input), closing ? 1 : near);
     at = mixPose(at, this.before(BRIDGE, roomCam, { ...room, y: room.y + room.h * (wide ? 0.16 : 0.10), h: room.h * (wide ? 0.84 : 0.9) }, 0.97, input), step[0]);
@@ -151,17 +151,19 @@ export class TrioScene extends Stand {
     const hole = this.use('hole');
     hole.m4('uP', this.lens(cam, 0.5, 200)); hole.m4('uM', poseMatrix(pose, new Float32Array(16))); hole.v2('uHalf', w / 2 - 0.04, h / 2 - 0.04);
     gl.colorMask(false, false, false, false); gl.depthFunc(gl.ALWAYS); draw(gl, this.set[i].face); gl.depthFunc(gl.LEQUAL); gl.colorMask(true, true, true, true);
+    // everything in there is clearly nearer than the opening: at the same depth, a phone's rounding decides anew in every picture which of the two is seen, and the sky flickers
+    gl.depthRange(0, 0.9999);
 
     if (i === SKY) this.night(cam, [1, 0, 0, 0, 0.8, 0.6, 0, -0.6, 0.8], disc, hex('#080d24'), hex('#1b2649'));
     else this.world(i, cam, pose, moon, disc);
     if (i !== SKY || disc[0] < x1 + disc[2]) this.moon(disc, 1, 1, 9);
-    gl.depthFunc(gl.LESS); gl.disable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
+    gl.depthRange(0, 1); gl.depthFunc(gl.LESS); gl.disable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
   }
 
   private night(cam: Cam, turn: number[], disc: V3, top: V3, foot: V3) {
     const L = this.layout, u = this.use('night');
     u.tex('uNoise', 0, this.tex.noise); u.v2('uView', L.w, L.h); u.v1('uDpr', this.dpr); u.v1('uTime', this.clock); u.v3('uCam', [cam.f, cam.x, cam.y]); u.v3('uMoon', disc); u.m3('uTurn', turn); u.v3('uTop', top); u.v3('uFoot', foot);
-    draw(this.gl, this.quad);
+    this.gl.depthMask(false); draw(this.gl, this.quad); this.gl.depthMask(true);
   }
 
   private world(i: number, cam: Cam, pose: Pose, moon: V3, disc: V3) {
@@ -189,15 +191,15 @@ export class TrioScene extends Stand {
     set('steel'); draw(gl, this.solid);
     set('lattice'); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); draw(gl, this.lattice); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     const u = set('air');
-    u.v2('uView', L.w, L.h); u.v1('uDpr', this.dpr); u.v3('uCam', [cam.f, cam.x, cam.y]); u.m3('uTurn', turn); draw(gl, this.quad);
-    this.blend(true); gl.depthMask(false);
+    u.v2('uView', L.w, L.h); u.v1('uDpr', this.dpr); u.v3('uCam', [cam.f, cam.x, cam.y]); u.m3('uTurn', turn); gl.depthMask(false); draw(gl, this.quad);
+    this.blend(true);
     const l = set('wire');
     l.v2('uScreen', gl.drawingBufferWidth / 2, gl.drawingBufferHeight / 2); l.v3('uTint', [0.42, 0.075, 0.035]); l.v1('uThin', 0.75); draw(gl, this.ropes); l.v1('uThin', 0.6); draw(gl, this.hangers);
     // the lamps along the road, and the red ones on the towers
     const pos: number[] = [], look: number[] = [], fine = (3.2 * -pose.p[2]) / (D.f * w * cam.f);
     const put = (v: V3, size: number, c: V3, much: number) => { const p = seen(view, v); if (p[2] > -8 || pos.length > 620) return; const g = Math.max(size, -p[2] * fine); pos.push(p[0], p[1], p[2] * 0.998, g); look.push(c[0] * much, c[1] * much, c[2] * much, 0); };
     for (let x = -300; x < 1640; x += 46) for (const z of [-12.7, 12.7]) put([x, 85, z], 4.5, [1, 0.60, 0.24], 0.8);
-    for (const x of [0, 1280]) for (const z of [-13.7, 13.7]) put([x, 233.5, z], 6, [1, 0.10, 0.04], 0.35 + 0.65 * Math.max(0, Math.sin(T * 2.2 + x)));
+    for (const x of [0, 1280]) for (const z of [-13.7, 13.7]) put([x, 233.5, z], 6, [1, 0.10, 0.04], 0.8);
     gl.enable(gl.DEPTH_TEST); this.lay(P, pos, look);
     gl.depthMask(true); this.blend(false);
   }

@@ -1,7 +1,7 @@
 // The page of the winter sky coasters. Four of them stand on a table on a porch, in the snow, and over the firs stands the sky they
 // were drawn from. Orion is held up until he lies over the real one; the wood goes, and his stars stay. Then one step aside, some
 // hundred light-years of it, and there is no hunter: his stars stand far behind one another. The seven sisters do keep together.
-// Home again, snow is falling, and there is a cup on the Dipper.
+// Home again, snow is falling. The cup stands on a spare one, so all four can be seen.
 
 import { draw, mesh, type Mesh } from './gl';
 import * as S from './winter-shaders';
@@ -17,14 +17,14 @@ import { glide, much, type Track } from './tracks';
 
 const deg = Math.PI / 180, END = 4.1, NIGHT = hex('#0f1216');
 /** The camera of the first picture; boards.py has the same numbers. */
-const EYE: V3 = [0.2, 6.1, 15.2], AT: V3 = [0.0, 2.65, 0];
+const EYE: V3 = [0.0, 6.6, 17.2], AT: V3 = [0.0, 2.65, 0];
 /** How high the middle of the hunter stands over the snow. What the stars are drawn in is turned up by so much. */
 const HIGH = 14 * deg, UP = axis([1, 0, 0], HIGH), up = (v: V3) => qrot(UP, v);
 /** Where the coasters stand: Orion, Cassiopeia, the Dipper, the Pleiades. The foot of each, and how far it leans back. */
 const stand = (x: number, y: number, z: number, lean: number): Pose => ({ p: [x, y + R * Math.cos(lean * deg), z - R * Math.sin(lean * deg)], q: axis([1, 0, 0], -lean * deg) });
-const PLACES = [stand(-2.35, 2.28, -1.35, 13), stand(2.05, 2.28, -1.30, 14), stand(1.05, 0.02, 3.05, 38), stand(-3.2, 0.02, 3.0, 39)], CUP: V3 = [5.05, 0.02, 2.0];
-/** At the end the cup stands on the Dipper. */
-const LAID: Pose = { p: [2.55, 0.46, 3.0], q: qmul(axis([0, 1, 0], 0.25), axis([1, 0, 0], -90 * deg)) }, CUP_LAST: V3 = [2.75, 0.47, 2.75];
+const PLACES = [stand(-2.35, 2.28, -1.35, 13), stand(2.05, 2.28, -1.30, 14), stand(0.62, 0.02, 3.05, 38), stand(-3.55, 0.02, 3.0, 39)];
+/** The cup, and the spare one it stands on. */
+const CUP: V3 = [4.85, 0.46, 2.0], SPARE: Pose = { p: [4.85, 0.45, 2.0], q: qmul(axis([0, 1, 0], 0.25), axis([1, 0, 0], -90 * deg)) };
 /** Held so far from the eye, the coaster covers just as much of the sky as the stars it was drawn from: stars.py. */
 const HOLD = 57.2958 * 0.0870, SHIFT: V3 = [0.023, -0.370, 0];
 
@@ -76,7 +76,7 @@ export class WinterScene extends Stand {
     if (out) { const arm = sub(flew, goal), k = smooth(0.95, 1.4, s) * (1 - smooth(3.0, 3.26, s)); ship = add(goal, qrot(qmul(axis([0, 1, 0], yaw * k), axis([1, 0, 0], -tip * k)), arm)); look = up(norm(sub(goal, ship))); }
     else { const k = 0.30 * (1 - smooth(0.6, 0.95, s) * (1 - smooth(3.26, 3.6, s))); look = qrot(axis([0, 1, 0], -yaw * k), look); }
     const home = much(HOME, s), view = lookAt(eye, add(eye, look), [0, 1, 0]), M = poseMatrix(view, new Float32Array(16)), back = qconj(view.q), rows = (q: Pose['q']) => { const ax = [qrot(q, [1, 0, 0]), qrot(q, [0, 1, 0]), qrot(q, [0, 0, 1])]; return [0, 1, 2].flatMap((r) => ax.map((a) => a[r])); };
-    const lift = smooth(0.12, 0.44, s), gone = smooth(0.47, 0.70, s), last = s > 2, held: Pose = { p: add(STOOD[2][1], up([SHIFT[0], SHIFT[1], -HOLD])), q: UP }, on = mixPose(PLACES[0], held, last ? 0 : lift), all: Pose[] = [{ q: on.q, p: add(on.p, [0, 1.3 * Math.sin(Math.PI * (last ? 0 : lift)), 0.6 * Math.sin(Math.PI * (last ? 0 : lift))]) }, PLACES[1], last ? LAID : PLACES[2], PLACES[3]], cup = at(last ? CUP_LAST : CUP, last ? -0.5 : -0.35), one = at([0, 0, 0]), where = all.map((p) => poseMatrix(p, new Float32Array(16)));
+    const lift = smooth(0.12, 0.44, s), gone = smooth(0.47, 0.70, s), last = s > 2, held: Pose = { p: add(STOOD[2][1], up([SHIFT[0], SHIFT[1], -HOLD])), q: UP }, on = mixPose(PLACES[0], held, last ? 0 : lift), all: Pose[] = [{ q: on.q, p: add(on.p, [0, 1.3 * Math.sin(Math.PI * (last ? 0 : lift)), 0.6 * Math.sin(Math.PI * (last ? 0 : lift))]) }, PLACES[1], PLACES[2], PLACES[3], SPARE], cup = at(CUP, -0.35), one = at([0, 0, 0]), where = all.map((p) => poseMatrix(p, new Float32Array(16)));
 
     if (home > 0) this.casting(last ? 9 : lift, [[t.porch, one], [t.mug, cup], ...where.filter((_, i) => i || lift < 0.6 || last).map((w): [Mesh, Float32Array] => [t.rim, w])]);
     this.begin();

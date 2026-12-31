@@ -1,6 +1,7 @@
 // The page of the slate winter sky coasters. Stone steps by candlelight, early on a night in December, and over the hills the Dipper
 // stands as it does on its slate. One looks up, the camera is left open for the night, and every star draws its piece of a circle
-// round the one that stays where it is. When it gets light the Queen stands where the Dipper stood, and there is coffee on the slates.
+// round the one that stays where it is. When it gets light the Queen stands where the Dipper stood, and there is coffee where
+// the wine was. The glass and the cup have a spare slate under them, so all four can be seen.
 
 import { draw, type Mesh } from './gl';
 import * as S from './trail-shaders';
@@ -19,11 +20,11 @@ const deg = Math.PI / 180, END = 3.95, NIGHT = hex('#0f1216');
 const EYE: V3 = [0.4, 8.3, 19.5], DIP = -6.71 * deg;
 const lean = (x: number, step: number, tip: number, turn: number): Pose => { const out = 4 * Math.sin(tip * deg) + DEEP + 0.14; return { p: [x, step * RISE + 1.97 * Math.cos(tip * deg) + 0.03, -step * TREAD + out - 2 * Math.sin(tip * deg)], q: qmul(axis([0, 1, 0], turn), axis([1, 0, 0], -tip * deg)) }; };
 const flat = (x: number, step: number, z: number, turn: number): Pose => ({ p: [x, step * RISE + DEEP + 0.05, z], q: qmul(axis([0, 1, 0], turn), axis([1, 0, 0], -90 * deg)) });
-/** Orion, the Queen, the Dipper, the sisters: where each is in the evening and in the morning, and which way round its stone lies. */
-const EVENING = [lean(-1.6, 0, 15, 0.05), lean(1.55, 1, 14, -0.04), lean(-3.5, 1, 15, 0.05), flat(3.25, 0, 3.1, -0.22)], MORNING = [flat(-2.1, 0, 3.4, 0.16), EVENING[1], EVENING[2], EVENING[3]], STONES = [0, 5, 2, 7];
+/** Orion, the Queen, the Dipper, the sisters, and the spare one: where each is, which way round its stone lies, and what is engraved on it. */
+const PLACES = [lean(-1.6, 0, 15, 0.05), lean(3.35, 1, 14, -0.05), lean(-5.35, 1, 15, 0.06), lean(-1.0, 1, 14.5, 0.0), flat(3.25, 0, 3.1, -0.22)], STONES = [0, 5, 2, 7, 3], MARKS = [0, 1, 2, 3, 3];
 /** The two candles: where they stand, and how high the wax is in the evening and in the morning. */
-const JARS: V3[] = [[-5.25, 0, 2.1], [6.2, RISE, -8.3]], TALL = 2.25, LOW = 0.75, WICK = 0.30;
-const GLASS: V3 = [3.3, DEEP + 0.06, 3.05], CUPS: V3[] = [[3.3, DEEP + 0.06, 3.1], [-2.1, DEEP + 0.06, 3.35]];
+const JARS: V3[] = [[-5.25, 0, 2.1], [7.15, RISE, -8.3]], TALL = 2.25, LOW = 0.75, WICK = 0.30;
+const GLASS: V3 = [3.3, DEEP + 0.06, 3.05], CUP: V3 = [3.3, DEEP + 0.06, 3.1];
 
 const STOOD: [number, V3, boolean?][] = [[0, EYE, true], [0.10, EYE, true], [0.52, [0.4, 10.4, 15.5]], [0.98, [0, 17, 4], true], [2.55, [0, 18.5, 2], true], [3.20, [0.8, 12, 16.5]], [END - 0.05, EYE, true]];
 /** Hours that have gone by, and where the line each star draws begins. */
@@ -52,8 +53,8 @@ export class TrailScene extends Stand {
   private casting() {
     const gl = this.gl, { t } = this, one = at([0, 0, 0]), stones = (p: Pose[]) => p.map((q, i): [Mesh, Float32Array] => [this.stones[i], pose(q)]), base: [Mesh, Float32Array][] = [[t.steps, one], [t.leaves, one]];
     const sets: [Float32Array, [Mesh, Float32Array][], number][] = [
-      [wide_(add(JARS[0], [0, TALL + 0.55, 0]), [0.5, 0.6, 1.4], 122, 0.8, 46), [...base, ...stones(EVENING), [t.wine, at(GLASS, 0.5)]], 768], [wide_(add(JARS[1], [0, TALL + 0.55, 0]), [-2, RISE + 1.4, -9.4], 122, 0.8, 46), [...base, ...stones(EVENING)], 768],
-      [plain([0, 5, -4], SUN, 17, 80), [...base, ...stones(MORNING), ...CUPS.map((c, i): [Mesh, Float32Array] => [t.cup, at(c, i ? 2.7 : -0.4)]), ...JARS.map((j): [Mesh, Float32Array] => [t.waxLow, at(j)]), [t.jar, at(JARS[0])]], 1024]];
+      [wide_(add(JARS[0], [0, TALL + 0.55, 0]), [0.5, 0.6, 1.4], 122, 0.8, 46), [...base, ...stones(PLACES), [t.wine, at(GLASS, 0.5)]], 768], [wide_(add(JARS[1], [0, TALL + 0.55, 0]), [-2, RISE + 1.4, -9.4], 122, 0.8, 46), [...base, ...stones(PLACES)], 768],
+      [plain([0, 5, -4], SUN, 17, 80), [...base, ...stones(PLACES), [t.cup, at(CUP, -0.4)], ...JARS.map((j): [Mesh, Float32Array] => [t.waxLow, at(j)]), [t.jar, at(JARS[0])]], 1024]];
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 2);
     this.shades = sets.map(([m, all, D]) => {
       const tex = gl.createTexture() as WebGLTexture, fb = gl.createFramebuffer() as WebGLFramebuffer; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT16, D, D, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_SHORT, null);
@@ -70,7 +71,7 @@ export class TrailScene extends Stand {
     // looking up, the hills are just still there at the foot of the picture
     const up = Math.atan((L.h - (wide ? 0 : 64) - far.y) / far.f) - 3.2 * deg, tip = mix(DIP, up, smooth(0.16, 0.96, s) * (1 - smooth(2.52, 3.45, s))), yaw = clamp(Math.sin(input.yaw) * 0.45 + input.tiltY * 0.2, -0.4, 0.4) * smooth(0.02, 0.2, s) * (1 - smooth(3.6, END, s)) + clamp(input.yaw, -0.16, 0.16) * 0.3, nod = clamp((input.pitch + input.tiltX) * 0.25, -0.10, 0.16);
     const eye = glide(STOOD.map((v) => v[0]), STOOD.map((v) => v[1]), STOOD.map((v) => !!v[2]), s), look = qrot(qmul(axis([0, 1, 0], -yaw), axis([1, 0, 0], tip - nod)), [0, 0, -1]), view = lookAt(eye, add(eye, look), [0, 1, 0]), M = pose(view), back = qconj(view.q), ax = [qrot(back, [1, 0, 0]), qrot(back, [0, 1, 0]), qrot(back, [0, 0, 1])], turned = [0, 1, 2].flatMap((r) => ax.map((a) => a[r]));
-    const day = s > 2.3, dawn = much(DAWN, s), sunny = much(SUNNY, s), dusk = 1 - smooth(0.5, 1.3, s), burn = much(CANDLES, s), flick = 1 + 0.045 * Math.sin(T * 7.3) + 0.035 * Math.sin(T * 11.9 + 1) + 0.03 * Math.sin(T * 3.1), night = burn * flick, tall = day ? LOW : TALL, places = day ? MORNING : EVENING, shown = Math.min(1, L.h / 500), steps_ = tip < 0.42 || !wide;
+    const day = s > 2.3, dawn = much(DAWN, s), sunny = much(SUNNY, s), dusk = 1 - smooth(0.5, 1.3, s), burn = much(CANDLES, s), flick = 1 + 0.045 * Math.sin(T * 7.3) + 0.035 * Math.sin(T * 11.9 + 1) + 0.03 * Math.sin(T * 3.1), night = burn * flick, tall = day ? LOW : TALL, shown = Math.min(1, L.h / 500), steps_ = tip < 0.42 || !wide;
 
     this.begin();
     const sky = (name: string) => { const u = this.use(name); u.tex('uNoise', 0, this.tex.noise); u.v2('uView', L.w, L.h); u.v1('uDpr', this.dpr); u.v1('uTime', T); u.v3('uCam', [cam.f, cam.x, cam.y]); u.m3('uTurn', turned); u.v1('uDusk', dusk); u.v1('uDawn', dawn); u.v1('uSunny', sunny); u.v1('uLate', smooth(0.9, 2.1, s)); draw(gl, this.quad); };
@@ -79,7 +80,7 @@ export class TrailScene extends Stand {
       const u = this.use(name); u.tex('uNoise', 0, this.tex.noise); (['A', 'B', 'S'] as const).forEach((k, i) => { u.tex('uSh' + k, 1 + i, this.shades[i].tex); u.m4('uCa' + k, this.shades[i].m); }); u.v1('uTime', T); u.v1('uNight', night); u.v1('uDay', sunny); u.v1('uFrost', smooth(0.8, 2.4, s) * 0.8 + 0.12); u.v3('uFrom', eye); u.v3('uLampA', lamps[0]); u.v3('uLampB', lamps[1]); u.v3('uLampCol', LAMP); u.v3('uSun', SUN); u.v3('uSunCol', [1.62, 1.12, 0.66]);
       u.v3('uHi', mix3(mix3([0.030, 0.050, 0.100], [0.070, 0.100, 0.165], dusk), [0.36, 0.41, 0.54], dawn)); u.v3('uLo', mix3([0.026, 0.032, 0.052], [0.23, 0.215, 0.215], dawn)); u.v3('uFar', mix3(mix3([0.010, 0.017, 0.034], [0.026, 0.040, 0.066], dusk), mix3([0.34, 0.29, 0.33], [0.62, 0.53, 0.49], sunny), dawn)); u.v1('uBurn', tall); u.v1('uFlame', 1); u.m4('uP', P); u.m4('uM', M); u.m4('uPlace', one); return u; };
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-    { const u = use('thing'); u.m4('uPlace', at([-250, 2 * RISE, -430], 0.4)); draw(gl, t.tree); u.m4('uPlace', one); if (steps_) { draw(gl, t.garden); draw(gl, t.steps); draw(gl, t.leaves); JARS.forEach((j) => { u.m4('uPlace', at(j)); draw(gl, day ? t.waxLow : t.waxTall); }); if (day) CUPS.forEach((c, i) => { u.m4('uPlace', at(c, i ? 2.7 : -0.4)); draw(gl, t.cup); }); else { u.m4('uPlace', at(GLASS, 0.5)); draw(gl, t.wine); } } }
+    { const u = use('thing'); u.m4('uPlace', at([-250, 2 * RISE, -430], 0.4)); draw(gl, t.tree); u.m4('uPlace', one); if (steps_) { draw(gl, t.garden); draw(gl, t.steps); draw(gl, t.leaves); JARS.forEach((j) => { u.m4('uPlace', at(j)); draw(gl, day ? t.waxLow : t.waxTall); }); if (day) { u.m4('uPlace', at(CUP, -0.4)); draw(gl, t.cup); } else { u.m4('uPlace', at(GLASS, 0.5)); draw(gl, t.wine); } } }
     // then the sky, where nothing stands before it
     gl.depthMask(false); sky('sky');
     // the stars, and what they draw
@@ -92,7 +93,7 @@ export class TrailScene extends Stand {
     gl.depthMask(true);
 
     if (steps_) {
-      { const u = use('slate'); u.tex('uStone', 4, this.tex.face); u.tex('uMarks', 5, this.tex.marks); u.v1('uHalf', 2); places.forEach((p, i) => { u.v4('uUnder', under(STONES[i])); u.v3('uTile', [(i % 2) * 0.5, i > 1 ? 0.5 : 0, 0.5]); u.v1('uWake', i === 2 && !day ? smooth(0.16, 0.40, s) * 0.9 : i === 1 && day ? 0.5 * (1 - smooth(3.0, 3.5, s)) : 0); u.m4('uPlace', pose(p)); draw(gl, this.stones[i]); }); }
+      { const u = use('slate'); u.tex('uStone', 4, this.tex.face); u.tex('uMarks', 5, this.tex.marks); u.v1('uHalf', 2); PLACES.forEach((p, i) => { const k = MARKS[i]; u.v4('uUnder', under(STONES[i])); u.v3('uTile', [(k % 2) * 0.5, k > 1 ? 0.5 : 0, 0.5]); u.v1('uWake', i === 2 && !day ? smooth(0.16, 0.40, s) * 0.9 : i === 1 && day ? 0.5 * (1 - smooth(3.0, 3.5, s)) : 0); u.m4('uPlace', pose(p)); draw(gl, this.stones[i]); }); }
       { const u = use('glass'); this.blend(true, true); gl.depthMask(false); JARS.forEach((j) => { u.v1('uWarm', 1); u.m4('uPlace', at(j)); draw(gl, t.jar); }); if (!day) { u.v1('uWarm', 0); u.m4('uPlace', at(GLASS, 0.5)); draw(gl, t.glass); } gl.depthMask(true); this.blend(false); }
       if (burn > 0.01) for (const j of JARS) { const w = seen(view, add(j, [0.05, tall + 0.10, 0])); this.flame(P, w, 1.05, burn); this.lay(P, [...seen(view, add(j, [0.05, tall + 0.6, 0.1])), 3.4], [0.34 * night, 0.150 * night, 0.045 * night, 0]); }
       this.steam(P, view, T, day);
@@ -103,7 +104,7 @@ export class TrailScene extends Stand {
     this.strip(s, mix3(L.paper, NIGHT, smooth(0.14, 0.36, s) * (1 - smooth(3.12, 3.42, s))), closing ? frame : 0);
   }
   private steam(P: Float32Array, view: Pose, T: number, day: boolean) {
-    const spots: number[] = [], look: number[] = [], from = day ? CUPS.map((c) => add(c, [0, 2.7, 0])) : [add(GLASS, [0, 3.7, 0])];
+    const spots: number[] = [], look: number[] = [], from = [day ? add(CUP, [0, 2.7, 0]) : add(GLASS, [0, 3.7, 0])];
     from.forEach((c, n) => { for (let i = 0; i < 16; i++) { const t = (i / 16 + T * 0.065 + n * 0.03) % 1, a = (day ? 0.15 : 0.10) * smooth(0, 0.15, t) * (1 - t) ** 1.2; spots.push(...seen(view, [c[0] + 0.6 * Math.sin(i * 2.4 + n) * (1 - 0.4 * t) + 0.6 * t * Math.sin(t * 4 + T * 0.5 + i * 0.3 + n), c[1] + 5.2 * t, c[2] + 0.5 * Math.cos(i * 1.7)]), 0.45 + 1.25 * t); look.push(...(day ? [0.95 * a, 0.86 * a, 0.78 * a] : [0.55 * a, 0.38 * a, 0.27 * a]), a * 0.8); } });
     this.lay(P, spots, look); this.gl.enable(this.gl.DEPTH_TEST);
   }

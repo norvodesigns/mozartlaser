@@ -123,7 +123,7 @@ void main(){
   o = vec4(out_(c), a);
 }`;
 
-/** The sheet of paper: the child's drawing on it, or nothing yet. */
+/** The sheet of paper: the drawing on it, or nothing yet. */
 export const PAPER_FS = `${PLACE}
 in vec3 vAt, vPos, vNor; in vec4 vCol; uniform sampler2D uDrawn; uniform float uBlank; uniform vec3 uDisc, uFace; uniform float uR; out vec4 o;
 void main(){
