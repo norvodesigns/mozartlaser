@@ -147,6 +147,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'leaning on a mug on a kitchen table: a round pine coaster engraved with a child’s drawing of a house and a family, beside the same drawing in crayon.',
     also: ['landmarks-of-aviation', 'np-coasters', 'animal-plaque', 'moon'],
   },
+  'walden-plaque': {
+    title: ['Walden', 'Plaque'],
+    lines: [{ from: 0.5, to: 1.02, words: ['Go to the', ['woods.']] }, { from: 1.1, to: 1.6, words: ['One chair for', ['solitude.']] }, { from: 1.76, to: 2.34, words: ['Two for', ['friendship.']] }, { from: 2.52, to: 3.1, words: ['Three for', ['society.']], night: true }, { from: 3.7, to: 99, words: ['Keep one for', ['yourself.']] }],
+    drawn: [[0.4, 1.32], [1.7, 2.1], [2.44, 2.86]], end: 4.05, heavy: 1.3, computer: true,
+    alt: 'standing on the rush seat of a plain wooden chair in the morning sun: a line from Walden over a row of small pines, engraved in poplar.',
+    also: ['ex-libris-bookmark', 'jane-austen-bookmark', 'celtic-cross', 'dragon-coin'],
+  },
   'dragon-coin': {
     title: ['Book Dragon', 'coin'],
     lines: [{ from: 0.46, to: 0.98, words: ['Somebody’s still', ['up.']], night: true }, { from: 1.16, to: 1.62, words: ['Some dragons keep', ['gold.']], night: true }, { from: 1.76, to: 2.28, words: ['This one keeps', ['books.']], night: true }, { from: 2.52, to: 3.0, words: ['One more', ['chapter.']], night: true }, { from: 3.42, to: 99, words: ['Up all night', ['again.']] }],
@@ -250,4 +257,5 @@ export const WHY: Record<string, string> = {
   'landmarks-of-aviation': 'The Wright Flyer, Concorde and the 747, under your coffee.',
   'custom-coaster': 'Four coasters with a design of your own.',
   'celtic-cross': 'One endless knot, on a board for the kitchen.',
+  'walden-plaque': 'Thoreau’s reason for going to the woods, over a row of small pines.',
 };
