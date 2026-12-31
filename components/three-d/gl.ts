@@ -3,6 +3,8 @@
 // library would cost more to download than the bookmark it draws.
 
 export type Uniforms = Record<string, WebGLUniformLocation | null>;
+/** A program in hand, ready to be told its numbers, matrices and pictures by name. */
+export type Use = { f: (k: string, ...v: number[]) => void; m: (k: string, v: Float32Array) => void; t: (k: string, unit: number, t: WebGLTexture) => void };
 export type Program = { p: WebGLProgram; u: Uniforms };
 
 export function program(gl: WebGL2RenderingContext, vs: string, fs: string): Program {

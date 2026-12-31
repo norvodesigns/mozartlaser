@@ -4,14 +4,14 @@
 import type { Story } from './stage-engine';
 
 /** From where in the story each part of it begins. */
-export const PLACES = { open: 0.72, go: 1.08, sail: 1.62, light: 2.92, ring: 3.32, end: 4.1 } as const;
+export const PLACES = { open: 0.72, go: 1.08, sail: 1.62, light: 2.92, ring: 3.24, end: 4.1 } as const;
 
 /** The story with so many pieces standing in the ring. */
 export const story = (pieces: number): Story => ({
   lines: [
     { from: 0.42, to: 1.1, hold: 1.5, on: 'paper', words: ['This one has a', ['sea'], 'in it.'], high: true },
-    { from: 1.62, to: 2.2, hold: 1.6, on: 'bench', words: ['Every mark is made to', ['last.']], high: true },
-    { from: 2.32, to: 2.9, hold: 1.6, on: 'bench', words: ['Each one is finished', ['by hand.']], high: true },
+    { from: 1.62, to: 2.2, hold: 1.6, on: 'paper', words: ['Every mark is made to', ['last.']], high: true },
+    { from: 2.32, to: 2.9, hold: 1.6, on: 'paper', words: ['Each one is finished', ['by hand.']], high: true },
     { from: 3.6, to: 99, hold: 0, on: 'paper', words: ['Which one is', ['yours?']], high: true },
   ],
   scroll: [[0, 0], [0.5, 0.42], [1.35, 1.1], [1.95, 1.62], [2.85, 2.2], [3.0, 2.32], [3.85, 2.9], [4.4, 3.6], [5.0, PLACES.end]],

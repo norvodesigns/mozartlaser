@@ -109,7 +109,7 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
         {stills ? (
           <div className="stage__stills" aria-hidden="true">
             {story.pictures.slice(0, stills).map((from, i) => (
-              <div key={from} className={`still still--${i + 1}`}><Drawn name={`story-${i + 1}`} dark={i < 2 || i === 4} /></div>
+              <div key={from} className={`still still--${i + 1}`}><Drawn name={`story-${i + 1}`} dark /></div>
             ))}
           </div>
         ) : null}

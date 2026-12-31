@@ -1,39 +1,34 @@
-// The homepage, drawn live. The pieces stand in a ring on the page. The ship board comes forward out of it,
-// its face gives way to a sea at sundown, the camera goes through and the ship passes close by, and the sun's
-// light grows until it is the page again, with the ring standing on it for a finger to turn.
+// The homepage, drawn live. The pieces stand in a ring on the page. The ship board comes forward out of it and
+// the engraving on it turns into the ship it was drawn from, line by line, on a real sea. The camera goes through
+// and sails along with it, and the light on the horizon grows until it is the page again, with the ring standing
+// on it for a finger to turn.
 
-import { galleon } from './galleon';
-import { draw, finish, mesh, program, texture, type Mesh, type Program } from './gl';
+import { draw, finish, mesh, program, texture, type Mesh, type Program, type Use } from './gl';
 import data from './home.json';
 import type { Files } from './home-files';
 import * as S from './home-shaders';
 import { PLACES, type Piece } from './home-story';
-import { hex } from './hex';
-import {
-  add, clamp, curve, ease, euler, lookAt, mix, mix3, mixPose, mul, norm, poseMatrix, qconj, qmul, qrot, smooth, type Pose, type Q4, type V3,
-} from './math';
+import { add, clamp, curve, ease, euler, mix, mixPose, poseMatrix, qmul, qrot, smooth, type Pose, type V3 } from './math';
+import { engraving, level, mul3, ShipAtSea, type View } from './sea-scene';
 import type { Input, Layout, Scene, Turn } from './stage-engine';
 
-const INK = hex('#0d0a09');
-/** Where the sun stands over the sea. */
-const SUN = norm([-0.20, 0.115, -1]);
-/** The sea camera: at which place in the story it is where, and what it looks at. The ship lies at the middle, bow along +x. */
-const AT: [s: number, eye: V3, to: V3][] = [
-  [0.5, [17.6, 3.1, 17.0], [0.9, 5.1, 0]], [1.12, [16.8, 2.9, 16.2], [0.9, 5.0, 0]], [1.62, [12.6, 1.7, 11.0], [1.3, 4.5, 0]], [2.05, [9.6, 1.0, 6.4], [2.4, 3.8, 0]],
-  [2.4, [4.4, 1.3, 7.0], [0.2, 4.6, 0]], [2.75, [-3.4, 2.0, 9.0], [-3.6, 4.4, 0]], [3.05, [-10.5, 2.8, 9.5], [-11.6, 4.2, 0]], [3.4, [-13.5, 3.2, 8.5], [-15.4, 4.4, 0]],
+/** From the pixels the engraving was traced in to the pixels of the board's own picture, which was straightened. */
+const STRAIGHT = [0.862150, 0.0352253, 6.88162, 0.0268191, 0.908026, -25.53286, 2.8681e-5, 8.39483e-5, 1];
+/** The voyage: at which place in the story the camera is how far off, turned how far towards the beam (degrees) and how high; and what on the ship it faces, in metres from the bow, and how long the lens is. */
+const SHOTS: [s: number, V3, V3][] = [
+  [1.10, [130, 0, 6], [-10.4, 0, 1]], [1.62, [122, 1, 5.6], [-10.4, 0, 1.02]], [2.05, [90, -5, 4.6], [-8.4, 0, 1]], [2.45, [58, -8, 3.4], [-4.2, 0, 0.98]],
+  [2.80, [48, 2, 3.1], [-4.0, 0, 0.95]], [3.10, [60, 8, 4.4], [-9, 0, 0.95]], [3.45, [92, 9, 7], [-14, 0, 0.95]],
 ];
 type Spot = { x: number; y: number; r: number; z: number };
 
 export class HomeScene implements Scene {
   private gl: WebGL2RenderingContext;
-  private progs: Record<'page' | 'piece' | 'mark' | 'sky' | 'sea' | 'ship' | 'rope' | 'over', Program>;
+  private progs: Record<'page' | 'piece' | 'mark', Program>;
   private tex!: Record<'board' | 'atlas', WebGLTexture>;
   private quad!: Mesh;
   private solids!: Mesh[];
   private marks!: Mesh;
-  private sea!: Mesh;
-  private ship!: Mesh;
-  private ropes!: Mesh;
+  private sea: ShipAtSea;
   private layout!: Layout;
   private P = new Float32Array(16);
   private clock = 0;
@@ -44,18 +39,21 @@ export class HomeScene implements Scene {
     const scene = new HomeScene(gl, ring); // the driver starts on the programs while the pictures arrive
     scene.build();
     await turn();
-    scene.launch();
-    const { board, atlas } = await files;
+    scene.sea.build();
+    const all = await files, { board, atlas } = all;
     await turn();
     const b = texture(gl, board, gl.SRGB8_ALPHA8, gl.RGBA);
     await turn();
     scene.tex = { board: b, atlas: texture(gl, atlas, gl.SRGB8_ALPHA8, gl.RGBA) };
     await turn();
-    const done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
+    await scene.sea.load(all, turn);
+    await turn();
+    const every = [...Object.values(scene.progs), ...scene.sea.programs()], done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
     if (done) {
-      for (let i = 0; i < 300 && !Object.values(scene.progs).every((p) => gl.getProgramParameter(p.p, done)); i++) await new Promise((r) => setTimeout(r, 16));
+      for (let i = 0; i < 300 && !every.every((p) => gl.getProgramParameter(p.p, done)); i++) await new Promise((r) => setTimeout(r, 16));
     }
-    for (const p of Object.values(scene.progs)) { finish(gl, p); await turn(); }
+    for (const p of every) { finish(gl, p); await turn(); }
+    scene.sea.once();
     return scene;
   }
 
@@ -63,28 +61,16 @@ export class HomeScene implements Scene {
     this.gl = gl;
     this.progs = {
       page: program(gl, S.FULL_VS, S.PAGE_FS), piece: program(gl, S.PIECE_VS, S.PIECE_FS), mark: program(gl, S.MARK_VS, S.MARK_FS),
-      sky: program(gl, S.FULL_VS, S.SKY_FS), sea: program(gl, S.SEA_VS, S.SEA_FS), ship: program(gl, S.SHIP_VS, S.SHIP_FS),
-      rope: program(gl, S.ROPE_VS, S.ROPE_FS), over: program(gl, S.FULL_VS, S.OVER_FS),
     };
+    this.sea = new ShipAtSea(gl, (p) => this.use(p));
   }
 
   private build() {
     const gl = this.gl;
     this.quad = mesh(gl, [[0, 2, new Float32Array([-1, -1, 3, -1, -1, 3])]], new Uint16Array([0, 1, 2]));
     this.solids = this.ring.map((p) => this.solid(p));
-    const N = 96;
+    const N = 40;
     this.marks = mesh(gl, [[0, 2, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])], [1, 4, new Float32Array(N * 4), 1], [2, 4, new Float32Array(N * 4), 1]], new Uint16Array([0, 1, 2, 1, 3, 2]), N, true);
-  }
-
-  private launch() {
-    const gl = this.gl, g = galleon();
-    this.ship = mesh(gl, [[0, 3, g.pos], [1, 3, g.nor], [2, 4, g.is]], g.index);
-    this.ropes = mesh(gl, [[0, 2, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1])], [1, 3, g.from, 1], [2, 3, g.to, 1]], new Uint16Array([0, 1, 2, 1, 3, 2]), g.ropes);
-    // the water, laid out from the camera: close-set where it is near, wider and wider out to the horizon
-    const R = 190, A = 130, at = new Float32Array((R + 1) * (A + 1) * 2), ix = new Uint32Array(R * A * 6);
-    for (let i = 0, o = 0; i <= R; i++) for (let j = 0; j <= A; j++) { at[o++] = 0.25 * Math.pow(2600, Math.pow(i / R, 0.92)); at[o++] = (j / A - 0.5) * 2.5; }
-    for (let i = 0, o = 0; i < R; i++) for (let j = 0; j < A; j++, o += 6) { const a = i * (A + 1) + j, c = a + A + 1; ix.set([a, a + 1, c, a + 1, c + 1, c], o); }
-    this.sea = mesh(gl, [[0, 2, at]], ix);
   }
 
   /** A board cut to its outline: face, back and edge. */
@@ -124,7 +110,7 @@ export class HomeScene implements Scene {
     return best;
   }
 
-  private use(p: Program) {
+  private use(p: Program): Use {
     const gl = this.gl, u = p.u;
     gl.useProgram(p.p);
     return {
@@ -142,22 +128,18 @@ export class HomeScene implements Scene {
     P[10] = -(far + near) / (far - near); P[11] = -1; P[14] = (-2 * far * near) / (far - near);
   }
 
-  /** The height of the sea at a place, by the same swells the shader has. */
-  private water(x: number, z: number, t: number, calm: number) {
-    return S.SWELLS.slice(0, 4).reduce((y, [dx, dz, long, tall]) => { const k = 6.2832 / long; return y + tall * calm * Math.cos(k * (dx * x + dz * z) - Math.sqrt(9.8 * k) * 0.62 * t); }, 0);
-  }
-
   frame(s: number, dt: number, input: Input) {
     const gl = this.gl, L = this.layout, B = PLACES, ring = this.ring, wide = L.w > 960;
     this.clock += dt;
     const T = this.clock, near = gl.drawingBufferWidth / L.w, bright = L.paper[1] > 0.4;
 
     // ---- the ring's own camera is tied to the picture on the first screen, so the two agree to the pixel
-    const again = smooth(B.ring, B.ring + 0.62, s), H = again > 0 ? L.last : L.hero;
+    const again = smooth(B.ring, B.ring + 0.5, s), H = again > 0 ? L.last : L.hero;
     const ringCam = { f: H.h * 1.5, x: H.x + H.w / 2, y: H.y + H.h * 0.555 };
     const roomCam = { f: L.lens, x: L.room.x + L.room.w / 2, y: L.room.y + L.room.h / 2 };
     const came = again > 0 ? 0 : smooth(0, 0.6, s), cam = { f: mix(ringCam.f, roomCam.f, came), x: mix(ringCam.x, roomCam.x, came), y: mix(ringCam.y, roomCam.y, came) };
-    const open = clamp((s - B.open) / 0.42), through = ease((s - B.go) / 0.5), dawn = clamp((s - B.light) / 0.42);
+    const open = clamp((s - B.open) / 0.42), through = ease((s - B.go) / 0.5), dawn = clamp((s - B.light) / 0.32);
+    const air: [number, number] = wide ? [L.air * 0.86, L.air * 2.2] : [L.air * 0.74, L.air * 2.15]; // where the page's colour ends and the sky begins
     const atSea = open > 0 && s < B.ring + 0.12, onPage = through < 0.995 || s > B.ring - 0.02;
 
     // ---- where every piece is
@@ -173,13 +155,15 @@ export class HomeScene implements Scene {
         p: [along(th) * (1 + out * 0.45), floor + (piece.h * k) / 2 + back * rise, -D0 - far * back - out * 6],
         q: euler(input.tiltX * 0.4 * front, 0.5 * Math.sin(th) + front * (0.10 * Math.sin(T * 0.6) * smooth(0, 3, T) + input.tiltY * 0.6), 0),
       };
-      const fog = mix(smooth(0.06, wide ? 0.86 : 0.8, back) * 0.985 + 0.015 * Number(back > 0.8), 1, clamp(out));
+      const fog = mix((wide ? clamp((back - 0.2) / 0.7) ** 2.2 : clamp((back - 0.2) / 0.42) ** 2), 1, clamp(out));
       if (i || again > 0) return { pose: place, k, fog };
       // the ship board comes to you, turns a little, and is gone through
-      const d = mix(roomD, Math.min((9 * roomCam.f) / (L.w * 1.3), (12 * roomCam.f) / (L.h * 1.35)), through), room: Pose = { p: [0, 0, -d], q: qmul(euler(0.03 * Math.sin(T * 0.6) + input.pitch + input.tiltX, 0, 0), euler(0, (0.30 * Math.sin((clamp(s / B.go) - 0.35) * 3.4) + 0.05 * Math.sin(T * 0.5)) * (1 - through) + input.yaw + input.tiltY, 0)) };
+      const d = mix(roomD, Math.min((9 * roomCam.f) / (L.w * 1.3), (12 * roomCam.f) / (L.h * 1.35)), through), room: Pose = { p: [0, 0, -d], q: qmul(euler((0.03 * Math.sin(T * 0.6) + input.pitch + input.tiltX) * (1 - open), 0, 0), euler(0, (0.30 * Math.sin((clamp(s / B.go) - 0.35) * 3.4) + 0.05 * Math.sin(T * 0.5)) * (1 - smooth(0.55, B.open + 0.04, s)) + (input.yaw + input.tiltY) * (1 - open), 0)) };
       return { pose: mixPose(place, room, came), k, fog: fog * (1 - came) };
     });
     const face = poses[0].pose;
+    let horizon = L.h * 0.7;
+    if (atSea) this.sea.run(T);
 
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -193,7 +177,11 @@ export class HomeScene implements Scene {
           gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(x0 * near), Math.floor((L.h - y1) * near), Math.max(1, Math.ceil((Math.max(...xs) - x0) * near) + 2), Math.max(1, Math.ceil((y1 - Math.min(...ys)) * near) + 2));
         }
       }
-      this.drawSea(s, T, roomCam, roomD, through, input);
+      const view = this.view(s, roomCam, face, through, input);
+      this.sea.frame({ view, w: L.w, h: L.h, dpr: near, T, life: smooth(0.98, 1.45, s), dusk: bright ? 0 : 1 });
+      horizon = view.k[3] * view.k[6] + view.k[5] * view.k[8];
+      const ground = smooth(B.go + 0.1, B.sail - 0.1, s);
+      if (ground > 0.002) this.sea.over({ w: L.w, h: L.h, dpr: near, paper: L.paper, air, ground, dawn: 0, dusk: 0, at: [0, 0] });
       gl.disable(gl.SCISSOR_TEST);
     }
 
@@ -216,7 +204,7 @@ export class HomeScene implements Scene {
         at.push(pose.p[0] + 0.3, y - 0.22, pose.p[2] - 0.4, w * k * 0.80, pose.p[0] + 0.1, y - 0.08, pose.p[2] - 0.2, w * k * 0.60);
         look.push(0, (bright ? 0.24 : 0.55) * on, 0.125, 0.7, 0, (bright ? 0.42 : 0.7) * on, 0.035, 0.3);
       });
-      this.lay(at, look, this.P, bright ? [0.050, 0.032, 0.020] : [0.002, 0.0015, 0.001]);
+      this.lay(at, look, this.P, bright ? [0.150, 0.092, 0.052] : [0.002, 0.0015, 0.001]);
 
       gl.enable(gl.DEPTH_TEST);
       const p = this.use(this.progs.piece); p.t('uAtlas', 6, this.tex.atlas); p.t('uShipPic', 7, this.tex.board);
@@ -245,84 +233,29 @@ export class HomeScene implements Scene {
     }
 
     // ---- the light that grows out of the sun until it is the page
-    if (dawn > 0 && again <= 0) this.over(0, dawn);
+    if (dawn > 0 && again <= 0) this.sea.over({ w: L.w, h: L.h, dpr: near, paper: L.paper, air, ground: 1, dawn, dusk: bright ? 0 : 1, at: [L.w * 0.6, horizon] });
     gl.bindVertexArray(null);
   }
 
-  /** The plain ground behind the words, or the light that ends the voyage. */
-  private over(bench: number, dawn: number) {
-    const gl = this.gl, L = this.layout;
-    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    const o = this.use(this.progs.over);
-    o.f('uView', L.w, L.h); o.f('uDpr', gl.drawingBufferWidth / L.w); o.f('uInk', ...INK); o.f('uPaper', ...L.paper); o.f('uFlash', ...(L.paper[1] > 0.4 ? [1.0, 0.72, 0.42] : [0.34, 0.15, 0.05]));
-    o.f('uAir', L.air); o.f('uBench', bench); o.f('uDawn', dawn); o.f('uAt', this.sunAt[0], this.sunAt[1]);
-    draw(gl, this.quad);
-    gl.disable(gl.BLEND);
-  }
-
-  private sunAt = [0, 0];
-
-  private drawSea(s: number, T: number, roomCam: { f: number; x: number; y: number }, roomD: number, through: number, input: Input) {
-    const gl = this.gl, L = this.layout, wide = L.w > 960;
-    // ---- the camera. In the window the ship is as large as it is engraved; going through, that turns into the story's own lens.
+  /** The camera at sea. While the board is still there it is the engraving's own, laid on the board so that every line of the ship lies on its engraved one; going through, that turns into the voyage. */
+  private view(s: number, cam: { f: number; x: number; y: number }, face: Pose, through: number, input: Input): View {
+    const L = this.layout, wide = L.w > 960, foot = L.room.y + L.room.h;
+    // ---- on the board: traced pixels, straightened, on the face of the board, through the room's camera
+    const [w, h] = [this.ring[0].w, this.ring[0].h], rim = 0.0075, all = 1 - rim * 2; // the face shows its picture up to a hair from the edge
+    const a = qrot(face.q, [w / (900 * all), 0, 0]), b = qrot(face.q, [0, -h / (1200 * all), 0]), c = add(face.p, qrot(face.q, [-w * (0.5 + rim / all), h * (0.5 + rim / all), 0]));
+    const board = mul3([cam.f, 0, -cam.x, 0, -cam.f, -cam.y, 0, 0, -1], [a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]]), lie = mul3(mul3(board, STRAIGHT), engraving.k);
+    const size = Math.hypot(lie[6], lie[7], lie[8]), on = lie.map((v) => v / size);
+    // ---- the voyage
     let k = 0;
-    while (k < AT.length - 2 && s > AT[k + 1][0]) k++;
-    const t = k + clamp((s - AT[k][0]) / (AT[k + 1][0] - AT[k][0])), run = T * 2.1, calm = 1;
-    let eye = curve(AT.map((a) => a[1]), t), to = curve(AT.map((a) => a[2]), t);
-    if (wide) eye = add(to, mul(add(eye, mul(to, -1)), mix(1, 1.12, through)));
-    const inBoard = (24.2 * ((12 * roomCam.f) / roomD)) / 13.2, cam = { f: mix(inBoard, L.lens, through), x: roomCam.x, y: roomCam.y };
-    eye = [eye[0], Math.max(eye[1], this.water(eye[0] + run, eye[2], T, calm) + 0.75), eye[2]];
-    const view = lookAt(eye, to, [0.018 * Math.sin(T * 0.5), 1, 0]), look = euler((input.tiltX * 0.25 + input.pitch * 0.5 + 0.006 * Math.sin(T * 0.7)) * through, (input.tiltY * 0.3 + input.yaw * 0.35 + 0.010 * Math.sin(T * 0.43)) * through, 0);
-    const cameraQ = qmul(look, view.q), V = poseMatrix({ p: qrot(look, view.p), q: cameraQ }, new Float32Array(16));
-    this.project(cam, 0.12, 700);
-    const PV = times(this.P, V), back = qconj(cameraQ);
-    const sun = qrot(cameraQ, SUN); this.sunAt = sun[2] < -0.05 ? [cam.x + (sun[0] / -sun[2]) * cam.f, cam.y - (sun[1] / -sun[2]) * cam.f] : [L.w * 0.3, L.h * 0.5];
-
-    // ---- the ship rides the swells it lies in
-    const h = (x: number, z: number) => this.water(x + run, z, T, calm), heave = (h(3.5, 0) + h(-3.5, 0) + h(0, 1) + h(0, -1)) / 4;
-    const q: Q4 = qmul(euler(0, 0, Math.atan2(h(3.8, 0) - h(-3.8, 0), 7.6) * 1.25 + 0.012), euler(-0.055 + Math.atan2(h(0, -1.2) - h(0, 1.2), 2.4) * 0.6 + 0.02 * Math.sin(T * 0.8), 0, 0));
-    const M = poseMatrix({ p: [0, heave * 0.8 - 0.06, 0], q }, new Float32Array(16));
-
-    gl.enable(gl.DEPTH_TEST);
-    const ship = this.use(this.progs.ship);
-    ship.m('uPV', PV); ship.m('uM', M); ship.f('uT', T); ship.f('uSun', ...SUN); ship.f('uEye', ...eye); ship.f('uLamp', 1.3);
-    draw(gl, this.ship);
-
-    const sea = this.use(this.progs.sea), way = norm([to[0] - eye[0], 0, to[2] - eye[2]]);
-    sea.m('uPV', PV); sea.f('uEye', ...eye); sea.f('uWay', way[0], way[2]); sea.f('uT', T); sea.f('uRun', run); sea.f('uCalm', calm); sea.f('uSun', ...SUN); sea.f('uShipY', heave);
-    draw(gl, this.sea);
-
-    // the sky last, and only where nothing stands before it
-    const sky = this.use(this.progs.sky);
-    const r = [qrot(back, [1, 0, 0]), qrot(back, [0, 1, 0]), qrot(back, [0, 0, 1])];
-    sky.f('uView', L.w, L.h); sky.f('uCam', cam.f, cam.x, cam.y); sky.f('uDpr', gl.drawingBufferWidth / L.w); sky.f('uSun', ...SUN); sky.f('uT', T);
-    if (this.progs.sky.u.uLook) gl.uniformMatrix3fv(this.progs.sky.u.uLook, false, [...r[0], ...r[1], ...r[2]]);
-    gl.depthFunc(gl.LEQUAL); gl.depthRange(1, 1); draw(gl, this.quad); gl.depthRange(0, 1); gl.depthFunc(gl.LESS);
-
-    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
-    const rope = this.use(this.progs.rope);
-    rope.m('uPV', PV); rope.m('uM', M); rope.f('uView', L.w, L.h); rope.f('uThick', wide ? 0.8 : 0.7); rope.f('uSeen', 1);
-    draw(gl, this.ropes);
-
-    // spray, thrown up where the bow meets the water
-    const at: number[] = [], how: number[] = [], bow = h(5.2, 0);
-    for (let i = 0; i < 70; i++) {
-      const life = 1.15, born = (i * 0.618) % 1, a = (T / life + born) % 1, n = Math.floor(T / life + born), rnd = (j: number) => { const x = Math.sin(i * 12.9 + n * 7.7 + j * 78.2) * 43758.5; return x - Math.floor(x); };
-      const side = i % 2 ? 1 : -1, w = a * life, up = 1.0 + 2.6 * rnd(1), kick = clamp(0.55 + 2.2 * (h(5.2, 0) - heave));
-      const p: V3 = [4.9 - 0.5 * rnd(2) - w * (1.4 + rnd(3)), bow + 0.05 + up * w - 3.2 * w * w, side * (0.25 + w * (0.9 + 1.4 * rnd(4)))];
-      const c = add(qrot(cameraQ, p), qrot(look, view.p));
-      if (c[2] > -0.5) continue;
-      at.push(...c, 0.05 + 0.22 * a * (0.5 + rnd(5))); how.push(1, 0.34 * kick * Math.sin(Math.PI * Math.min(1, a * 1.15)) * (0.4 + 0.6 * rnd(6)), 1, 0);
-    }
-    this.lay(at, how, this.P, [0, 0, 0]);
-    gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
-    // the words stand on plain colour, so the sky ends before them
-    const bench = smooth(PLACES.go + 0.1, PLACES.sail - 0.1, s) * (1 - smooth(PLACES.light + 0.05, PLACES.light + 0.3, s));
-    if (bench > 0.002) this.over(bench, 0);
-    gl.disable(gl.BLEND);
+    while (k < SHOTS.length - 2 && s > SHOTS[k + 1][0]) k++;
+    const t = k + clamp((s - SHOTS[k][0]) / (SHOTS[k + 1][0] - SHOTS[k][0])), [far, turn, up] = curve(SHOTS.map((q) => q[1]), t), [x, , long] = curve(SHOTS.map((q) => q[2]), t);
+    const scale = Math.min((L.w * 1.04) / 1120, (foot - L.air - (wide ? 104 : 130)) / (wide ? 1440 : 1400)), way = ((42 + turn + (input.yaw * 0.35 + input.tiltY * 0.3) * 57) * Math.PI) / 180;
+    const eye: V3 = [x + far * Math.cos(way), Math.max(up, 2.2), far * Math.sin(way)], water = foot - Math.max(88, L.h * (wide ? 0.1 : 0.14)), horizon = water - 180 * scale + (far < 100 ? (100 - far) * 0.0012 * L.h : 0);
+    const free = level(eye, [x, 0, 0], 3900 * scale * long, L.w / 2, horizon - input.pitch * 40);
+    return { eye: [0, 1, 2].map((i) => mix(engraving.eye[i], free.eye[i], through)) as V3, k: on.map((v, i) => mix(v, free.k[i], through)) };
   }
 
-  /** Flat marks: soft shadows, or spray. */
+  /** The soft shadows under the pieces. */
   private lay(at: number[], look: number[], P: Float32Array, ink: V3) {
     const n = at.length / 4, gl = this.gl;
     if (!n) return;
@@ -336,9 +269,3 @@ export class HomeScene implements Scene {
 
   dispose() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 }
-
-const times = (a: Float32Array, b: Float32Array) => {
-  const o = new Float32Array(16);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
-  return o;
-};

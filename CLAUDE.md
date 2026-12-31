@@ -162,6 +162,10 @@ seam it plugs into.
   - Any new page in this style runs on `stage-engine.ts` (scroll, pace, loading, fingers, pictures instead of 3D) and
     brings a `Scene`, a `Story` and its layout. The homepage is the first: `HomeStage`, `home-scene`, `home-shaders`,
     `home-story` (what is said, where each part sits, and the pieces in the ring), textures in `public/three-d/home`.
+    The sea is `sea-scene` and `sea-shaders`: the ship is a picture rendered from the engraving's own camera, laid back in
+    space by the distances beside it (`web-3d/ship` in mozartlaser-work), so it lies on the engraved lines of the board.
+  - Files under `public/three-d` are kept by the browser for good, so ask for them through `stamped()`: a changed file gets
+    a new address by itself. Without that a phone went on showing an old picture under the same name.
     `BookmarkStage` is the older copy of the same rules, for the Adventurer's page alone.
   - Every other piece's page is the same code: `PiecePage`, `PieceStage` and `piece-scene`. What is its own is a world in
     `piece-worlds.ts` (camera, light, sky, what stands up), its words in `piece-stories.ts`, and its files in

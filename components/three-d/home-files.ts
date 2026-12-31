@@ -3,11 +3,11 @@
 import { stamped } from './stamped';
 import type { Picture } from './start';
 
-export type Files = Record<'board' | 'atlas', Picture>;
+export type Files = Record<'board' | 'atlas' | 'ship' | 'relief' | 'sky', Picture> & { ropes: Int16Array };
 
 /** AVIF where the browser can unpack it, WebP where it can't. */
-const picture = async (name: string): Promise<Picture> => {
-  for (const kind of ['avif', 'webp']) {
+const picture = async (name: string, kinds = ['avif', 'webp']): Promise<Picture> => {
+  for (const kind of kinds) {
     try {
       const got = await fetch(stamped('home', `${name}.${kind}`), { cache: 'force-cache' });
       if (got.ok) return await createImageBitmap(await got.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -20,6 +20,9 @@ const picture = async (name: string): Promise<Picture> => {
 };
 
 export const fetchHome = async (): Promise<Files> => {
-  const [board, atlas] = await Promise.all([picture('board'), picture('atlas')]);
-  return { board, atlas };
+  const [board, atlas, ship, relief, sky, ropes] = await Promise.all([
+    picture('board'), picture('atlas'), picture('ship'), picture('relief', ['webp']), picture('sky'),
+    fetch(stamped('home', 'ropes.bin'), { cache: 'force-cache' }).then((r) => r.arrayBuffer()),
+  ]);
+  return { board, atlas, ship, relief, sky, ropes: new Int16Array(ropes) };
 };
