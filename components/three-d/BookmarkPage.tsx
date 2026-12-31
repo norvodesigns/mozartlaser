@@ -8,7 +8,7 @@ import { reveal } from '@/lib/reveal';
 import { plainText } from '@/lib/seo';
 import { SHIPPING_CENTS, tierFor } from '@/lib/shipping';
 import { BookmarkStage } from './BookmarkStage';
-import { HERE, LOW, PLAIN } from './page-bits';
+import { HERE, LEAN, LOW, PLAIN } from './page-bits';
 import { PhotoStrip } from './PhotoStrip';
 import { QuickAdd } from './QuickAdd';
 
@@ -73,7 +73,7 @@ export function BookmarkPage({ product, picks, live }: { product: Product; picks
         shippingLine={`+ ${shipping} shipping`}
         counted={live}
       />
-      <script dangerouslySetInnerHTML={{ __html: LOW }} />
+      <script dangerouslySetInnerHTML={{ __html: `${LOW};${LEAN}` }} />
 
       <section className="section section--sunken voices" aria-labelledby="voices">
         <div className="wrap">
