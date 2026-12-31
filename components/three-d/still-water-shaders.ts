@@ -23,8 +23,8 @@ vec3 sky(vec2 d, float soft){
 vec2 rings(vec2 p, out float near){
   vec2 s = vec2(0.); near = 99.;
   for (int i = 0; i < ${FEET}; i++) {
-    vec4 e = uFeet[i]; vec2 ab = e.zw-e.xy, q = p-e.xy-ab*clamp(dot(p-e.xy, ab)/max(dot(ab, ab), 1e-3), 0., 1.); float d = length(q)+1e-3; near = min(near, d);
-    s += q/d*uStir[i]*(cos(d*2.6-uT*2.3)*exp(-d*.20)+.6*cos(d*4.7-uT*3.4+1.)*exp(-d*.42))*smoothstep(0., .5, d);
+    vec4 e = uFeet[i]; vec2 ab = e.zw-e.xy, q = p-e.xy-ab*clamp(dot(p-e.xy, ab)/max(dot(ab, ab), 1e-3), 0., 1.); float d = length(q)+1e-3; near = min(near, d-min(uStir[i], 0.)); // less than none: it has been lifted out
+    s += q/d*max(uStir[i], 0.)*(cos(d*2.6-uT*2.3)*exp(-d*.20)+.6*cos(d*4.7-uT*3.4+1.)*exp(-d*.42))*smoothstep(0., .5, d);
   }
   return s;
 }

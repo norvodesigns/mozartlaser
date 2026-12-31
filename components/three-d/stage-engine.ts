@@ -255,7 +255,11 @@ export function runStage(o: Options): () => void {
       if (Math.abs(goal - near) < 0.0004) near = goal;
       leaning = near !== 1;
       book.style.transform = leaning ? `scale(${near.toFixed(4)})` : '';
-    } else if (leaning && s > 0.6) { leaning = false; near = 1; book.style.transform = ''; refit(); }
+    } else if (leaning) {
+      // or until the page is back at the top, where it goes back to its place under the words
+      if (s > 0.6) near = 1; else if (target <= 0) near = Math.abs(near - 1) < 0.002 ? 1 : 1 + (near - 1) * Math.exp(-dt * 6);
+      if (s > 0.6 || target <= 0) { leaning = near !== 1; book.style.transform = leaning ? `scale(${near.toFixed(4)})` : ''; fit(); }
+    }
     if (waits(now)) return;
     const from = s, said = lines[line], left = said ? said.hold - (now - since) / 1000 : 0;
     const reading = target > s && left > 0, next = reached(s) + 1;
@@ -551,7 +555,7 @@ export function runStage(o: Options): () => void {
   cv.addEventListener('webglcontextlost', onLost);
   cv.addEventListener('webglcontextrestored', onBack);
   read();
-  near = opens ? 1 : closer(performance.now());
+  near = closer(performance.now());
   // A page that comes back part of the way down starts there. One that was flicked before this ran starts at the start.
   const came = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
   if (came && came.type !== 'navigate') s = target;
