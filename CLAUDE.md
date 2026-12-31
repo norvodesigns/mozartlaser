@@ -92,6 +92,11 @@ See the motion rule below.
   marks into a surface that will last, so they can enjoy it every day. "Luxury" is
   his word and allowed; use it sparingly. Copy on every page, the blog and every
   product description should carry this.
+- **Words** (Caleb, 31 December 2026: "the copy on all the pages needs a lot of work", "Kids are not the audience. This is a luxury,
+  minimalist brand"): each line says one true thing about the piece, its wood, how the mark is made, whose hand finishes it or how it
+  is used. The picture does the dreaming; no riddles, jokes or coyness. No line that tells people they will pay more, no counters
+  ("100%", "∞"), no eyebrow line over every section. Buttons: "Have one made" for custom work, "See every piece" for the shop.
+  The 3D homepage's own sections are in `components/three-d/HomeBelow.tsx`; the live homepage keeps `HomeSections` until it is replaced.
 
 ## Stack
 

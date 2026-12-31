@@ -6,7 +6,10 @@ import { reveal } from '@/lib/reveal';
 
 type State = 'idle' | 'sending' | 'ok' | 'error';
 
-export function Newsletter() {
+const TITLE = 'Stay in the loop & get 5% off';
+const TEXT = 'Early access to new products and exclusive discounts. Enter your email for a 5% off coupon.';
+
+export function Newsletter({ title = TITLE, text = TEXT }: { title?: string; text?: string }) {
   const id = useId();
   const [email, setEmail] = useState('');
   const [state, setState] = useState<State>('idle');
@@ -35,11 +38,8 @@ export function Newsletter() {
   return (
     <section className="signup" aria-labelledby={`${id}-heading`} {...reveal('stagger')}>
       <div>
-        <h2 id={`${id}-heading`}>Stay in the loop &amp; get 5% off</h2>
-        <p>
-          Early access to new products and exclusive discounts. Enter your email for a
-          5% off coupon.
-        </p>
+        <h2 id={`${id}-heading`}>{title}</h2>
+        <p>{text}</p>
       </div>
       <div>
         <form onSubmit={onSubmit} noValidate>

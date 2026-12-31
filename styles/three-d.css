@@ -364,6 +364,8 @@ html:has(.story--home[data-mode="live"]:not([data-past]) .stage__canvas:hover), 
 
 .under { padding-top: var(--space-7); }
 .under__blurb { margin: 0 auto var(--space-6); text-align: center; }
+.under__note { margin: var(--space-7) 0 0; color: var(--ink-muted); }
+.under__note a { color: var(--ink); }
 
 @media (min-width: 961px) {
   .story--home { --size: 64px; --say: var(--space-6); --foot: 152px; --stop: calc(var(--tall) * .484); }
