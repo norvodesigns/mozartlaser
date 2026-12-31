@@ -161,6 +161,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing on the sill of an open window by a misty sea, with a spyglass and a white feather: a tall ship with a swan’s neck for a prow, engraved in poplar.',
     also: ['ship', 'walden-plaque', 'historia-bookmark', 'golden-gate-bridge'],
   },
+  'round-door-plaque': {
+    title: ['A Home in', 'the Ground'],
+    lines: [{ from: 0.54, to: 1.12, words: ['The gate is', ['open.']], night: true }, { from: 1.22, to: 1.8, words: ['Mind the', ['roses.']], night: true }, { from: 1.94, to: 2.54, words: ['Somebody’s put the kettle', ['on.']], night: true }, { from: 2.7, to: 3.26, words: ['Come in, sit', ['down.']], night: true }, { from: 3.7, to: 99, words: ['You’re', ['home.']] }],
+    drawn: [[0.62, 1.42], [2.02, 2.5], [2.76, 3.14]], end: 4.05, heavy: 1.7, computer: true,
+    alt: 'on the shelf over a hearth beside a jug of foxgloves and roses, in the last sun through a round window: a round door in a grassy hill, with an old oak, a garden gate and lanterns, engraved in poplar.',
+    also: ['walden-plaque', 'lamp-post-bookmark', 'rose-on-cross', 'custom-coaster'],
+  },
   'dragon-coin': {
     title: ['Book Dragon', 'coin'],
     lines: [{ from: 0.46, to: 0.98, words: ['Somebody’s still', ['up.']], night: true }, { from: 1.16, to: 1.62, words: ['Some dragons keep', ['gold.']], night: true }, { from: 1.76, to: 2.28, words: ['This one keeps', ['books.']], night: true }, { from: 2.52, to: 3.0, words: ['One more', ['chapter.']], night: true }, { from: 3.42, to: 99, words: ['Up all night', ['again.']] }],
@@ -265,5 +272,6 @@ export const WHY: Record<string, string> = {
   'custom-coaster': 'Four coasters with a design of your own.',
   'celtic-cross': 'One endless knot, on a board for the kitchen.',
   'ship-plaque': 'A tall ship with a swan’s neck for a prow, under full sail.',
+  'round-door-plaque': 'A round door in a hill, with smoke from the chimney.',
   'walden-plaque': 'Thoreau’s reason for going to the woods, over a row of small pines.',
 };

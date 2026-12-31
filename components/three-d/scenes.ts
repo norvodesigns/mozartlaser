@@ -23,6 +23,7 @@ const OWN: Record<string, Own> = {
   'celtic-cross': { code: () => import('./knot-scene').then((m) => m.KnotScene), first: ['cord'] },
   'walden-plaque': { code: () => import('./walden-scene').then((m) => m.WaldenScene), first: ['pines'] },
   'ship-plaque': { code: () => import('./swan-scene').then((m) => m.SwanScene), first: [] },
+  'round-door-plaque': { code: () => import('./den-scene').then((m) => m.DenScene), first: ['plants'] },
   ship: { code: () => import('./squall-scene').then((m) => m.SquallScene), first: ['bare', 'cut', 'lines', 'knife'] },
   train: { code: () => import('./loco-scene').then((m) => m.LocoScene) },
 };
