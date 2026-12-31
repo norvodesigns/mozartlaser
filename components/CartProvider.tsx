@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { startCheckout } from '@/lib/checkout';
 import { countShop, countShopLines } from '@/lib/count';
+import { metaCart, metaTrack } from '@/lib/meta';
 
 export type CartItem = {
   /** Stable key for the line. Stripe id where there is one, else a made id. */
@@ -124,6 +125,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCheckoutState('idle');
     setIsOpen(true);
     countShop('add_to_cart', item.slug);
+    metaTrack('AddToCart', metaCart([{ slug: item.slug, price: item.price, quantity: 1 }]));
   }, []);
 
   const setQuantity = useCallback((id: string, quantity: number) => {
@@ -145,6 +147,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const url = await startCheckout(items);
       if (url) {
         countShopLines('checkout_start', items);
+        metaTrack('InitiateCheckout', metaCart(items));
         window.location.href = url;
         return;
       }

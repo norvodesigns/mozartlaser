@@ -41,7 +41,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
     <>
       <ProductData product={product} />
 
-      <CountView slug={product.slug} />
+      <CountView slug={product.slug} price={product.price} />
 
       <section className="wrap section">
         <div className="pdp">

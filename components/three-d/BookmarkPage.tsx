@@ -61,7 +61,7 @@ export function BookmarkPage({ product, picks, live }: { product: Product; picks
 
   return (
     <>
-      {live ? <CountView slug={product.slug} /> : null}
+      {live ? <CountView slug={product.slug} price={product.price} /> : null}
       <style>{HERE}</style>
       <noscript>
         <style>{PLAIN}</style>

@@ -9,6 +9,7 @@ import { EmailFlyout } from '@/components/EmailFlyout';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { JsonLd } from '@/components/JsonLd';
+import { MetaPixel } from '@/components/MetaPixel';
 import { MOTION_SCRIPT } from '@/lib/motion';
 import { organizationSchema, websiteSchema } from '@/lib/seo';
 import { SITE_URL } from '@/lib/site';
@@ -102,6 +103,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </CartProvider>
         <Analytics />
         <SpeedInsights />
+        {/* Meta's pixel for the ads: pieces, prices and page views only.
+            Left out on the same pages and browsers as Norvo Studio. */}
+        <MetaPixel />
         {/* Website traffic in Norvo Studio: who is on the site right now,
             where visitors are, how they found it, hour by hour. No cookies;
             a visit is a random code the tab keeps until it closes. It also
