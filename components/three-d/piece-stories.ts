@@ -138,6 +138,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing side by side on a white hearth: the moon in dark stained poplar, the Golden Gate Bridge, and Big Ben, each engraved on a plaque of its own.',
     also: ['moon', 'golden-gate-bridge', 'big-ben-plaque', 'catalina'],
   },
+  'np-coasters': {
+    title: ['National Parks', 'Coasters'],
+    lines: [{ from: 0.42, to: 1.02, words: ['Up before the', ['sun.']] }, { from: 1.96, to: 2.44, words: ['The canyon by', ['noon.']] }, { from: 2.78, to: 3.3, words: ['In camp by', ['dark.']], night: true }, { from: 3.6, to: 4.18, words: ['Old Faithful, on', ['time.']], hold: 2 }, { from: 4.44, to: 99, words: ['Your coffee’s still', ['warm.']] }],
+    drawn: [[0.3, 0.86], [1.15, 1.5], [1.86, 2.3], [2.7, 3.16], [3.54, 3.94]], end: 4.62, heavy: 2.62,
+    alt: 'leaning on a porch above Zion’s valley at sunrise, beside a mug of coffee: Zion, the Grand Canyon and Yellowstone, engraved on round wooden coasters, with the fourth one under the mug.',
+    also: ['landmarks-of-aviation', 'custom-coaster', 'golden-gate-bridge', 'moon'],
+  },
   'rose-on-cross': {
     title: ['Cross with', 'John 14:27'],
     lines: [{ from: 0.42, to: 0.94, words: ['Old wood, and one', ['rose.']] }, { from: 1.4, to: 1.98, words: ['Some nights are', ['long.']], night: true }, { from: 2.24, to: 2.9, words: ['And then,', ['morning.']], night: true }, { from: 3.5, to: 99, words: ['Peace, left with', ['you.']] }],

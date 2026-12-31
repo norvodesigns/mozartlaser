@@ -75,6 +75,19 @@ export class Solid {
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; this.i.push(a, b, d, a, d, c); }
     return this;
   }
+  /** The same for a surface that takes long to work out: every point is asked for once. `paint` may differ from point to point. */
+  skin(n: number, m: number, at: (i: number, j: number) => V3, paint: Paint | ((p: V3, i: number, j: number) => Paint), up: 1 | -1 = 1) {
+    const base = this.p.length / 3, all: V3[] = [];
+    for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) all.push(at(i, j));
+    const get = (i: number, j: number) => all[Math.min(m, Math.max(0, j)) * (n + 1) + Math.min(n, Math.max(0, i))];
+    for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
+      const p = get(i, j);
+      this.p.push(...p); this.c.push(...(typeof paint === 'function' ? paint(p, i, j) : paint));
+      this.n.push(...mul(norm(cross(sub(get(i + 1, j), get(i - 1, j)), sub(get(i, j + 1), get(i, j - 1)))), up));
+    }
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; this.i.push(a, b, d, a, d, c); }
+    return this;
+  }
   /** Takes in what another one is made of, moved, turned about its upright and made smaller or larger. */
   add(o: Solid, at: V3, turn = 0, size = 1) {
     const base = this.p.length / 3, c = Math.cos(turn), s = Math.sin(turn);
