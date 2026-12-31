@@ -1,5 +1,6 @@
 // What a piece needs before its 3D can start, fetched beside the code. This part comes with the page.
 
+import { stamped } from './stamped';
 import type { Picture } from './start';
 
 /** Measured off the piece's own photographs by web-3d/pieces in mozartlaser-work. Lengths in the piece's units. */
@@ -43,13 +44,12 @@ const picture = async (src: string): Promise<Picture> => {
 };
 
 export const fetchPiece = async (slug: string, photo: HTMLImageElement): Promise<PieceFiles> => {
-  const at = `/three-d/${slug}`;
   const own = async (): Promise<Picture> => {
     try { return await createImageBitmap(photo, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { return photo; }
   };
   const [data, wood, lines, maps, page, there] = await Promise.all([
-    fetch(`${at}/piece.json`, { cache: 'force-cache' }).then((r) => r.json() as Promise<PieceData>),
-    ...['wood', 'lines', 'maps', 'page'].map((n) => picture(`${at}/${n}.webp`)), own(),
+    fetch(stamped(slug, 'piece.json'), { cache: 'force-cache' }).then((r) => r.json() as Promise<PieceData>),
+    ...['wood', 'lines', 'maps', 'page'].map((n) => picture(stamped(slug, `${n}.webp`))), own(),
   ] as const) as [PieceData, Picture, Picture, Picture, Picture, Picture];
   return { data, wood, lines, maps, page, photo: there };
 };

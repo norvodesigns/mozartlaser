@@ -1,5 +1,19 @@
 /** @type {import('next').NextConfig} */
 
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+
+// A stamp for each folder of 3D files, made from what is in it, so a changed file gets a new address and no
+// browser goes on using the one it kept (components/three-d/stamped.ts). Worked out once, when the site is built.
+const THREE_D = 'public/three-d';
+const stamps = existsSync(THREE_D)
+  ? Object.fromEntries(readdirSync(THREE_D, { withFileTypes: true }).filter((d) => d.isDirectory()).map(({ name }) => {
+      const sum = createHash('sha1');
+      for (const file of readdirSync(`${THREE_D}/${name}`).sort()) sum.update(file).update(readFileSync(`${THREE_D}/${name}/${file}`));
+      return [name, sum.digest('hex').slice(0, 8)];
+    }))
+  : {};
+
 // The old site was a folder of .html files served by GitHub Pages. Those URLs
 // are indexed and linked, so each one moves permanently to its new route.
 const legacyRedirects = [
@@ -222,6 +236,7 @@ const legacyRedirects = [
 
 const nextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_THREE_D: JSON.stringify(stamps) },
   images: {
     // AVIF first: the catalogue is cut-out photography on a transparent
     // ground, where AVIF's alpha is a fraction of WebP's, and on a phone the

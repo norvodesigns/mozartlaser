@@ -1,8 +1,8 @@
 // The homepage's pictures for the 3D, fetched beside its code. This part comes with the page.
 
+import { stamped } from './stamped';
 import type { Picture } from './start';
 
-const BASE = '/three-d/moon';
 const LATER = ['near', 'sky', 'atlas'] as const;
 export type First = Record<'photo' | 'page' | 'face' | 'light' | 'height', Picture> & { later: [typeof LATER[number], Promise<Picture>][] };
 
@@ -10,12 +10,12 @@ export type First = Record<'photo' | 'page' | 'face' | 'light' | 'height', Pictu
 const picture = async (name: string): Promise<Picture> => {
   for (const kind of ['avif', 'webp']) {
     try {
-      const got = await fetch(`${BASE}/${name}.${kind}`, { cache: 'force-cache' });
+      const got = await fetch(stamped('moon', `${name}.${kind}`), { cache: 'force-cache' });
       if (got.ok) return await createImageBitmap(await got.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     } catch { /* an older browser: the next kind, or the ordinary way below */ }
   }
   const i = new Image();
-  i.src = `${BASE}/${name}.webp`;
+  i.src = stamped('moon', `${name}.webp`);
   await i.decode();
   return i;
 };
