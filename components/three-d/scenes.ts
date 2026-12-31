@@ -1,9 +1,16 @@
 // Which scene draws which piece. Each scene's code is a file of its own, so a page fetches only what it draws. Most pieces
 // are a plan that piece-scene plays (piece-worlds); a few have a scene to themselves.
 
+import { fetchBoard, type BoardFiles } from './kit-files';
 import { fetchMoon } from './moon-files';
 import { fetchPiece } from './piece-files';
 import type { Scene, Turn } from './stage-engine';
+
+type Own = { code: () => Promise<{ load(gl: WebGL2RenderingContext, files: Promise<BoardFiles>, turn: Turn): Promise<Scene> }>; first?: string[]; later?: string[] };
+/** The pieces with a scene of their own that is built on the kit, and the pictures each needs besides the kit's. */
+const OWN: Record<string, Own> = {
+  'golden-gate-bridge': { code: () => import('./gate-scene').then((m) => m.GateScene) },
+};
 
 /** Fetches a piece's pictures beside its code. `here` is called once the pictures have arrived. */
 export async function openScene(slug: string, gl: WebGL2RenderingContext, photo: HTMLImageElement, turn: Turn, here: () => void): Promise<Scene> {
@@ -12,6 +19,12 @@ export async function openScene(slug: string, gl: WebGL2RenderingContext, photo:
     const got = fetchMoon(photo);
     got.then(here, none);
     return (await import('./moon-scene')).MoonScene.load(gl, got, turn);
+  }
+  const own = OWN[slug];
+  if (own) {
+    const got = fetchBoard(slug, photo, own.first ?? [], own.later);
+    got.then(here, none);
+    return (await own.code()).load(gl, got, turn);
   }
   const got = fetchPiece(slug, photo);
   got.then(here, none);

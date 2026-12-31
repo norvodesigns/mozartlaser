@@ -12,9 +12,10 @@ import {
 import { Cord } from './piece-cord';
 import type { Map as Name, PieceData, PieceFiles } from './piece-files';
 import * as S from './piece-shaders';
-import { WORLDS, type Look, type Shot, type Track, type World } from './piece-worlds';
+import { WORLDS, type Look, type Shot, type World } from './piece-worlds';
 import type { Box, Input, Layout, Scene, Turn } from './stage-engine';
 import type { Picture } from './start';
+import { glide, much, type Track } from './tracks';
 
 /** How far down the photograph's top edge dissolves on a phone. The same in the stylesheet (.stage__photo img). */
 const SOFT = 36;
@@ -29,37 +30,6 @@ const PLAIN: Look = {
   low: [0, 0, 0], mid: [0, 0, 0], high: [0, 0, 0], band: [0.26, 0.7, 6], sun: [0, 0, 0], sunAt: [0, 0.9, 0.4], stars: 0, cloud: 0, hills: 0, floor: 1,
   key: [0, 0, 0], from: [-0.3, 0.6, 0.7], hi: [0, 0, 0], lo: [0, 0, 0], fog: [0, 0.1],
 };
-
-/** How much there is at this place, eased from one to the next. */
-const much = (track: Track | undefined, s: number, none = 0) => {
-  if (!track) return none;
-  let i = 0;
-  while (i < track.length && s >= track[i][0]) i++;
-  if (i === 0) return track[0][1];
-  if (i === track.length) return track[i - 1][1];
-  const [a, u] = track[i - 1], [b, v] = track[i];
-  return mix(u, v, smooth(a, b, s));
-};
-
-/**
- * A line through points that are reached at their own times. It never swings out past them, and it comes to
- * rest at the ends and wherever `rest` says.
- */
-function glide(at: number[], pts: V3[], rest: boolean[], s: number): V3 {
-  const n = at.length;
-  if (s <= at[0]) return pts[0];
-  if (s >= at[n - 1]) return pts[n - 1];
-  let i = 0;
-  while (s >= at[i + 1]) i++;
-  const h = at[i + 1] - at[i], t = (s - at[i]) / h, t2 = t * t, t3 = t2 * t;
-  const lean = (k: number, c: 0 | 1 | 2) => {
-    if (k <= 0 || k >= n - 1 || rest[k]) return 0;
-    const h0 = at[k] - at[k - 1], h1 = at[k + 1] - at[k], a = (pts[k][c] - pts[k - 1][c]) / h0, b = (pts[k + 1][c] - pts[k][c]) / h1;
-    return a * b <= 0 ? 0 : (3 * (h0 + h1)) / ((2 * h1 + h0) / a + (h1 + 2 * h0) / b);
-  };
-  const one = (c: 0 | 1 | 2) => (2 * t3 - 3 * t2 + 1) * pts[i][c] + (t3 - 2 * t2 + t) * h * lean(i, c) + (3 * t2 - 2 * t3) * pts[i + 1][c] + (t3 - t2) * h * lean(i + 1, c);
-  return [one(0), one(1), one(2)];
-}
 
 /** The camera of a pose, on the piece: where it is, the point on the piece's face it looks at, and its up. */
 type Eye = { eye: V3; to: V3; up: V3 };

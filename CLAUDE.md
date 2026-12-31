@@ -179,7 +179,10 @@ seam it plugs into.
     gets old fast"): `PiecePage`, `PieceStage` and `piece-scene`, which plays any plan. What is a piece's own is its plan in `piece-worlds.ts`
     (camera, light, sky, what happens when), its words in `piece-stories.ts`, and its files in `public/three-d/<slug>`, traced off its own
     photos by `web-3d/pieces` in mozartlaser-work. Lines must fit 390 px at 7.1vw.
-  - A piece that needs more than a plan has a scene of its own: `scenes.ts` says which (the moon plaque flies over its craters in `moon-scene`).
+  - A piece that needs more than a plan has a scene of its own: `scenes.ts` says which. The moon plaque flies over its craters in `moon-scene`;
+    the others are built on `kit.ts` (`Stand`: the photograph's camera, the piece's face and edge, the room, the strip for the words) and bring a world of their own,
+    e.g. `gate-scene`, `gate-build` (the bridge at its real size) and `gate-shaders`. `solid.ts` builds things out of boxes, beams and wires; `tracks.ts` says how much of what there is when.
+    The world stands exactly where the engraving has it at the moment the wood gives way, so work out the engraving's own camera first (`web-3d/boards/gate.py` in mozartlaser-work).
   - A piece's words stand on a strip in the page's own colour, or the night's where a line says `night`; `under()` in `piece-stories.ts` says which
     for a drawn picture, and `piece-layout.ts` holds the sizes that the page, the scene and the drawing of the pictures share. After a change
     to a plan, a shader or a texture, draw `story-N` again with `web-3d/lab/stills.js`.

@@ -5,9 +5,7 @@
 
 import { hex } from './hex';
 import type { V3 } from './math';
-
-/** How much of something there is as the story goes on: from which place, how much. Eased in between. */
-export type Track = [place: number, much: number][];
+import type { Track } from './tracks';
 
 /** Where the camera is at a place in the story. It glides on from one to the next without stopping, but rests where it says so. */
 export type Shot = { place: number; rest?: boolean } & (

@@ -89,6 +89,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing on a shelf: the half moon and its craters, engraved in relief in dark stained poplar.',
     also: ['stone-steel-and-sky', 'wanderer-bookmark', 'big-ben-plaque', 'golden-gate-bridge'],
   },
+  'golden-gate-bridge': {
+    title: ['Golden Gate', 'Bridge'],
+    lines: [{ from: 0.42, to: 1.02, words: ['Give the fog a', ['minute.']], night: true }, { from: 1.34, to: 1.94, words: ['There it', ['is.']], night: true }, { from: 2.2, to: 2.95, words: ['Nobody else is', ['up yet.']], night: true }, { from: 3.5, to: 99, words: ['San Francisco, on your', ['shelf.']] }],
+    drawn: [[0.3, 0.72], [1.1, 1.72], [2.05, 2.45]], end: 3.9, heavy: 1.35,
+    alt: 'standing on a white shelf among cedar branches: the bridge, the bay and the hills of San Francisco, engraved in warm poplar.',
+    also: ['stone-steel-and-sky', 'big-ben-plaque', 'catalina', 'moon'],
+  },
 };
 
 /**
@@ -141,4 +148,13 @@ export const WHY: Record<string, string> = {
   'stone-steel-and-sky': 'The same moon with the Golden Gate and Big Ben, a set of three.',
   'big-ben-plaque': 'Every tier of the tower, and both of its clocks.',
   'golden-gate-bridge': 'The bridge, the bay and the hills, in golden poplar.',
+  catalina: 'Avalon Bay with its boats, its palms and the pavilion.',
+  train: 'A steam engine with every bolt and pipe drawn in.',
+  dove: 'A dove in deep relief, with a line from Psalm 46.',
+  'rose-on-cross': 'A cross, a rose, and the words of John 14:27.',
+  'animal-plaque': 'Your own animal, from a photograph you send.',
+  'np-coasters': 'Yosemite, Yellowstone, the Grand Canyon and Zion.',
+  'landmarks-of-aviation': 'The Wright Flyer, Concorde and the 747, under your coffee.',
+  'custom-coaster': 'Four coasters with a design of your own.',
+  'celtic-cross': 'One endless knot, on a board for the kitchen.',
 };
