@@ -16,6 +16,7 @@ const OWN: Record<string, Own> = {
   'animal-plaque': { code: () => import('./pet-scene').then((m) => m.PetScene), first: ['bare'] },
   'rose-on-cross': { code: () => import('./rose-scene').then((m) => m.RoseScene), first: [] },
   'stone-steel-and-sky': { code: () => import('./trio-scene').then((m) => m.TrioScene), first: ['moon', 'ben', 'disc'] },
+  'landmarks-of-aviation': { code: () => import('./wings-scene').then((m) => m.WingsScene), first: ['flyer-bare', 'jumbo', 'jumbo-bare', 'concorde', 'concorde-bare'] },
   'np-coasters': { code: () => import('./parks-scene').then((m) => m.ParksScene), first: ['canyon', 'yellowstone'], later: ['yosemite'] },
   train: { code: () => import('./loco-scene').then((m) => m.LocoScene) },
 };

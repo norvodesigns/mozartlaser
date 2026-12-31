@@ -8,7 +8,7 @@ import * as S from './parks-shaders';
 import { BEDS, CAMP, canyon, colorado, GEYSER, virgin, yellowstone, yosemite, zion, type Park } from './parks-build';
 import { noises, seen, Stand, type Cam, type Light } from './kit';
 import type { BoardFiles } from './kit-files';
-import { FULL_VS } from './kit-shaders';
+import { FULL_VS, MAT_FS } from './kit-shaders';
 import { add, clamp, cross, dot, euler, mix, mix3, mixPose, mul, norm, poseMatrix, qconj, qmul, qrot, smooth, type Pose, type V3 } from './math';
 import { hex } from './hex';
 import type { Input, Turn } from './stage-engine';
@@ -72,7 +72,7 @@ export class ParksScene extends Stand {
     const scene = new ParksScene(gl);
     scene.make('sky', FULL_VS, S.SKY_FS); scene.make('land', S.LAND_VS, S.LAND_FS); scene.make('dark', S.LAND_VS, S.DARK_FS); scene.make('tree', S.TREE_VS, S.TREE_FS); scene.make('treedark', S.TREE_VS, S.TREE_DARK_FS);
     scene.make('jet', S.JET_VS, S.JET_FS); scene.make('puff', S.PUFF_VS, S.PUFF_FS); scene.make('disc', S.DISC_VS, S.DISC_FS); scene.make('eye', S.DISC_VS, S.EYE_FS);
-    scene.make('porch', S.PORCH_VS, S.PORCH_FS); scene.make('steam', FULL_VS, S.STEAM_FS); scene.make('mat', FULL_VS, S.MAT_FS);
+    scene.make('porch', S.PORCH_VS, S.PORCH_FS); scene.make('steam', FULL_VS, S.STEAM_FS); scene.make('mat', FULL_VS, MAT_FS);
     scene.tex.noise = noises(gl);
     await turn();
     scene.things();
@@ -293,10 +293,7 @@ export class ParksScene extends Stand {
       this.blend(true); draw(gl, this.quad); this.blend(false);
     }
     const frame = closing ? smooth(FULL + 0.02, END, s) : 1 - smooth(0.10, 0.55, s);
-    if (frame > 0.002) {
-      const u = this.use('mat'); u.v2('uView', L.w, L.h); u.v1('uDpr', this.dpr); u.v3('uPaper', L.paper); u.v2('uRect', box.x, box.x + box.w); u.v1('uTop', box.y); u.v1('uSoft', !L.air ? 0.001 : closing ? L.air * 0.7 : 36); u.v1('uMuch', frame);
-      this.blend(true); draw(gl, this.quad); this.blend(false);
-    }
+    this.mat(box, closing, frame);
     const night = smooth(2.62, 2.80, s) * (1 - smooth(3.48, 3.64, s));
     this.strip(s, mix3(L.paper, INK, night), closing ? frame : 0);
   }

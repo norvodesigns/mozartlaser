@@ -140,3 +140,8 @@ void main(){
 export const STRIP_FS = `${COMMON}
 uniform vec2 uView, uAir; uniform float uDpr; uniform vec3 uPaper; out vec4 o;
 void main(){ float y = uView.y-gl_FragCoord.y/uDpr; o = vec4(toSrgb(uPaper)+(hash(gl_FragCoord.xy)-.5)/255., uAir.y*(1.-smoothstep(.72, 1.85, y/uAir.x))); }`;
+
+/** For a first picture that a scene draws itself: the page's own colour, where the photograph's box ends. */
+export const MAT_FS = `${COMMON}
+uniform vec2 uView, uRect; uniform vec3 uPaper; uniform float uDpr, uTop, uSoft, uMuch; out vec4 o;
+void main(){ vec2 px = vec2(gl_FragCoord.x/uDpr, uView.y-gl_FragCoord.y/uDpr); float in_ = smoothstep(uRect.x-.5, uRect.x+.5, px.x)*smoothstep(uRect.y+.5, uRect.y-.5, px.x)*smoothstep(0., 1., (px.y-uTop)/uSoft); if (in_ >= 1.) discard; o = vec4(toSrgb(uPaper), (1.-in_)*uMuch); }`;

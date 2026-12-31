@@ -138,6 +138,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing side by side on a white hearth: the moon in dark stained poplar, the Golden Gate Bridge, and Big Ben, each engraved on a plaque of its own.',
     also: ['moon', 'golden-gate-bridge', 'big-ben-plaque', 'catalina'],
   },
+  'landmarks-of-aviation': {
+    title: ['Landmarks', 'of Aviation'],
+    lines: [{ from: 0.44, to: 1.0, words: ['First, twelve', ['seconds.']] }, { from: 1.4, to: 2.0, words: ['Then, across the', ['ocean.']], night: true }, { from: 2.08, to: 2.5, words: ['Faster than', ['sound.']], night: true }, { from: 2.62, to: 3.04, words: ['And once,', ['together.']], night: true }, { from: 3.84, to: 99, words: ['Cleared to', ['land.']] }],
+    drawn: [[0.3, 0.74], [1.2, 1.4], [1.85, 1.92], [2.1, 2.16], [2.64, 2.78]], end: 4.24, heavy: 2.0,
+    alt: 'lying beside a glass of water in the window of a control tower, over a sea of cloud at sunset: the Wright Flyer, Concorde and the 747-400, engraved on round pine coasters.',
+    also: ['np-coasters', 'custom-coaster', 'train', 'moon'],
+  },
   'np-coasters': {
     title: ['National Parks', 'Coasters'],
     lines: [{ from: 0.42, to: 1.02, words: ['Up before the', ['sun.']] }, { from: 1.96, to: 2.44, words: ['The canyon by', ['noon.']] }, { from: 2.78, to: 3.3, words: ['In camp by', ['dark.']], night: true }, { from: 3.6, to: 4.18, words: ['Old Faithful, on', ['time.']], hold: 2 }, { from: 4.44, to: 99, words: ['Your coffee’s still', ['warm.']] }],

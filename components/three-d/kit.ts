@@ -231,6 +231,14 @@ export abstract class Stand implements Scene {
     this.blend(true, true); draw(this.gl, this.face); this.blend(false);
   }
 
+  /** Where a scene draws its first picture itself: the page's colour round the photograph's box, `much` of it. Needs the program `mat`. */
+  protected mat(box: Box, closing: boolean, much: number) {
+    if (much <= 0.002) return;
+    const L = this.layout, u = this.use('mat');
+    u.v2('uView', L.w, L.h); u.v1('uDpr', this.dpr); u.v3('uPaper', L.paper); u.v2('uRect', box.x, box.x + box.w); u.v1('uTop', box.y); u.v1('uSoft', !L.air ? 0.001 : closing ? L.air * 0.7 : SOFT); u.v1('uMuch', much);
+    this.blend(true); draw(this.gl, this.quad); this.blend(false);
+  }
+
   /** Everything dissolves before the line of words, into the flat colour it stands on. */
   protected strip(s: number, colour: V3, back: number) {
     const gl = this.gl, L = this.layout, wide = L.last.w < L.w, on = L.air > 0 ? smooth(0.26, 0.42, s) * (wide ? 1 - smooth(0.4, 0.9, back) : 1) : 0;
@@ -246,17 +254,18 @@ export abstract class Stand implements Scene {
 }
 
 /**
- * What still water shows: the world drawn a second time upside down, at half the sharpness. What is kept is as it looks on the
- * screen, and nothing where the sky is.
+ * A picture drawn on the side, smaller than the screen. It began as what still water shows: the world drawn a second time upside
+ * down, kept as it looks on the screen, and nothing where the sky is. It also holds clouds, which are soft and dear to draw.
  */
 export class Pool {
   readonly tex: WebGLTexture;
   private fb: WebGLFramebuffer; private deep: WebGLRenderbuffer; private w = 0; private h = 0;
-  constructor(private gl: WebGL2RenderingContext) {
+  /** `part`: how much smaller than the screen it is drawn. */
+  constructor(private gl: WebGL2RenderingContext, private part = 2) {
     this.tex = gl.createTexture() as WebGLTexture; this.fb = gl.createFramebuffer() as WebGLFramebuffer; this.deep = gl.createRenderbuffer() as WebGLRenderbuffer;
   }
   begin() {
-    const gl = this.gl, w = Math.max(2, gl.drawingBufferWidth >> 1), h = Math.max(2, gl.drawingBufferHeight >> 1);
+    const gl = this.gl, w = Math.max(2, Math.round(gl.drawingBufferWidth / this.part)), h = Math.max(2, Math.round(gl.drawingBufferHeight / this.part));
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb);
     if (w !== this.w || h !== this.h) {
       this.w = w; this.h = h;
