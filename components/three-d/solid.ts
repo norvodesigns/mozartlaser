@@ -65,6 +65,16 @@ export class Solid {
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = at + j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; this.i.push(a, c, b, b, c, d); }
     return this;
   }
+  /** Any surface given point by point, `at` for i up to n and j up to m. */
+  sheet(n: number, m: number, at: (i: number, j: number) => V3, paint: Paint, up: 1 | -1 = 1) {
+    const base = this.p.length / 3;
+    for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
+      this.p.push(...at(i, j)); this.c.push(...paint);
+      this.n.push(...mul(norm(cross(sub(at(Math.min(n, i + 1), j), at(Math.max(0, i - 1), j)), sub(at(i, Math.min(m, j + 1)), at(i, Math.max(0, j - 1))))), up));
+    }
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; this.i.push(a, b, d, a, d, c); }
+    return this;
+  }
   /** Takes in what another one is made of, moved, turned about its upright and made smaller or larger. */
   add(o: Solid, at: V3, turn = 0, size = 1) {
     const base = this.p.length / 3, c = Math.cos(turn), s = Math.sin(turn);
@@ -77,9 +87,10 @@ export class Solid {
     return this;
   }
 
-  /** Attributes 0 place, 1 which way it faces, 2 paint. */
-  mesh(gl: WebGL2RenderingContext): Mesh {
-    return mesh(gl, [[0, 3, new Float32Array(this.p)], [1, 3, new Float32Array(this.n)], [2, 4, new Float32Array(this.c)]], new Uint32Array(this.i));
+  /** Attributes 0 place, 1 which way it faces, 2 paint; and 3, where there are `many` of it: four numbers for each. */
+  mesh(gl: WebGL2RenderingContext, many?: number[]): Mesh {
+    const own: [number, number, Float32Array, number?][] = [[0, 3, new Float32Array(this.p)], [1, 3, new Float32Array(this.n)], [2, 4, new Float32Array(this.c)]];
+    return mesh(gl, many ? [...own, [3, 4, new Float32Array(many), 1]] : own, new Uint32Array(this.i), many ? many.length / 4 : 0);
   }
 }
 

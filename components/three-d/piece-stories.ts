@@ -96,6 +96,20 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing on a white shelf among cedar branches: the bridge, the bay and the hills of San Francisco, engraved in warm poplar.',
     also: ['stone-steel-and-sky', 'big-ben-plaque', 'catalina', 'moon'],
   },
+  catalina: {
+    title: ['Avalon', 'Bay'],
+    lines: [{ from: 0.42, to: 1.02, words: ['The last boat has', ['gone.']], night: true }, { from: 1.4, to: 2.05, words: ['The lights come', ['on.']], night: true }, { from: 2.35, to: 3.0, words: ['And you don’t have to', ['leave.']], night: true }, { from: 3.55, to: 99, words: ['Avalon, any', ['evening.']] }],
+    drawn: [[0.3, 0.72], [1.15, 1.85], [2.2, 2.85]], end: 3.9, heavy: 1.8,
+    alt: 'leaning on a white candle in front of a lit tree: Avalon Bay with its boats, its palms and the round casino, engraved in golden poplar.',
+    also: ['golden-gate-bridge', 'ship', 'moon', 'dove'],
+  },
+  'big-ben-plaque': {
+    title: ['Big Ben', 'Plaque'],
+    lines: [{ from: 0.42, to: 1.0, words: ['Two o’clock in', ['London.']] }, { from: 1.42, to: 2.08, words: ['Blink, and it’s', ['evening.']], night: true }, { from: 2.28, to: 2.92, words: ['The hours go', ['by.']], night: true }, { from: 3.5, to: 99, words: ['Here it stays', ['two o’clock.']] }],
+    drawn: [[0.3, 0.72], [1.2, 1.96], [2.18, 2.48]], end: 4.05, heavy: 2.05,
+    alt: 'standing on a shelf against a gilded frame under a pine branch: the clock tower seen from below, both its dials at two o’clock, engraved in pale poplar.',
+    also: ['golden-gate-bridge', 'stone-steel-and-sky', 'moon', 'train'],
+  },
 };
 
 /**

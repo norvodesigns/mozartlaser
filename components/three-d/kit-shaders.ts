@@ -44,27 +44,29 @@ uniform vec4 uCover;                          // where the photograph's corner s
 uniform vec3 uPaper, uCam, uSunAt, uTint, uFlatA, uFlatB, uHalf;
 uniform mat4 uBoard, uRest;
 uniform mat3 uTo;
+uniform vec3 uLampCol; uniform vec4 uLampAt;    // a small lamp in the photograph: where on the stage, how far it reaches, and how much
 out vec4 o;
 void main(){
   vec2 px = vec2(gl_FragCoord.x/uDpr, uView.y-gl_FragCoord.y/uDpr);
   vec3 ray = vec3((px.x-uCam.y)/uCam.x, -(px.y-uCam.z)/uCam.x, -1.), room = uPaper;
   if (uPlate > 0.) {
     vec3 n = uBoard[2].xyz, at = uBoard[3].xyz;
-    vec2 uv = (px-uCover.xy)/uCover.z/uPhotoSize; uv.y = abs(uv.y);   // the wall goes on above the photograph's edge
+    vec2 uv = (px-uCover.xy)/uCover.z/uPhotoSize; uv.y = abs(uv.y); float past = 0.;   // the wall goes on above the photograph's edge
     if (uRoam > 0.) {
       vec3 q = ray*(dot(at, n)/min(dot(ray, n), -.02))-at; vec2 l = vec2(dot(q, uBoard[0].xyz), dot(q, uBoard[1].xyz));
       vec3 h = uTo*vec3(l.x/(2.*uHalf.x)+.5, .5-l.y/(2.*uHalf.y), 1.); vec2 w = h.xy/max(h.z, .05)/uPhotoSize; uv = mix(uv, 1.-abs(1.-abs(w)), uRoam);
+      vec2 b = max(-w, w-1.); past = uRoam*smoothstep(0., .012, max(b.x, b.y));     // and past its sides too, but not the piece a second time
     }
-    vec3 a = toLin(mix(texture(uPhoto, uv).rgb, texture(uPage, uv).rgb, uBlur));
+    vec3 a = toLin(mix(texture(uPhoto, uv).rgb, texture(uPage, uv).rgb, max(uBlur, past)));
     if (uShadow > 0.) {
       // the shadow the piece throws on the wall, softer the further it has come away from it
       vec3 wn = uRest[2].xyz, wp = uRest[3].xyz-wn*1.6, P = ray*(dot(wp, wn)/dot(ray, wn)), L = normalize(uSunAt-P);
       float k = dot(at-P, n)/dot(L, n); vec3 Q = P+L*k-at; float w = .10+.16*max(k, 0.);
       a *= mix(vec3(1.), vec3(.60, .565, .55), (1.-smoothstep(-w, w, rr(vec2(dot(Q, uBoard[0].xyz), dot(Q, uBoard[1].xyz)), uHalf.xy, uHalf.z)))*step(0., k)*uShadow);
     }
-    a *= mix(1., .93, uBlur)*uTint;
-    room = mix(room*uTint, a, uPlate*smoothstep(uRect.x-.5, uRect.x+.5, px.x)*smoothstep(uRect.y+.5, uRect.y-.5, px.x)*smoothstep(0., 1., (px.y-uCover.w)/uSoft));
-  } else room *= uTint;
+    a *= mix(1., .93, uBlur)*(uTint+uLampCol*uLampAt.w*exp(-dot(px-uLampAt.xy, px-uLampAt.xy)/(uLampAt.z*uLampAt.z)));
+    room = mix(room, a, uPlate*smoothstep(uRect.x-.5, uRect.x+.5, px.x)*smoothstep(uRect.y+.5, uRect.y-.5, px.x)*smoothstep(0., 1., (px.y-uCover.w)/uSoft));
+  }
   if (uFlat > 0.) room = mix(room, mix(uFlatA, uFlatB, smoothstep(0., .62, length((px-uGlow)/uView.y))), uFlat);
   o = vec4(toSrgb(room)+(hash(gl_FragCoord.xy)-.5)/255., 1.);
 }`;
@@ -82,6 +84,7 @@ export const FACE_FS = `${COMMON}${LIGHT}
 in vec2 vXY, vUv; in vec3 vPos;
 uniform mat4 uM; uniform vec4 uSize;
 uniform sampler2D uFace, uPhoto;
+uniform sampler2D uOrder; uniform float uOrdered; // which part of the drawing gives way first, where a piece says so
 uniform float uPhotoMix, uGrain, uMelt, uCoat; uniform vec3 uTint; uniform vec2 uPhotoSize, uPx; uniform mat3 uTo;
 out vec4 o;
 void main(){
@@ -90,7 +93,7 @@ void main(){
   float g = dot(alb, k); vec3 n = vec3(vec2(g-dot(texture(uFace, vUv+vec2(uPx.x, 0.)).rgb, k), dot(texture(uFace, vUv+vec2(0., uPx.y)).rgb, k)-g)*uGrain, 1.);
   vec3 c = toSrgb(film(shade(alb, normalize(mat3(uM)*normalize(n)), vPos, .46, uCoat)));
   if (uPhotoMix > 0.) { vec3 h = uTo*vec3(clamp(vUv, 0., 1.), 1.); c = mix(c, toSrgb(toLin(texture(uPhoto, h.xy/h.z/uPhotoSize).rgb)*uTint), uPhotoMix); }
-  if (uMelt > 0.) { float w = noise(vXY*1.3)*.55+noise(vXY*4.1+7.)*.30+noise(vXY*13.)*.15; a *= 1.-smoothstep(w-.38, w+.38, uMelt*1.76-.38); }
+  if (uMelt > 0.) { float w = noise(vXY*1.3)*.55+noise(vXY*4.1+7.)*.30+noise(vXY*13.)*.15; if (uOrdered > 0.) w = w*.24+texture(uOrder, vUv).r*.76; a *= 1.-smoothstep(w-.38, w+.38, uMelt*1.76-.38); }
   if (a < .004) discard;
   o = vec4(c, a);
 }`;
@@ -115,6 +118,22 @@ void main(){ vec3 p = aAt.xyz; p.xy += aV*aAt.w; vV = aV; vLook = aLook; gl_Posi
 export const MARK_FS = `
 in vec2 vV; flat in vec4 vLook; out vec4 o;
 void main(){ float a = pow(clamp(1.-length(vV), 0., 1.), 1.7); o = vec4(vLook.rgb*a, vLook.a*a); }`;
+
+// ---------------------------------------------------------------- a candle's flame, on a square that stands on its wick
+
+export const FLAME_VS = `
+layout(location=0) in vec2 aXY; uniform mat4 uP; uniform vec4 uAt; out vec2 vV; // where the wick ends, and how high it burns
+void main(){ vV = aXY; gl_Position = uP*vec4(uAt.xyz+vec3(aXY.x*.5, aXY.y*.62+.40, 0.)*uAt.w, 1.); }`;
+export const FLAME_FS = `${COMMON}
+in vec2 vV; uniform float uTime, uMuch; out vec4 o;
+void main(){
+  float y = (vV.y*.62+.40)/1.02, x = vV.x*.5, t = uTime; if (y < -.12) discard;
+  x += (noise(vec2(t*1.7, y*1.6-t*1.1))-.5)*.16*max(y, 0.)+.02*sin(t*2.3)*max(y, 0.);
+  float tall = .84+.10*noise(vec2(t*2.6, 3.)), k = y/tall, w = .135*pow(max(1.-k, 0.), .62)*pow(max(k+.10, 0.), .34)*1.55;
+  float in_ = smoothstep(w, w*.45, abs(x))*step(0., 1.-k)*smoothstep(-.10, .0, k), core = smoothstep(w*.80, 0., abs(x))*smoothstep(.98, .30, k)*smoothstep(-.02, .22, k);
+  vec3 c = mix(vec3(1., .42, .08), vec3(1., .86, .52), core)*in_*(.35+1.1*smoothstep(-.05, .35, k)); c += vec3(.05, .12, .5)*in_*smoothstep(.22, .0, k);
+  o = vec4(c*uMuch, in_*.75*uMuch*smoothstep(.0, .3, k));
+}`;
 
 // ---------------------------------------------------------------- the flat strip under the words
 

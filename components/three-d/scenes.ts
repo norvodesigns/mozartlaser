@@ -10,6 +10,8 @@ type Own = { code: () => Promise<{ load(gl: WebGL2RenderingContext, files: Promi
 /** The pieces with a scene of their own that is built on the kit, and the pictures each needs besides the kit's. */
 const OWN: Record<string, Own> = {
   'golden-gate-bridge': { code: () => import('./gate-scene').then((m) => m.GateScene) },
+  catalina: { code: () => import('./bay-scene').then((m) => m.BayScene), first: ['order'] },
+  'big-ben-plaque': { code: () => import('./ben-scene').then((m) => m.BenScene) },
 };
 
 /** Fetches a piece's pictures beside its code. `here` is called once the pictures have arrived. */

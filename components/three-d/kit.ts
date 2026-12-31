@@ -66,7 +66,7 @@ export abstract class Stand implements Scene {
 
   /** The room is read as it is on the page; everything else is light. */
   protected put(name: string, p: TexImageSource) {
-    const gl = this.gl, room = name === 'photo' || name === 'page';
+    const gl = this.gl, room = name === 'photo' || name === 'page' || name === 'order';
     return texture(gl, p, room ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, name !== 'page');
   }
 
@@ -174,21 +174,22 @@ export abstract class Stand implements Scene {
   }
 
   /** The photograph, or the flat colour behind a piece held up. */
-  protected room(o: { cam: Cam; box: Box; pose: Pose; plate: number; roam?: number; blur?: number; shadow?: number; tint?: V3; flat?: number; a?: V3; b?: V3; closing: boolean; light?: V3 }) {
+  protected room(o: { cam: Cam; box: Box; pose: Pose; plate: number; roam?: number; blur?: number; shadow?: number; tint?: V3; flat?: number; a?: V3; b?: V3; closing: boolean; light?: V3; lamp?: { at: [number, number, number, number]; col: V3 }; paper?: V3 }) {
     const L = this.layout, d = this.data, c = this.cover(o.box), { v1, v2, v3, v4, m3, m4, tex } = this.use('room'), M = new Float32Array(16);
     tex('uPhoto', 0, this.tex.photo); tex('uPage', 1, this.tex.page);
-    v2('uView', L.w, L.h); v2('uPhotoSize', d.photo[0], d.photo[1]); v1('uDpr', this.dpr); v3('uPaper', L.paper);
+    v2('uView', L.w, L.h); v2('uPhotoSize', d.photo[0], d.photo[1]); v1('uDpr', this.dpr); v3('uPaper', o.paper ?? L.paper.map((c, i) => c * (o.tint?.[i] ?? 1)));
     v4('uCover', [c.x, c.y, c.k, o.box.y]); v2('uRect', o.box.x, o.box.x + o.box.w); v1('uSoft', !L.air ? 0.001 : o.closing ? L.air * 0.7 : SOFT);
     v3('uCam', [o.cam.f, o.cam.x, o.cam.y]); m4('uBoard', poseMatrix(o.pose, M)); m4('uRest', poseMatrix(this.shelf, new Float32Array(16))); m3('uTo', d.toPhoto);
     v3('uHalf', [d.size[0] / 2, d.size[1] / 2, d.size[2]]); v3('uSunAt', o.light ?? DAYLIGHT.key);
     v1('uPlate', o.plate); v1('uRoam', o.roam ?? 0); v1('uBlur', o.blur ?? 0); v1('uShadow', o.shadow ?? 0); v3('uTint', o.tint ?? [1, 1, 1]);
+    v4('uLampAt', o.lamp?.at ?? [0, 0, 1, 0]); v3('uLampCol', o.lamp?.col ?? [0, 0, 0]);
     v1('uFlat', o.flat ?? 0); v3('uFlatA', o.a ?? L.paper); v3('uFlatB', o.b ?? o.a ?? L.paper);
     v2('uGlow', L.room.x + L.room.w / 2, L.room.y + L.room.h * 0.45);
     draw(this.gl, this.quad);
   }
 
   /** The piece itself. `real`: how far it is still the photograph's own; `melt`: how far it has given way to what lies behind it. */
-  protected board(o: { cam: Cam; pose: Pose; light: Light; real?: number; tint?: V3; melt?: number; edge?: number; side?: [V3, V3]; grain?: number; coat?: number; face?: WebGLTexture }) {
+  protected board(o: { cam: Cam; pose: Pose; light: Light; real?: number; tint?: V3; melt?: number; edge?: number; side?: [V3, V3]; grain?: number; coat?: number; face?: WebGLTexture; px?: [number, number] }) {
     const gl = this.gl, d = this.data, M = poseMatrix(o.pose, new Float32Array(16)), P = this.lens(o.cam, 0.5, 120), size = [d.size[0] / 2, d.size[1] / 2, d.size[2], d.size[3]];
     gl.enable(gl.DEPTH_TEST); this.blend(true);
     if ((o.edge ?? 1) > 0.01) {
@@ -199,7 +200,8 @@ export abstract class Stand implements Scene {
     const { v1, v2, v3, v4, m3, m4, tex, light } = this.use('face');
     m4('uP', P); m4('uM', M); light(o.light); v4('uSize', size); tex('uFace', 0, o.face ?? this.tex.face); tex('uPhoto', 1, this.tex.photo);
     v1('uPhotoMix', o.real ?? 0); v3('uTint', o.tint ?? [1, 1, 1]); v2('uPhotoSize', d.photo[0], d.photo[1]); m3('uTo', d.toPhoto);
-    v1('uGrain', o.grain ?? 1.1); v1('uCoat', o.coat ?? 0.35); v1('uMelt', o.melt ?? 0); v2('uPx', 1.2 / 1280, 1.2 / 1024);
+    v1('uGrain', o.grain ?? 1.1); v1('uCoat', o.coat ?? 0.35); v1('uMelt', o.melt ?? 0); v2('uPx', o.px?.[0] ?? 1.2 / 1280, o.px?.[1] ?? 1.2 / 1024);
+    if (this.tex.order) tex('uOrder', 2, this.tex.order); v1('uOrdered', this.tex.order ? 1 : 0);
     draw(gl, this.face);
     this.blend(false); gl.disable(gl.DEPTH_TEST);
   }
@@ -215,6 +217,19 @@ export abstract class Stand implements Scene {
     gl.depthMask(true); this.blend(false);
   }
 
+  /** Where a point of the photograph lies on the piece, as if the wall were as near as the piece is (`roam` in `room`). */
+  protected onWall(x: number, y: number): V3 {
+    const h = this.data.fromPhoto, [w, t] = this.data.size, k = h[6] * x + h[7] * y + h[8];
+    return [((h[0] * x + h[1] * y + h[2]) / k - 0.5) * w, (0.5 - (h[3] * x + h[4] * y + h[5]) / k) * t, 0];
+  }
+  /** A candle's flame: `at` in front of the camera, so and so high. */
+  protected flame(P: Float32Array, at: V3, high: number, much: number) {
+    if (much <= 0.01) return;
+    const { v1, v4, m4 } = this.use('flame');
+    m4('uP', P); v4('uAt', [...at, high]); v1('uTime', this.clock); v1('uMuch', much);
+    this.blend(true, true); draw(this.gl, this.face); this.blend(false);
+  }
+
   /** Everything dissolves before the line of words, into the flat colour it stands on. */
   protected strip(s: number, colour: V3, back: number) {
     const gl = this.gl, L = this.layout, wide = L.last.w < L.w, on = L.air > 0 ? smooth(0.26, 0.42, s) * (wide ? 1 - smooth(0.4, 0.9, back) : 1) : 0;
@@ -227,6 +242,32 @@ export abstract class Stand implements Scene {
     gl.disable(gl.SCISSOR_TEST); this.blend(false);
     gl.bindVertexArray(null);
   }
+}
+
+/**
+ * What still water shows: the world drawn a second time upside down, at half the sharpness. What is kept is as it looks on the
+ * screen, and nothing where the sky is.
+ */
+export class Pool {
+  readonly tex: WebGLTexture;
+  private fb: WebGLFramebuffer; private deep: WebGLRenderbuffer; private w = 0; private h = 0;
+  constructor(private gl: WebGL2RenderingContext) {
+    this.tex = gl.createTexture() as WebGLTexture; this.fb = gl.createFramebuffer() as WebGLFramebuffer; this.deep = gl.createRenderbuffer() as WebGLRenderbuffer;
+  }
+  begin() {
+    const gl = this.gl, w = Math.max(2, gl.drawingBufferWidth >> 1), h = Math.max(2, gl.drawingBufferHeight >> 1);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb);
+    if (w !== this.w || h !== this.h) {
+      this.w = w; this.h = h;
+      gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, this.deep); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.deep);
+    }
+    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  }
+  end() { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); }
 }
 
 /** Where a point of the world is before a camera placed like `pose`. */
