@@ -16,6 +16,8 @@ import { StillWater, type Look } from './still-water';
 import { FEET } from './still-water-shaders';
 import { Waves } from './waves';
 
+/** How wide a piece is, or a whole set of them. */
+const across = (p: Piece) => p.w * (1 + ((p.set?.faces.length ?? 1) - 1) * (p.set?.by ?? 0));
 /** From the pixels the engraving was traced in to the pixels of the board's own picture, which was straightened. */
 const STRAIGHT = [0.862150, 0.0352253, 6.88162, 0.0268191, 0.908026, -25.53286, 2.8681e-5, 8.39483e-5, 1];
 /** The voyage: at which place in the story the camera is how far off, turned how far towards the beam (degrees) and how high; and what on the ship it faces, in metres from the bow, and how long the lens is. */
@@ -203,23 +205,24 @@ export class HomeScene implements Scene {
       const order = poses.map((_, i) => i).sort((a, b) => (a && b ? 0 : a ? -1 : 1)); // the board last: the others may show through it
       order.forEach((i) => {
         const { pose, k, fog } = poses[i], piece = ring[i], z = -pose.p[2];
-        if (!flip) this.spots[i] = { x: cam.x + (pose.p[0] / z) * cam.f, y: cam.y - (pose.p[1] / z) * cam.f, r: (Math.max(piece.w, piece.h) * k * 0.5 * cam.f) / z, z: z > 0 ? z : Infinity };
+        if (!flip) this.spots[i] = { x: cam.x + (pose.p[0] / z) * cam.f, y: cam.y - (pose.p[1] / z) * cam.f, r: (Math.max(across(piece), piece.h) * k * 0.5 * cam.f) / z, z: z > 0 ? z : Infinity };
         if (fog > 0.995 || z < 1) return;
-        const board = piece.slug === 'ship', cell = board ? [0, 0, 1, 1] : (data.cells as Record<string, number[]>)[piece.slug], round = piece.corner >= piece.w / 2 ? 0.965 : 0.985;
+        const board = piece.slug === 'ship', round = piece.corner >= piece.w / 2 ? 0.965 : 0.985;
         p.f('uOwn', board ? 1 : 0); p.f('uTexel', 1 / (board ? 900 : data.size[0]), 1 / (board ? 1200 : data.size[1]));
-        p.f('uCell', cell[0] + (cell[2] * (1 - round)) / 2, cell[1] + (cell[3] * (1 - round)) / 2, cell[2] * round, cell[3] * round);
         // the farther off over the water, the more of the evening lies between; and on the way into the story they go into the page
         const air = water * (bright ? 0.80 : 0.92) * (1 - Math.exp(-Math.max(0, z - D0 - 1) / (bright ? 44 : 34))), all = 1 - (1 - air) * (1 - fog), tint = all > 0 ? (air * (1 - fog)) / all : 0;
         p.f('uSize', piece.w, piece.h); p.f('uChar', piece.char); p.f('uFog', ...([0, 1, 2].map((c) => mix(L.paper[c], haze[c], tint)) as V3), all);
         p.f('uTint', 1, mix(1, bright ? 0.94 : 0.74, air), mix(1, bright ? 0.86 : 0.52, air));
         const gone = board && hole ? open : 0; p.f('uOpen', gone);
         if (gone) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
-        p.m('uM', scaled(pose, k)); draw(gl, this.solids[i]);
+        const { faces, by } = piece.set ?? { faces: [piece.slug], by: 0 }, last = faces.length - 1;
+        faces.forEach((name, n) => { // a set stands in a row, each a little over the one before it
+          const cell = board ? [0, 0, 1, 1] : (data.cells as Record<string, number[]>)[name];
+          p.f('uCell', cell[0] + (cell[2] * (1 - round)) / 2, cell[1] + (cell[3] * (1 - round)) / 2, cell[2] * round, cell[3] * round);
+          const at = last ? qrot(pose.q, [(n - last / 2) * by * piece.w * k, 0, (n - last) * ((piece.thick ?? 0) + 0.02) * k]) : null;
+          p.m('uM', scaled(at ? { p: add(pose.p, at), q: pose.q } : pose, k)); draw(gl, this.solids[i]);
+        });
         if (gone) { gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); }
-        for (let n = 1; n < (piece.set ?? 1); n++) { // the rest of a set, a little out of line behind it
-          const back = qrot(pose.q, [0.10 * n * Math.cos(n * 2.2) * k, 0, -((piece.thick ?? 0) + 0.02) * n * k]);
-          p.m('uM', scaled({ p: add(pose.p, back), q: pose.q }, k)); draw(gl, this.solids[i]);
-        }
       });
     };
     if (water > 0) {
@@ -254,7 +257,7 @@ export class HomeScene implements Scene {
       gl.disable(gl.DEPTH_TEST);
       if (water > 0) {
         const feet = poses.map(({ pose, k }, i) => {
-          const side = qrot(pose.q, [ring[i].w * k * (ring[i].corner >= ring[i].w / 2 ? 0.16 : 0.5), 0, 0]);
+          const side = qrot(pose.q, [(across(ring[i]) / 2 - (ring[i].corner >= ring[i].w / 2 ? 0.34 * ring[i].w : 0)) * k, 0, 0]);
           return { a: [pose.p[0] - side[0], pose.p[2] - side[2]] as [number, number], b: [pose.p[0] + side[0], pose.p[2] + side[2]] as [number, number], stir: !i && came > 0 ? -came * 16 : 0.012 + this.stir * 0.09, far: -pose.p[2] };
         }).sort((p, q) => p.far - q.far).slice(0, FEET);
         const look: Look = { w: L.w, h: L.h, dpr: near, T, f: cam.f, x: cam.x, horizon: cam.y, up, top: H.y, foot: H.y + H.h, paper: L.paper, night: !bright, there: water, feet };

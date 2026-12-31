@@ -20,17 +20,18 @@ export const story = (pieces: number): Story => ({
   dial: { from: 3.7, until: 0.05, step: (Math.PI * 2) / pieces },
 });
 
-/** Round the ring from the front. Sizes in inches; the show scale makes a coin and a plaque sit well side by side. `set`: how many are sold together; no `thick`: a cutting board, whose side is in board-side.ts. */
-export type Piece = { slug: string; w: number; h: number; thick?: number; corner: number; show: number; char: number; set?: number };
+/** Round the ring from the front. Sizes in inches; the show scale makes a coin and a plaque sit well side by side. `set`: what is sold together, from left to right, and how
+ * far apart they stand, in widths. Each lies over the one before it, as in the shop's photo of the parks: what that one covers was never seen, so .5 is the most there. No `thick`: a cutting board, whose side is in board-side.ts. */
+export type Piece = { slug: string; w: number; h: number; thick?: number; corner: number; show: number; char: number; set?: { faces: string[]; by: number } };
 export const RING: Piece[] = [
   { slug: 'ship', w: 9, h: 12, corner: 0.36, show: 1, char: 0 },
   { slug: 'moon', w: 8, h: 10, thick: 0.5, corner: 0.03, show: 1, char: 0 },
   { slug: 'wanderer-bookmark', w: 1.25, h: 4.75, thick: 0.07, corner: 0.17, show: 2.1, char: 0.8 },
-  { slug: 'np-coasters', w: 3.5, h: 3.5, thick: 0.25, corner: 1.75, show: 2.15, char: 0.7, set: 4 },
+  { slug: 'np-coasters', w: 3.5, h: 3.5, thick: 0.25, corner: 1.75, show: 1.2, char: 0.7, set: { faces: ['yosemite', 'yellowstone', 'canyon', 'zion'], by: 0.5 } },
   { slug: 'big-ben-plaque', w: 8, h: 10, thick: 0.5, corner: 0.05, show: 1, char: 0 },
   { slug: 'celtic-cross', w: 8, h: 10, corner: 0.05, show: 1, char: 0 },
   { slug: 'train', w: 10, h: 8, thick: 0.5, corner: 0.05, show: 0.92, char: 0 },
   { slug: 'dragon-coin', w: 2, h: 2, thick: 0.14, corner: 1, show: 3.4, char: 0.8 },
-  { slug: 'landmarks-of-aviation', w: 4, h: 4, thick: 0.25, corner: 2, show: 1.9, char: 0.7, set: 3 },
+  { slug: 'landmarks-of-aviation', w: 4, h: 4, thick: 0.25, corner: 2, show: 1.08, char: 0.7, set: { faces: ['flyer', 'concorde', 'jumbo'], by: 0.7 } },
   { slug: 'golden-gate-bridge', w: 10, h: 8, thick: 0.5, corner: 0.05, show: 0.92, char: 0 },
 ];
