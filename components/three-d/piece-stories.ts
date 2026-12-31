@@ -154,6 +154,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing on the rush seat of a plain wooden chair in the morning sun: a line from Walden over a row of small pines, engraved in poplar.',
     also: ['ex-libris-bookmark', 'jane-austen-bookmark', 'celtic-cross', 'dragon-coin'],
   },
+  'ship-plaque': {
+    title: ['The Swan Ship', 'Plaque'],
+    lines: [{ from: 0.48, to: 1.1, words: ['You’d take her for a', ['swan.']] }, { from: 1.2, to: 1.74, words: ['Until the mist', ['lifts.']] }, { from: 1.84, to: 2.38, words: ['Then she is all', ['sail.']] }, { from: 2.6, to: 3.24, words: ['West, until the sea runs', ['out.']] }, { from: 3.7, to: 99, words: ['For whoever looks out to', ['sea.']] }],
+    drawn: [[0.4, 0.98], [1.6, 2.15], [2.5, 2.86]], end: 4.05, heavy: 1.7, computer: true,
+    alt: 'standing on the sill of an open window by a misty sea, with a spyglass and a white feather: a tall ship with a swan’s neck for a prow, engraved in poplar.',
+    also: ['ship', 'walden-plaque', 'historia-bookmark', 'golden-gate-bridge'],
+  },
   'dragon-coin': {
     title: ['Book Dragon', 'coin'],
     lines: [{ from: 0.46, to: 0.98, words: ['Somebody’s still', ['up.']], night: true }, { from: 1.16, to: 1.62, words: ['Some dragons keep', ['gold.']], night: true }, { from: 1.76, to: 2.28, words: ['This one keeps', ['books.']], night: true }, { from: 2.52, to: 3.0, words: ['One more', ['chapter.']], night: true }, { from: 3.42, to: 99, words: ['Up all night', ['again.']] }],
@@ -257,5 +264,6 @@ export const WHY: Record<string, string> = {
   'landmarks-of-aviation': 'The Wright Flyer, Concorde and the 747, under your coffee.',
   'custom-coaster': 'Four coasters with a design of your own.',
   'celtic-cross': 'One endless knot, on a board for the kitchen.',
+  'ship-plaque': 'A tall ship with a swan’s neck for a prow, under full sail.',
   'walden-plaque': 'Thoreau’s reason for going to the woods, over a row of small pines.',
 };
