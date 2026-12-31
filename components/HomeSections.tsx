@@ -42,7 +42,7 @@ const STEPS = [
   },
 ];
 
-const TESTIMONIALS = [
+export const TESTIMONIALS = [
   {
     quote:
       '“The detail on the Golden Gate Bridge plaque is unreal. It looks like something you’d find in a high-end boutique, not a small business.”',
@@ -60,7 +60,7 @@ const TESTIMONIALS = [
   },
 ];
 
-/** Everything on the homepage under its first screen. The live page and the 3D one share it. */
+/** Everything on the homepage under its first screen. The 3D one has its own, in three-d/HomeBelow. */
 export function HomeSections({ products }: { products: Product[] }) {
   const featured = FEATURED.map((slug) => products.find((p) => p.slug === slug)).filter(
     (p): p is Product => Boolean(p),

@@ -172,21 +172,21 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
 
         <div className="stage__fade" aria-hidden="true" />
         <div className="stage__title" data-leaves="-32">
-          <h1>Handmade <em>Natural</em> Luxury</h1>
+          <h1>Handmade <em>natural</em> luxury</h1>
         </div>
         <div className="stage__panel" data-leaves="48">
           <div className="stage__go">
-            <Link className="btn" href="/create">Create Your Gift</Link>
-            <Link className="textlink" href="/products">Browse products</Link>
+            <Link className="btn" href="/create">Have one made</Link>
+            <Link className="textlink" href="/products">See every piece</Link>
           </div>
-          <p className="stage__line">Personalized to order · Ships in 3–5 days</p>
+          <p className="stage__line">Made in California · Ships in 3–5 days</p>
         </div>
       </div>
 
       <div className="buybar">
         <div className="wrap buybar__in">
-          <Link className="textlink" href="/products">Shop all pieces</Link>
-          <Link className="btn" href="/create">Create Your Gift</Link>
+          <Link className="textlink" href="/products">See every piece</Link>
+          <Link className="btn" href="/create">Have one made</Link>
         </div>
       </div>
     </div>
