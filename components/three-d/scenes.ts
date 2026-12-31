@@ -19,6 +19,7 @@ const OWN: Record<string, Own> = {
   'custom-coaster': { code: () => import('./turn-scene').then((m) => m.TurnScene), first: ['designs', 'crayon'] },
   'landmarks-of-aviation': { code: () => import('./wings-scene').then((m) => m.WingsScene), first: ['flyer-bare', 'jumbo', 'jumbo-bare', 'concorde', 'concorde-bare'] },
   'np-coasters': { code: () => import('./parks-scene').then((m) => m.ParksScene), first: ['canyon', 'yellowstone'], later: ['yosemite'] },
+  ship: { code: () => import('./squall-scene').then((m) => m.SquallScene), first: ['bare', 'cut', 'lines', 'knife'] },
   train: { code: () => import('./loco-scene').then((m) => m.LocoScene) },
 };
 

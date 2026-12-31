@@ -145,6 +145,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'leaning on a mug on a kitchen table: a round pine coaster engraved with a child’s drawing of a house and a family, beside the same drawing in crayon.',
     also: ['landmarks-of-aviation', 'np-coasters', 'animal-plaque', 'moon'],
   },
+  ship: {
+    title: ['Cutting board', 'with ship'],
+    lines: [{ from: 0.42, to: 0.96, words: ['There’s weather', ['coming.']] }, { from: 1.12, to: 1.62, words: ['The whole board', ['rolls.']], night: true }, { from: 1.76, to: 2.24, words: ['She’s seen', ['worse.']], night: true }, { from: 2.42, to: 2.96, words: ['And then it’s', ['calm.']], night: true }, { from: 3.42, to: 99, words: ['All hands to', ['supper.']] }],
+    drawn: [[0.3, 0.8], [1.05, 1.42], [1.7, 2.0], [2.34, 2.66]], end: 3.92, heavy: 2.0,
+    alt: 'lying on a dark kitchen table by candlelight, with a chef’s knife beside it and rain on the window: an acacia cutting board with a sailing ship engraved over all of it.',
+    also: ['celtic-cross', 'custom-coaster', 'catalina', 'np-coasters'],
+  },
   'landmarks-of-aviation': {
     title: ['Landmarks', 'of Aviation'],
     lines: [{ from: 0.44, to: 1.0, words: ['First, twelve', ['seconds.']] }, { from: 1.4, to: 2.0, words: ['Then, across the', ['ocean.']], night: true }, { from: 2.08, to: 2.5, words: ['Faster than', ['sound.']], night: true }, { from: 2.62, to: 3.04, words: ['And once,', ['together.']], night: true }, { from: 3.84, to: 99, words: ['Cleared to', ['land.']] }],
