@@ -25,6 +25,7 @@ const OWN: Record<string, Own> = {
   'ship-plaque': { code: () => import('./swan-scene').then((m) => m.SwanScene), first: [] },
   'round-door-plaque': { code: () => import('./den-scene').then((m) => m.DenScene), first: ['plants'] },
   'winter-sky-coaster-set': { code: () => import('./winter-scene').then((m) => m.WinterScene), first: ['set'] },
+  'slate-winter-sky-coasters': { code: () => import('./trail-scene').then((m) => m.TrailScene), first: ['marks'] },
   ship: { code: () => import('./squall-scene').then((m) => m.SquallScene), first: ['bare', 'cut', 'lines', 'knife'] },
   train: { code: () => import('./loco-scene').then((m) => m.LocoScene) },
 };

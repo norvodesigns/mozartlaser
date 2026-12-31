@@ -10,7 +10,8 @@ export type Told = {
    * strip it stands on is dark there (`dim` in piece-worlds), so the words are light. The last one is said over the photograph.
    */
   lines: { from: number; to: number; words: Words; hold?: number; night?: boolean }[];
-  /** Where the 3D can't run: from which place in the story each picture is shown, and at which place it was drawn (web-3d/lab/stills.js). */
+  /** Where the 3D can't run: from which place in the story each picture is shown, and at which place it was drawn (web-3d/lab/stills.js). The
+   *  photograph comes back for the last line, unless the last of these is shown with it: a story may end somewhere else than it began. */
   drawn: [from: number, at: number][];
   /** Where it lies in the photograph again: `end` in piece-worlds. */
   end: number;
@@ -171,9 +172,16 @@ export const TOLD: Record<string, Told> = {
   'winter-sky-coaster-set': {
     title: ['Winter Sky', 'Coasters'],
     lines: [{ from: 0.40, to: 0.98, words: ['Look up in', ['winter.']], night: true }, { from: 1.08, to: 1.62, words: ['Eight stars make a', ['hunter.']], night: true }, { from: 1.74, to: 2.32, words: ['Step aside, and he’s', ['gone.']], night: true }, { from: 2.48, to: 3.04, words: ['The sisters keep', ['together.']], night: true }, { from: 3.68, to: 99, words: ['A sky to put your cup', ['on.']] }],
-    drawn: [[0.46, 1.1], [1.9, 2.2], [2.62, 2.9]], end: 4.1, heavy: 1.7, computer: true,
+    drawn: [[0.46, 1.1], [1.74, 1.95], [2.44, 2.9]], end: 4.1, heavy: 1.7, computer: true,
     alt: 'on a snowy porch table under the stars, beside a mug of cocoa: four round wooden coasters engraved with Orion, Cassiopeia, the Big Dipper and the Pleiades.',
     also: ['moon', 'slate-winter-sky-coasters', 'np-coasters', 'walden-plaque'],
+  },
+  'slate-winter-sky-coasters': {
+    title: ['Winter Sky', 'Slate'],
+    lines: [{ from: 0.36, to: 0.92, words: ['Stay a little', ['longer.']], night: true }, { from: 1.02, to: 1.50, words: ['One star stays', ['put.']], night: true }, { from: 1.60, to: 2.16, words: ['All the others draw', ['rings.']], night: true }, { from: 2.28, to: 2.88, words: ['Until it gets', ['light.']], night: true }, { from: 3.46, to: 99, words: ['And then there’s', ['coffee.']] }],
+    drawn: [[0.36, 0.7], [1.02, 2.1], [2.28, 2.78], [3.41, 3.44]], end: 3.95, heavy: 1.7, computer: true,
+    alt: 'on stone steps by candlelight, under the Big Dipper: four slate coasters engraved with Orion, Cassiopeia, the Big Dipper and the Pleiades, and a glass of mulled wine.',
+    also: ['winter-sky-coaster-set', 'slate-monogram-coasters', 'moon', 'stone-steel-and-sky'],
   },
   'dragon-coin': {
     title: ['Book Dragon', 'coin'],
@@ -234,10 +242,12 @@ const paced = ({ lines, end }: Told): Story['scroll'] => {
   return at;
 };
 
+const closes = (t: Told) => t.lines[t.lines.length - 1].from - 0.05, elsewhere = (t: Told) => t.drawn[t.drawn.length - 1][0] >= closes(t);
+
 export const tell = (t: Told): Story => ({
   lines: t.lines.map(({ from, to, words, hold, night }) => ({ from, to, words, hold: to > t.end ? 0 : hold ?? 1.6, on: night ? 'bench' : 'paper', high: to < t.end })),
   scroll: paced(t),
-  pictures: [...t.drawn.map(([from]) => from), t.lines[t.lines.length - 1].from - 0.05],
+  pictures: [...t.drawn.map(([from]) => from), ...(elsewhere(t) ? [] : [closes(t)])],
   heavy: t.heavy,
 });
 
@@ -246,7 +256,7 @@ export const tell = (t: Told): Story => ({
  * which is in the picture. Nothing, where nothing is said over it.
  */
 export const under = (t: Told, i: number): 'paper' | 'night' | undefined => {
-  const [from] = t.drawn[i], to = t.drawn[i + 1]?.[0] ?? t.lines[t.lines.length - 1].from - 0.05;
+  const [from] = t.drawn[i], to = t.drawn[i + 1]?.[0] ?? (elsewhere(t) ? 99 : closes(t));
   const line = t.lines.find((l) => l.from < to - 0.05 && l.to > from + 0.05);
   return line && (line.night ? 'night' : 'paper');
 };
@@ -280,6 +290,7 @@ export const WHY: Record<string, string> = {
   'celtic-cross': 'One endless knot, on a board for the kitchen.',
   'ship-plaque': 'A tall ship with a swan’s neck for a prow, under full sail.',
   'round-door-plaque': 'A round door in a hill, with smoke from the chimney.',
+  'slate-winter-sky-coasters': 'The same four constellations, pale on dark stone.',
   'winter-sky-coaster-set': 'Orion, Cassiopeia, the Big Dipper and the Pleiades, one to a cup.',
   'walden-plaque': 'Thoreau’s reason for going to the woods, over a row of small pines.',
 };
