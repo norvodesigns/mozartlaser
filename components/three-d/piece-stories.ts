@@ -147,6 +147,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'leaning on a mug on a kitchen table: a round pine coaster engraved with a child’s drawing of a house and a family, beside the same drawing in crayon.',
     also: ['landmarks-of-aviation', 'np-coasters', 'animal-plaque', 'moon'],
   },
+  'dragon-coin': {
+    title: ['Book Dragon', 'coin'],
+    lines: [{ from: 0.46, to: 0.98, words: ['Somebody’s still', ['up.']], night: true }, { from: 1.16, to: 1.62, words: ['Some dragons keep', ['gold.']], night: true }, { from: 1.76, to: 2.28, words: ['This one keeps', ['books.']], night: true }, { from: 2.52, to: 3.0, words: ['One more', ['chapter.']], night: true }, { from: 3.42, to: 99, words: ['Up all night', ['again.']] }],
+    drawn: [[0.3, 0.72], [1.1, 1.36], [1.7, 1.9], [2.36, 2.8], [3.1, 3.6]], end: 3.85, heavy: 1.9,
+    alt: 'standing in the gutter of an open book under a reading lamp: a two inch poplar coin engraved with a round, friendly dragon sitting down.',
+    also: ['adventurers-bookmark', 'ex-libris-bookmark', 'custom-coaster', 'moon'],
+  },
   'celtic-cross': {
     title: ['Celtic cross', 'cutting board'],
     lines: [{ from: 0.42, to: 1.0, words: ['Put a finger on the', ['line.']] }, { from: 1.16, to: 1.62, words: ['Over, and', ['under.']] }, { from: 1.78, to: 2.36, words: ['Out, and back', ['again.']] }, { from: 2.62, to: 3.12, words: ['It never', ['ends.']] }, { from: 3.5, to: 99, words: ['All the way', ['home.']] }],
