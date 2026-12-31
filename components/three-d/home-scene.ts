@@ -89,23 +89,27 @@ export class HomeScene implements Scene {
     this.waves = new Waves(gl, use); this.still = new StillWater(gl, use, this.waves);
   }
 
-  /** A board cut to its outline: face, back and edge. */
-  private solid({ w, h, thick, corner }: Piece): Mesh {
+  /** A piece cut to its outline: face, back and edge. A cutting board's edge goes straight down only so far (`side`), and then in under it. */
+  private solid({ w, h, thick, corner, side = thick, under = 0 }: Piece): Mesh {
     const R = Math.min(corner, w / 2, h / 2), K = R > 0.9 ? 18 : 6, ring: [number, number, number, number][] = [];
     [[w / 2 - R, h / 2 - R], [-w / 2 + R, h / 2 - R], [-w / 2 + R, -h / 2 + R], [w / 2 - R, -h / 2 + R]].forEach(([cx, cy], q) => {
       for (let k = 0; k <= K; k++) { const a = ((q + k / K) * Math.PI) / 2; ring.push([cx + R * Math.cos(a), cy + R * Math.sin(a), Math.cos(a), Math.sin(a)]); }
     });
     const pos: number[] = [], nor: number[] = [], ix: number[] = [], n = ring.length;
-    const flat = (z: number, up: number) => {
+    const flat = (z: number, up: number, less: number) => {
       const c = pos.length / 3;
       pos.push(0, 0, z); nor.push(0, 0, up);
-      ring.forEach(([x, y]) => { pos.push(x, y, z); nor.push(0, 0, up); });
+      ring.forEach(([x, y]) => { pos.push(x * (1 - (2 * less) / w), y * (1 - (2 * less) / h), z); nor.push(0, 0, up); });
       for (let i = 0; i < n; i++) ix.push(c, c + 1 + i, c + 1 + ((i + 1) % n));
     };
-    flat(0, 1); flat(-thick, -1);
-    const c = pos.length / 3;
-    ring.forEach(([x, y, u, v]) => { pos.push(x, y, 0, x, y, -thick); nor.push(u, v, 0, u, v, 0); });
-    for (let i = 0; i < n; i++) { const a = c + i * 2, b = c + ((i + 1) % n) * 2; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+    flat(0, 1, 0); flat(-thick, -1, under);
+    const band = (from: number, to: number, less: number) => {
+      const c = pos.length / 3, l = Math.hypot(from - to, less), out = (from - to) / l, down = -less / l;
+      ring.forEach(([x, y, u, v]) => { pos.push(x, y, from, x * (1 - (2 * less) / w), y * (1 - (2 * less) / h), to); nor.push(u * out, v * out, down, u * out, v * out, down); });
+      for (let i = 0; i < n; i++) { const a = c + i * 2, b = c + ((i + 1) % n) * 2; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+    };
+    band(0, -side, 0);
+    if (under) band(-side, -thick, under);
     return mesh(this.gl, [[0, 3, new Float32Array(pos)], [1, 3, new Float32Array(nor)]], new Uint16Array(ix));
   }
 

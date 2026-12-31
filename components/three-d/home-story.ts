@@ -20,15 +20,16 @@ export const story = (pieces: number): Story => ({
   dial: { from: 3.7, until: 0.05, step: (Math.PI * 2) / pieces },
 });
 
-/** Round the ring from the front. Sizes in inches; the show scale makes a coin and a plaque sit well side by side. `set`: how many are sold together. */
-export type Piece = { slug: string; w: number; h: number; thick: number; corner: number; show: number; char: number; set?: number };
+/** Round the ring from the front. Sizes in inches; the show scale makes a coin and a plaque sit well side by side. `set`: how many are sold together; `side` and `under`: how far a cutting board's edge goes straight down, and then in under it. */
+export type Piece = { slug: string; w: number; h: number; thick: number; corner: number; show: number; char: number; set?: number; side?: number; under?: number };
+const board = { thick: 0.45, side: 0.2, under: 0.25 };
 export const RING: Piece[] = [
-  { slug: 'ship', w: 9, h: 12, thick: 0.6, corner: 0.36, show: 1, char: 0 },
+  { slug: 'ship', w: 9, h: 12, ...board, corner: 0.36, show: 1, char: 0 },
   { slug: 'moon', w: 8, h: 10, thick: 0.5, corner: 0.03, show: 1, char: 0 },
   { slug: 'wanderer-bookmark', w: 1.25, h: 4.75, thick: 0.07, corner: 0.17, show: 2.1, char: 0.8 },
   { slug: 'np-coasters', w: 3.5, h: 3.5, thick: 0.25, corner: 1.75, show: 2.15, char: 0.7, set: 4 },
   { slug: 'big-ben-plaque', w: 8, h: 10, thick: 0.5, corner: 0.05, show: 1, char: 0 },
-  { slug: 'celtic-cross', w: 8, h: 10, thick: 0.5, corner: 0.05, show: 1, char: 0 },
+  { slug: 'celtic-cross', w: 8, h: 10, ...board, corner: 0.05, show: 1, char: 0 },
   { slug: 'train', w: 10, h: 8, thick: 0.5, corner: 0.05, show: 0.92, char: 0 },
   { slug: 'dragon-coin', w: 2, h: 2, thick: 0.14, corner: 1, show: 3.4, char: 0.8 },
   { slug: 'landmarks-of-aviation', w: 4, h: 4, thick: 0.25, corner: 2, show: 1.9, char: 0.7, set: 3 },

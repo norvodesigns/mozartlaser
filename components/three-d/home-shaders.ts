@@ -67,10 +67,11 @@ void main(){
     }
   } else {
     // the edge and the back are the same board: its colour, with the grain running along it
-    vec2 wu = uCell.xy+mix(vec2(.5), clamp(uv, .06, .94), .82)*uCell.zw; float wl = vLn.z < -.5 ? 6. : 4.; vec3 wood = uOwn > .5 ? textureLod(uShipPic, wu, wl).rgb : textureLod(uAtlas, wu, wl).rgb;
+    vec2 wu = uCell.xy+(uOwn > .5 ? clamp(uv, .03, .97) : mix(vec2(.5), clamp(uv, .06, .94), .82))*uCell.zw; float wl = vLn.z < -.9 ? 6. : 4.; vec3 wood = uOwn > .5 ? textureLod(uShipPic, wu, wl).rgb : textureLod(uAtlas, wu, wl).rgb;
     float a = noise(vec2(vL.y*(abs(vLn.y) > .5 ? 40. : 1.5)+vL.x*(abs(vLn.y) > .5 ? 1.2 : 26.), vL.z*46.));
     alb = wood*(.62+.42*a);
-    if (vLn.z > -.5) alb = mix(alb, vec3(.052, .028, .016)*(.7+.6*a), uChar);
+    if (vLn.z > -.9) alb = mix(alb, vec3(.052, .028, .016)*(.7+.6*a), uChar);
+    if (vLn.z < -.1 && vLn.z > -.9) alb *= .74; // the slope in under a cutting board, out of the light
     coat = .2;
   }
   vec3 c = shade(alb, N, vPos, rough, coat)*(1.+uFall*(vL.y/uSize.y*1.6-.3))+glow; // the light comes from above, and there is less of it down by the water
