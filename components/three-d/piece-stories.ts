@@ -117,6 +117,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing on a dark table in front of a lantern: steam engine 482 with every pipe and rivet, engraved in golden poplar.',
     also: ['big-ben-plaque', 'golden-gate-bridge', 'ship', 'moon'],
   },
+  dove: {
+    title: ['Dove', 'Plaque'],
+    lines: [{ from: 0.42, to: 0.99, words: ['She looks ready to', ['go.']] }, { from: 1.12, to: 1.52, words: ['So let her', ['fly.']] }, { from: 1.96, to: 2.86, words: ['There is a', ['river.']], night: true }, { from: 3.5, to: 99, words: ['She will not', ['fall.']] }],
+    drawn: [[0.3, 0.72], [1.2, 1.32], [1.86, 2.35]], end: 4.15, heavy: 2.35,
+    alt: 'standing on a white shelf among cedar branches: a dove in flight under the words of Psalm 46:5, in a frame of roses and swallows, engraved in pale pine.',
+    also: ['rose-on-cross', 'moon', 'celtic-cross', 'catalina'],
+  },
 };
 
 /**

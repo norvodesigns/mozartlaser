@@ -12,6 +12,7 @@ const OWN: Record<string, Own> = {
   'golden-gate-bridge': { code: () => import('./gate-scene').then((m) => m.GateScene) },
   catalina: { code: () => import('./bay-scene').then((m) => m.BayScene), first: ['order'] },
   'big-ben-plaque': { code: () => import('./ben-scene').then((m) => m.BenScene) },
+  dove: { code: () => import('./dove-scene').then((m) => m.DoveScene), first: ['bare'] },
   train: { code: () => import('./loco-scene').then((m) => m.LocoScene) },
 };
 
