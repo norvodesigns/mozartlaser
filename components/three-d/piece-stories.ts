@@ -168,6 +168,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'on the shelf over a hearth beside a jug of foxgloves and roses, in the last sun through a round window: a round door in a grassy hill, with an old oak, a garden gate and lanterns, engraved in poplar.',
     also: ['walden-plaque', 'lamp-post-bookmark', 'rose-on-cross', 'custom-coaster'],
   },
+  'winter-sky-coaster-set': {
+    title: ['Winter Sky', 'Coasters'],
+    lines: [{ from: 0.40, to: 0.98, words: ['Look up in', ['winter.']], night: true }, { from: 1.08, to: 1.62, words: ['Eight stars make a', ['hunter.']], night: true }, { from: 1.74, to: 2.32, words: ['Step aside, and he’s', ['gone.']], night: true }, { from: 2.48, to: 3.04, words: ['The sisters keep', ['together.']], night: true }, { from: 3.68, to: 99, words: ['A sky to put your cup', ['on.']] }],
+    drawn: [[0.46, 1.1], [1.9, 2.2], [2.62, 2.9]], end: 4.1, heavy: 1.7, computer: true,
+    alt: 'on a snowy porch table under the stars, beside a mug of cocoa: four round wooden coasters engraved with Orion, Cassiopeia, the Big Dipper and the Pleiades.',
+    also: ['moon', 'slate-winter-sky-coasters', 'np-coasters', 'walden-plaque'],
+  },
   'dragon-coin': {
     title: ['Book Dragon', 'coin'],
     lines: [{ from: 0.46, to: 0.98, words: ['Somebody’s still', ['up.']], night: true }, { from: 1.16, to: 1.62, words: ['Some dragons keep', ['gold.']], night: true }, { from: 1.76, to: 2.28, words: ['This one keeps', ['books.']], night: true }, { from: 2.52, to: 3.0, words: ['One more', ['chapter.']], night: true }, { from: 3.42, to: 99, words: ['Up all night', ['again.']] }],
@@ -273,5 +280,6 @@ export const WHY: Record<string, string> = {
   'celtic-cross': 'One endless knot, on a board for the kitchen.',
   'ship-plaque': 'A tall ship with a swan’s neck for a prow, under full sail.',
   'round-door-plaque': 'A round door in a hill, with smoke from the chimney.',
+  'winter-sky-coaster-set': 'Orion, Cassiopeia, the Big Dipper and the Pleiades, one to a cup.',
   'walden-plaque': 'Thoreau’s reason for going to the woods, over a row of small pines.',
 };
