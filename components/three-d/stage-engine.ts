@@ -94,6 +94,12 @@ const ONWARDS = 1.4, BACK = 3.4;
  * After that the pictures tell the story, until the 3D takes over from them wherever the story has got to.
  */
 const FETCHING = 1000, SETTING_UP = 2600;
+/**
+ * The picture answers the first turn of a wheel, whatever the 3D is doing: it comes closer the moment the page moves, by
+ * so much on a phone and on a wide screen, and most of that in the first hand's breadth. LEAN in page-bits does the same
+ * before this code has arrived, so the two have the same numbers.
+ */
+const NEAR = 0.18, NEAR_WIDE = 0.26, SOON = 0.22;
 
 const middle = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
@@ -131,6 +137,9 @@ const placeAt = (scroll: Story['scroll'], screens: number) => {
   return y0 + (y1 - y0) * clamp((screens - x0) / (x1 - x0));
 };
 
+/** A scene's opening is a camera setting off slowly, so the first bit of a scroll skips most of that. */
+const ahead = (s: number) => s + 0.09 * smooth(0, 0.05, s) * (1 - smooth(0.08, 0.4, s));
+
 /** Runs a stage until the function it returns is called. */
 export function runStage(o: Options): () => void {
   const { root: el, stage: box, canvas: cv, photo: img, hand: drag, story } = o;
@@ -145,6 +154,9 @@ export function runStage(o: Options): () => void {
   let fetched = false; // its files are here
   let began = 0; // when the page was first scrolled
   let leaning = false; // the photograph has moved closer meanwhile
+  let near = 1; // and by how much
+  let screens = 0; // how far the page has gone, in screens
+  let laid: Layout | null = null, lies: Box = { x: 0, y: 0, w: 0, h: 0 }; // where things are, and the photograph before it moved
   let early = 0; // the photograph is in, and the rest has been sent for
   let shown = true;
   let raf = 0;
@@ -173,7 +185,7 @@ export function runStage(o: Options): () => void {
   const fade = part('.stage__fade'), book = part('.stage__photo');
   const leaves = [...box.querySelectorAll<HTMLElement>('[data-leaves]')]; // what is on the first screen only, and which way it goes
   const words = [...box.querySelectorAll<HTMLElement>('.said')];
-  const wideScreen = window.matchMedia('(min-width: 961px)');
+  const wideScreen = window.matchMedia('(min-width: 961px)'), calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ready = new WeakSet<Element>(); // pictures that have been fetched and unpacked
   const quiet = (on: boolean) => doc.toggleAttribute('data-quiet', on);
 
@@ -202,7 +214,7 @@ export function runStage(o: Options): () => void {
   const show = (now: number) => {
     // Set on the two things that move, not as a variable on the whole story: that would make
     // the browser work out every style in it again on each step of a scroll.
-    const gone = smooth(0.05, 0.4, Math.max(s, target));
+    const gone = smooth(0, 0.34, Math.max(s, target));
     for (const p of leaves) {
       p.style.opacity = String(Math.max(0, 1 - gone * 1.8));
       p.style.transform = `translate3d(0, ${(gone * (wideScreen.matches ? -64 : Number(p.dataset.leaves))).toFixed(1)}px, 0)`;
@@ -219,7 +231,11 @@ export function runStage(o: Options): () => void {
     if (dial && settled && !scene) el.toggleAttribute('data-dial', s >= dial.from && up === due);
     // A line belongs to its picture, so it waits for it. And on a long way back up they would
     // only flicker past, so they stay away until it is nearly there.
-    const at = (up < due && !live()) || s - target > 0.3 ? -1 : lines.findIndex((c) => s >= c.from && s < c.to);
+    let at = (up < due && !live()) || s - target > 0.3 ? -1 : lines.findIndex((c) => s >= c.from && s < c.to);
+    // The first line doesn't wait for the 3D. It stands on a strip of its own until the scene has drawn one.
+    const first = lines[0], sooner = at < 0 && s < first.from && target >= first.from * 0.6 && (waits(now) || line === 0);
+    if (sooner) at = 0;
+    if (sooner && s < first.from - 0.04) el.setAttribute('data-early', first.on); else el.removeAttribute('data-early');
     if (at === line) return;
     line = at; since = now;
     if (pen) el.setAttribute('data-pen', ''); // between two lines, so none changes while it is being read
@@ -232,18 +248,20 @@ export function runStage(o: Options): () => void {
    * on at a pace each line can be read at. The page itself is never held: the story stays behind.
    */
   const advance = (dt: number, now: number) => {
-    if (waits(now)) {
-      // The eye goes to the piece while it waits. The 3D starts from wherever that has left the photograph.
-      leaning = true;
-      book.style.transform = `scale(${(1 + 0.07 * smooth(-1, 1, (now - began) / SETTING_UP) - 0.035).toFixed(4)})`;
-      return;
-    }
-    if (leaning && s > 0.6) { leaning = false; book.style.transform = ''; if (live()) refit(); } // out of sight by now
+    // The 3D starts from wherever this has left the photograph. A scene with a dial then keeps it there until it is out of sight.
+    if (!(opens && live())) {
+      const goal = closer(now);
+      near += (goal - near) * (1 - Math.exp(-dt * 22));
+      if (Math.abs(goal - near) < 0.0004) near = goal;
+      leaning = near !== 1;
+      book.style.transform = leaning ? `scale(${near.toFixed(4)})` : '';
+    } else if (leaning && s > 0.6) { leaning = false; near = 1; book.style.transform = ''; refit(); }
+    if (waits(now)) return;
     const from = s, said = lines[line], left = said ? said.hold - (now - since) / 1000 : 0;
     const reading = target > s && left > 0, next = reached(s) + 1;
     const most = target < s ? BACK : reading ? Math.min(ONWARDS, (said.to - s) / Math.max(left, 0.05)) : ONWARDS;
     speed += (most - speed) * (1 - Math.exp(-dt * 9));
-    s += clamp((target - s) * (1 - Math.exp(-dt * 10)), -speed * dt, speed * dt);
+    s += clamp((target - s) * (1 - Math.exp(-dt * 14)), -speed * dt, speed * dt);
     if (reading) s = Math.min(s, said.to - 0.001);
     // Without the 3D it goes no further than the pictures that have arrived.
     if (!live() && next < froms.length && !has(next)) s = Math.min(s, froms[next] - 0.001);
@@ -254,10 +272,17 @@ export function runStage(o: Options): () => void {
     if (Math.abs(target - s) < 0.0004) s = target;
   };
 
+  /** How close the photograph should be. While the 3D is on its way it goes on coming, slowly, so nothing ever stands still. */
+  const closer = (now: number) => {
+    if (calm || screens <= 0) return 1;
+    return 1 + (wideScreen.matches ? NEAR_WIDE : NEAR) * (1 - Math.exp(-screens / SOON)) + (waits(now) ? 0.08 * (1 - Math.exp((began - now) / 1500)) : 0);
+  };
+
   const read = () => {
     const top = el.getBoundingClientRect().top;
     const run = el.offsetHeight - box.clientHeight;
-    target = placeAt(scroll, (-top / run) * scroll[scroll.length - 1][0]);
+    screens = (-top / run) * scroll[scroll.length - 1][0];
+    target = placeAt(scroll, screens);
     if (target > 0) { fetchPen(); if (!began) began = performance.now(); }
     el.toggleAttribute('data-past', target > 0.3);
     // The menu bar would sit on the words, so it steps aside for as long as the story lasts.
@@ -266,7 +291,7 @@ export function runStage(o: Options): () => void {
   };
   const wake = () => {
     touched = performance.now();
-    if (!raf && shown && !document.hidden && (live() || s !== target)) { last = 0; raf = requestAnimationFrame(tick); }
+    if (!raf && shown && !document.hidden && (live() || s !== target || near !== closer(performance.now()))) { last = 0; raf = requestAnimationFrame(tick); }
   };
   const onScroll = () => { moved = Date.now(); read(); wake(); if (target > 0) hurry(); };
   // Older Safari can leave a picture blank if it is first shown while still being unpacked.
@@ -278,9 +303,9 @@ export function runStage(o: Options): () => void {
     if (e.type === 'load' && pic.decode) pic.decode().then(done, done); else done();
   };
   const onFinger = (e: TouchEvent) => { finger = e.touches.length > 0; moved = Date.now(); hurry(); };
-  /** Gives the page a turn after each few milliseconds of setting up, so scrolling goes on meanwhile. */
+  /** Gives the page a turn after each few milliseconds of setting up, so scrolling goes on meanwhile. Longer ones while nobody scrolls. */
   let busy = 0;
-  const turn = () => (performance.now() - busy < 8 ? undefined : new Promise<void>((r) => {
+  const turn = () => (performance.now() - busy < (finger || Date.now() - moved < 300 ? 8 : 18) ? undefined : new Promise<void>((r) => {
     requestAnimationFrame(() => window.setTimeout(() => { busy = performance.now(); r(); }, 0));
   }));
   /** Resolves once nobody has scrolled or touched the page for a moment. */
@@ -300,15 +325,20 @@ export function runStage(o: Options): () => void {
   const fit = () => {
     if (!scene) return;
     const f = book.getBoundingClientRect(), b = box.getBoundingClientRect();
-    const lies = { x: f.left - b.left, y: f.top - b.top, w: f.width, h: f.height };
+    // where it would be if it hadn't come closer
+    const k = opens ? 1 : f.width / (book.offsetWidth || f.width), sure = Math.abs(k - 1) < 0.002 ? 1 : k, w = f.width / sure, h = f.height / sure;
+    lies = { x: f.left - b.left + (wideScreen.matches ? 0 : (f.width - w) / 2), y: f.bottom - b.top - h, w, h };
     const paper = getComputedStyle(doc).getPropertyValue('--surface').trim();
     const is = /^#[0-9a-f]{6}$/i.test(paper) ? paper : '#faf7f2';
-    scene.resize(cv, { ...o.layout(box, lies, wideScreen.matches), photo: lies, paper: hex(is) }, dpr);
+    laid = { ...o.layout(box, lies, wideScreen.matches), photo: lies, paper: hex(is) };
+    scene.resize(cv, laid, dpr);
   };
   /** Resizing wipes the canvas, so it is drawn again before the screen can show it empty. */
   const refit = () => { fit(); draw(0); };
   const draw = (dt: number, at = s) => {
-    scene?.frame(at, dt, {
+    // the photograph in the scene stands as close as the one on the page
+    if (laid && !opens) laid.photo = { x: lies.x - (wideScreen.matches ? 0 : (lies.w * (near - 1)) / 2), y: lies.y - lies.h * (near - 1), w: lies.w * near, h: lies.h * near };
+    scene?.frame(opens ? at : ahead(at), dt, {
       yaw: drag.yaw, pitch: drag.pitch, tiltX: tilt.x, tiltY: tilt.y, lift, dial: drag.dial,
     });
   };
@@ -339,8 +369,8 @@ export function runStage(o: Options): () => void {
     const dialled = !!dial && live() && (s >= dial.from || start);
     if (dialled !== drag.onDial) { drag.onDial = dialled; if (dial && !dialled) drag.stop = Math.round(drag.dial / (Math.PI * 2)) * Math.PI * 2; }
     if (live()) el.toggleAttribute('data-dial', dialled && !start);
-    if (!scene || !settled) { if (shown && s !== target) raf = requestAnimationFrame(tick); return; }
-    if (liftFrom && (now > liftFrom || target > 0.02)) lift = Math.min(1, lift + dt / (target > 0.1 ? 0.8 : 2.3));
+    if (!scene || !settled) { if (shown && (s !== target || near !== closer(now))) raf = requestAnimationFrame(tick); return; }
+    if (liftFrom && (now > liftFrom || target > 0.02)) lift = Math.min(1, lift + dt / (target > 0.03 ? 0.6 : 2.3));
 
     if (dial && !(drag.turning && dialled)) {
       // On the first screen it goes round by itself, slowly, until somebody touches it or a while has passed.
@@ -459,6 +489,8 @@ export function runStage(o: Options): () => void {
       // Both are drawn from the same place in the story, so it needn't wait for the page to be at rest.
       if (s > 0.1 || opens) lift = 1;
       draw(0.016);
+      // Its first line has often been read by now. The part of the story it belongs to still takes its time.
+      if (line === 0 && s < lines[0].from) since = Math.max(since, performance.now() - (lines[0].hold - 1.1) * 1000);
       settled = true;
       o.onMode('live');
       liftFrom = performance.now() + (target > 0.02 ? 0 : 700);
@@ -473,28 +505,26 @@ export function runStage(o: Options): () => void {
     }
   };
 
-  // Everything below waits for the photograph, the name and the button: they come first. After that it
-  // waits for the page to be done with itself, but not once somebody has touched it.
+  // Everything below waits for the photograph: that comes first. Many visitors scroll within the second, so then it starts at once.
   let asking = false;
   const soon = () => { if (!early) { early = window.setTimeout(begin, 60); if (!opens) fetchPen(); show(performance.now()); } };
   const hurry = () => { if (img.complete) soon(); else if (!asking) { asking = true; img.addEventListener('load', soon, { once: true }); } };
-  const idle = () => {
-    const w = window as Window & { requestIdleCallback?: (f: () => void, o: { timeout: number }) => number };
-    if (w.requestIdleCallback) w.requestIdleCallback(soon, { timeout: 1200 }); else window.setTimeout(soon, 300);
-  };
+  // What stood in for this until now lets go, and the photograph is taken over where it is.
+  (window as Window & { __lean?: () => void }).__lean?.();
+  if (!opens) book.style.transformOrigin = wideScreen.matches ? '0 100%' : '50% 100%';
   if (prefersStills()) giveUp();
-  if (opens) hurry(); else if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
+  hurry();
 
-  const onSize = () => { low(); read(); if (scene && settled) { refit(); wake(); } };
+  const onSize = () => { if (!opens) book.style.transformOrigin = wideScreen.matches ? '0 100%' : '50% 100%'; low(); read(); if (scene && settled) { refit(); wake(); } };
   // Safari only learned the first of these in 2020, and it has no 3D before that anyway.
   const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onSize);
   sizes?.observe(box);
   if (!sizes) window.addEventListener('resize', onSize);
-  const near = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => {
+  const sight = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => {
     shown = e.isIntersecting;
     if (shown) wake(); else { s = target; show(performance.now()); } // out of sight, it needn't be played
   });
-  near?.observe(box);
+  sight?.observe(box);
   const onHide = () => { if (!document.hidden) wake(); };
   // A phone short of memory takes the canvas away, most often while the page is in the background. The pictures
   // stand in until it gives it back.
@@ -521,6 +551,7 @@ export function runStage(o: Options): () => void {
   cv.addEventListener('webglcontextlost', onLost);
   cv.addEventListener('webglcontextrestored', onBack);
   read();
+  near = opens ? 1 : closer(performance.now());
   // A page that comes back part of the way down starts there. One that was flicked before this ran starts at the start.
   const came = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
   if (came && came.type !== 'navigate') s = target;
@@ -533,9 +564,8 @@ export function runStage(o: Options): () => void {
     window.clearTimeout(early);
     scene?.dispose();
     sizes?.disconnect();
-    near?.disconnect();
+    sight?.disconnect();
     window.removeEventListener('resize', onSize);
-    window.removeEventListener('load', idle);
     window.removeEventListener('scroll', onScroll);
     (['touchstart', 'touchend', 'touchcancel'] as const).forEach((n) => window.removeEventListener(n, onFinger));
     (['load', 'error'] as const).forEach((n) => box.removeEventListener(n, onPicture, true));

@@ -4,6 +4,7 @@
 // oak and acorns at the head, snow to the left, and back at the foot it is spring again. From above one sees the whole year at once;
 // then it goes back into the wood, and the board leans in its kitchen in the last of the sun.
 
+import { boardSide } from './board-side';
 import { draw, mesh, type Mesh } from './gl';
 import * as S from './knot-shaders';
 import { noises, Stand, type Cam } from './kit';
@@ -50,7 +51,7 @@ export class KnotScene extends Stand {
   protected build() {
     super.build();
     const gl = this.gl, knot = (this.data as typeof this.data & { knot: Bead[][] }).knot;
-    this.side = this.edge;
+    this.side = boardSide(gl, 4.6, 6, 0.5, false);
     // the cord: a low rounded band swept along every line
     const shape: [x: number, z: number, nx: number, nz: number][] = [[-1, -0.2, -1, 0], [-1, 0.55, -1, 0.1], [-0.93, 0.85, -0.7, 0.7], [-0.78, 0.98, -0.25, 0.97], [0, 1.08, 0, 1], [0.78, 0.98, 0.25, 0.97], [0.93, 0.85, 0.7, 0.7], [1, 0.55, 1, 0.1], [1, -0.2, 1, 0]], M = shape.length;
     const leaf: number[] = [];
@@ -124,13 +125,14 @@ export class KnotScene extends Stand {
     gl.colorMask(false, false, false, false); { const u = this.use('hold'); u.m4('uP', P); u.m4('uM', M); draw(gl, this.face); } gl.colorMask(true, true, true, true);
     { const u = set('room'); u.v2('uView', L.w, L.h); u.v1('uDpr', this.dpr); u.v3('uCam', [cam.f, cam.x, cam.y]); u.m3('uTurn', turned); draw(gl, this.quad); }
     this.blend(true);
-    if (away < 1) for (const m of [this.props, this.nuts]) { const u = set('prop'); u.m4('uIn', toBoard); u.v1('uShow', 1 - smooth(0.3, 0.9, away)); draw(gl, m); }
     set('side'); draw(gl, this.side);
     { const u = set('board'); u.tex('uFace', 2, this.tex.face); draw(gl, this.face); }
     if (front > 0 && sink < 1) {
       for (const m of this.cords) { const u = set('cord'); u.tex('uFace', 2, this.tex.face); draw(gl, m); }
       const u = set('leaf'); u.m4('uIn', one); u.v1('uStill', 0); draw(gl, this.leaves, this.many);
     }
+    // after the board, which shows through them while they come and go
+    if (away < 1) for (const m of [this.props, this.nuts]) { const u = set('prop'); u.m4('uIn', toBoard); u.v1('uShow', 1 - smooth(0.3, 0.9, away)); draw(gl, m); }
     if (away < 0.9) { const u = set('leaf'); u.m4('uIn', toBoard); u.v1('uStill', 1); draw(gl, this.twigs, this.few); }
     { const fly = away * (1 - smooth(2.62, 2.95, s)); if (fly > 0.02) { gl.depthMask(false); const u = set('fall'); u.v1('uMuch', fly); u.v3('uMid', add(aim, [0, -0.6, 0])); draw(gl, this.fall, 120); gl.depthMask(true); } }
     this.blend(false);

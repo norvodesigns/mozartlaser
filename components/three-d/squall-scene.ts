@@ -3,6 +3,7 @@
 // it and rides a sea of acacia, and shavings fly from her bow. It calms, the sun comes out under the clouds, she lies down in the
 // wood again, and supper is served on her.
 
+import { BOARD, boardSide } from './board-side';
 import { draw, mesh, type Mesh } from './gl';
 import * as S from './squall-shaders';
 import { noises, Stand, type Cam } from './kit';
@@ -71,12 +72,7 @@ export class SquallScene extends Stand {
       for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++, o += 6) { const a = j * w + i, c = a + w; q.set([a, c, a + 1, a + 1, c, c + 1], o); }
       this.sea = mesh(gl, [[0, 2, p]], q);
     }
-    { // the board's edge
-      const [W, H, r, thick] = [4.6, 6, 0.45, 0.75], p: number[] = [], n: number[] = [], ix: number[] = [], m = 8;
-      [[W - r, H - r], [-W + r, H - r], [-W + r, -H + r], [W - r, -H + r]].forEach(([x, z], k) => { for (let i = 0; i <= m; i++) { const a = ((k + i / m) * PI) / 2, c = Math.cos(a), s = Math.sin(a); for (const y of [0, -thick]) { p.push(x + r * c, y, z + r * s); n.push(c, 0, s); } } });
-      for (let i = 0, l = p.length / 6; i < l; i++) { const a = i * 2, b = ((i + 1) % l) * 2; ix.push(a, a + 1, b, b, a + 1, b + 1); }
-      this.side = mesh(gl, [[0, 3, new Float32Array(p)], [1, 3, new Float32Array(n)]], new Uint16Array(ix));
-    }
+    this.side = boardSide(gl, 4.6, 6, 0.45, true);
     this.layers = ship.layers.map(({ name, cells: [x0, y0, nx, ny], on }) => {
       const p = new Float32Array((nx + 1) * (ny + 1) * 2), q = new Uint32Array(nx * ny * 6);
       for (let j = 0, o = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { p[o++] = x0 + i; p[o++] = y0 + j; }
@@ -89,11 +85,11 @@ export class SquallScene extends Stand {
 
     const round = (o: Solid, at: V3, line: [r: number, y: number][], paint: Paint, sides = 40) => o.skin(sides, line.length - 1, (i, j) => { const a = (i / sides) * PI * 2; return [at[0] + line[j][0] * Math.cos(a), at[1] + line[j][1], at[2] - line[j][0] * Math.sin(a)]; }, paint);
     { // a candle in its brass dish, and a loaf
-      const o = new Solid(), c: V3 = [-5.35, -0.75, -8.7], b: Paint = [0.52, 0.33, 0.10, 5];
+      const o = new Solid(), c: V3 = [-5.35, -BOARD.thick, -8.7], b: Paint = [0.52, 0.33, 0.10, 5];
       round(o, c, [[0, 0.03], [0.9, 0.03], [1.14, 0.12], [1.32, 0.40], [1.36, 0.46], [1.30, 0.44], [1.08, 0.18], [0.6, 0.12], [0.5, 0.16], [0.55, 0.62], [0.60, 0.70], [0.55, 0.72], [0.47, 0.66]], b); round(o, c, [[0.47, 0.6], [0.465, 2.45], [0.44, 2.62], [0.36, 2.65], [0.2, 2.56], [0, 2.54]], [0.82, 0.74, 0.58, 4], 28); o.beam(add(c, [0, 2.52, 0]), add(c, [0.02, 2.76, 0]), 0.035, 0.035, [0.02, 0.015, 0.01, 1]);
       for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI, d = ((i + 1) / 12) * 2 * PI, h = (t: number): V3 => add(c, [1.62 + 0.42 * Math.cos(t), 0.36, 0.42 * Math.sin(t)]); o.beam(h(a), h(d), 0.09, 0.16, b); }
-      const loaf = new Solid(); loaf.skin(56, 30, (i, j) => { const u = -1 + (2 * i) / 56, a = (j / 30) * 2 * PI, e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.6)), 0.5), y = Math.sin(a); return [u * 4.1, 1.05 + (y > 0 ? 1.35 : 0.98) * y * e * (1 + 0.03 * Math.sin(u * 13)), 1.95 * Math.cos(a) * e]; }, (p) => [0.4, 0.2, 0.125 * smooth(4.0, 3.0, Math.abs(p[0])), 7], -1); o.add(loaf, [3.6, -0.74, -10.4], -0.16); this.about = o.mesh(gl);
-      const l = new Solid(), n = 60, m = 40; l.skin(n, m, (i, j) => { const u = i / n, v = j / m, x = -9.6 + 4.3 * u + 0.5 * Math.sin(v * 5), z = -4.6 + 11.5 * v, fold = 0.16 * Math.sin(u * 15 + v * 3.1) * Math.sin(v * 4 + 1) + 0.12 * Math.sin(v * 13 + u * 6); return [x, -0.70 + Math.max(0.0, 0.10 + fold * (0.35 + 0.65 * Math.sin(PI * u))), z]; }, (_, i, j) => [i / n, j / m, 0, 11], -1); this.linen = l.mesh(gl);
+      const loaf = new Solid(); loaf.skin(56, 30, (i, j) => { const u = -1 + (2 * i) / 56, a = (j / 30) * 2 * PI, e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.6)), 0.5), y = Math.sin(a); return [u * 4.1, 1.05 + (y > 0 ? 1.35 : 0.98) * y * e * (1 + 0.03 * Math.sin(u * 13)), 1.95 * Math.cos(a) * e]; }, (p) => [0.4, 0.2, 0.125 * smooth(4.0, 3.0, Math.abs(p[0])), 7], -1); o.add(loaf, [3.6, 0.01 - BOARD.thick, -10.4], -0.16); this.about = o.mesh(gl);
+      const l = new Solid(), n = 60, m = 40; l.skin(n, m, (i, j) => { const u = i / n, v = j / m, x = -9.6 + 4.3 * u + 0.5 * Math.sin(v * 5), z = -4.6 + 11.5 * v, fold = 0.16 * Math.sin(u * 15 + v * 3.1) * Math.sin(v * 4 + 1) + 0.12 * Math.sin(v * 13 + u * 6); return [x, 0.05 - BOARD.thick + Math.max(0.0, 0.10 + fold * (0.35 + 0.65 * Math.sin(PI * u))), z]; }, (_, i, j) => [i / n, j / m, 0, 11], -1); this.linen = l.mesh(gl);
     }
     { // supper: bread, cheese, grapes, all in the board's own place
       const o = new Solid(), n = 44, edge = (i: number): [number, number] => { const a = (i / n) * 2 * PI, c = Math.cos(a), s = Math.sin(a), top = s > 0 ? 1 : 0; return [1.36 * Math.sign(c) * Math.pow(Math.abs(c), top ? 0.92 : 0.55), (top ? 1.18 : 0.98) * Math.sign(s) * Math.pow(Math.abs(s), top ? 0.86 : 0.55)]; };
@@ -144,7 +140,7 @@ export class SquallScene extends Stand {
     const prop = (m: Mesh, p: V3, show = 1, a = 0) => { if (show <= 0.01) return; const u = set('prop'); u.m4('uIn', poseMatrix({ p, q: axis([0, 1, 0], a) }, new Float32Array(16))); u.v1('uShow', show); draw(gl, m); };
     // the knife lies beside the board, over its own shadow
     const knife = (y: number, show: number) => { if (show <= 0.01) return; const q = qmul(axis([0, 1, 0], 0), axis([1, 0, 0], -PI / 2)); gl.depthMask(false); for (const shade of [1, 0]) { const u = set('knife'); u.tex('uKnife', 1, this.tex.knife); u.v1('uShade', shade); u.v1('uShow', show); u.m4('uIn', poseMatrix({ p: [6.42 + shade * 0.12, y - 0.10 * shade, 0.4 + shade * 0.14], q }, new Float32Array(16))); draw(gl, this.face); } gl.depthMask(true); };
-    if (out < 1) { const a = sunk(-7, 0), b = sunk(0, -10), k = sunk(6.4, 0); prop(this.linen, [0, -1.6 * a, 0], 1 - a); prop(this.about, [0, -4.5 * b, 0], 1 - smooth(0.6, 1, b)); knife(-0.60 - 1.2 * k, 1 - k); }
+    if (out < 1) { const a = sunk(-7, 0), b = sunk(0, -10), k = sunk(6.4, 0); prop(this.linen, [0, -1.6 * a, 0], 1 - a); prop(this.about, [0, -4.5 * b, 0], 1 - smooth(0.6, 1, b)); knife(0.15 - BOARD.thick - 1.2 * k, 1 - k); }
     if (reach < 60) { const u = set('side'); void u; draw(gl, this.side); }
     { const u = set('sea'), g = this.progs.sea.u; u.tex('uFace', 1, this.tex.face); u.tex('uBare', 2, this.tex.bare); u.v2('uShift', 0, 0); u.v2('uRun', run[0], run[1]); gl.uniform4fv(g.uWave, waves); gl.uniform1fv(g.uPhase, phase); u.v2('uCalm', where[0], where[2] - 1); u.v1('uHull', up * smooth(0.2, 1, off)); draw(gl, this.sea); }
     if (up > 0) {
@@ -158,7 +154,7 @@ export class SquallScene extends Stand {
     if (served) { const fall = (k: number): V3 => [0, 2.6 * Math.pow(1 - lands[k], 2), 0]; prop(this.slices, fall(0), smooth(0, 0.35, lands[0])); prop(this.cheese, fall(1), smooth(0, 0.35, lands[1])); prop(this.grapes, fall(2), smooth(0, 0.35, lands[2])); }
     { const wet = out * (1 - gold); if (wet > 0.02) { gl.depthMask(false); const u = set('rain'); u.v2('uScreen', gl.drawingBufferWidth, gl.drawingBufferHeight); u.v1('uMuch', 0.30 * wet); draw(gl, this.rain, 190); gl.depthMask(true); } }
     this.blend(false);
-    { const b = sunk(0, -10), v = (q: V3): V3 => add(qrot(view.q, q), view.p); if (b < 0.6 && out < 1) { const w = v([-5.33, 2.00 - 4.5 * b, -8.7]); this.flame(P, w, 0.78, 1 - b * 1.6); this.lay(P, [...w.map((c, i) => c + (i === 1 ? 0.3 : 0)), 3.0], [0.30, 0.145, 0.05, 0]); } }
+    { const b = sunk(0, -10), v = (q: V3): V3 => add(qrot(view.q, q), view.p); if (b < 0.6 && out < 1) { const w = v([-5.33, 2.75 - BOARD.thick - 4.5 * b, -8.7]); this.flame(P, w, 0.78, 1 - b * 1.6); this.lay(P, [...w.map((c, i) => c + (i === 1 ? 0.3 : 0)), 3.0], [0.30, 0.145, 0.05, 0]); } }
     gl.disable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
 
     const frame = closing ? smooth(3.42, END, s) : 1 - smooth(0.12, 0.5, s);

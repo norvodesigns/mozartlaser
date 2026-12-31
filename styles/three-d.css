@@ -213,6 +213,14 @@
 .story--piece .still { background: var(--surface); }
 .story--piece .still--night { background: var(--night); }
 .story--piece .still img { object-position: 50% 0; }
+/* And under the first line, which is there before the 3D is. */
+.story--piece .stage__words::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--air) * 1.85); background: var(--surface); opacity: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, rgba(0, 0, 0, .5) 68%, transparent); mask-image: linear-gradient(to bottom, #000 40%, rgba(0, 0, 0, .5) 68%, transparent);
+  transition: opacity var(--dur-base) var(--ease-out-soft);
+}
+.story--piece[data-early] .stage__words::before { opacity: 1; }
+.story--piece[data-early="bench"] .stage__words::before { background: var(--night); }
 /* The same strip over the pictures shown where the 3D can't run. A picture at night has its own in it. */
 .still--paper::after {
   content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--air) * 1.85); background: var(--surface);

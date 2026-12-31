@@ -7,7 +7,7 @@ import type { Product } from '@/lib/products';
 import { reveal } from '@/lib/reveal';
 import { plainText } from '@/lib/seo';
 import { SHIPPING_CENTS, tierFor } from '@/lib/shipping';
-import { HERE, LOW, PLAIN } from './page-bits';
+import { HERE, LEAN, LOW, PLAIN } from './page-bits';
 import { PhotoStrip } from './PhotoStrip';
 import { TOLD, WHY } from './piece-stories';
 import { PieceStage } from './PieceStage';
@@ -47,7 +47,7 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
         shippingLine={`+ ${shipping} shipping`}
         ask={product.custom ? 'Start your order' : undefined}
       />
-      <script dangerouslySetInnerHTML={{ __html: LOW }} />
+      <script dangerouslySetInnerHTML={{ __html: `${LOW};${LEAN}` }} />
 
       {photos.length > 1 ? (
         <section className="section real" aria-labelledby="real">
