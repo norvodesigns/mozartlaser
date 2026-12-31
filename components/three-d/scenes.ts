@@ -15,6 +15,7 @@ const OWN: Record<string, Own> = {
   dove: { code: () => import('./dove-scene').then((m) => m.DoveScene), first: ['bare'] },
   'animal-plaque': { code: () => import('./pet-scene').then((m) => m.PetScene), first: ['bare'] },
   'rose-on-cross': { code: () => import('./rose-scene').then((m) => m.RoseScene), first: [] },
+  'stone-steel-and-sky': { code: () => import('./trio-scene').then((m) => m.TrioScene), first: ['moon', 'ben', 'disc'] },
   train: { code: () => import('./loco-scene').then((m) => m.LocoScene) },
 };
 

@@ -61,14 +61,19 @@ function side(): Solid {
   return b;
 }
 
-export function london(gl: WebGL2RenderingContext): { tower: Mesh; town: Mesh; lamps: Mesh } {
-  const t = new Solid(), one = side(), b = new Solid(), lamps: Lamp[] = [];
+/** The tower alone. */
+export function bigBen(): Solid {
+  const t = new Solid(), one = side();
   for (let k = 0; k < 4; k++) t.add(one, [0, 0, 0], (k * Math.PI) / 2);
   // the crown on the spire, and the cross
   t.box([0, 89.3, 0], [0.6, 0.9, 0.6], GOLD); t.box([0, 90.1, 0], [0.75, 0.9, 0.75], GOLD, 2.1); t.box([0, 91.0, 0], [1.6, 0.9, 1.6], GOLD, 0.12);
   t.beam([0, 91.2, 0], [0, 95.9, 0], 0.12, 0.12, GOLD, [0, 0, 1]);
   for (const [y, r] of [[92.4, 1.15], [94.1, 0.75]]) for (const [x, z] of [[1, 0], [0, 1]]) { t.beam([-r * x, y + 0.25, -r * z], [r * x, y + 0.25, r * z], 0.08, 0.1, GOLD); for (const s of [-1, 1]) t.box([s * r * x, y + 0.25, s * r * z], [0.24, 0.3, 0.24], GOLD); }
+  return t;
+}
 
+export function london(gl: WebGL2RenderingContext): { tower: Mesh; town: Mesh; lamps: Mesh } {
+  const t = bigBen(), b = new Solid(), lamps: Lamp[] = [];
   const seed = (() => { let a = 77; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })(), wall = (v: number): Paint => [0.30 * v, 0.265 * v, 0.225 * v, 10], ROOF: Paint = [0.085, 0.085, 0.095, 11], TREE: Paint = [0.040, 0.062, 0.026, 14], PALACE: Paint = [0.47, 0.355, 0.24, 15];
   // the ground, and the river with its two walls
   b.quad([-42, 0, 2600], [2600, 0, 2600], [2600, 0, -2600], [-42, 0, -2600], [0.12, 0.12, 0.12, 9], [0, 1, 0]); b.quad([-2600, 0, 2600], [-292, 0, 2600], [-292, 0, -2600], [-2600, 0, -2600], [0.12, 0.12, 0.12, 9], [0, 1, 0]);

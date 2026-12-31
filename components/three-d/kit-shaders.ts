@@ -85,7 +85,7 @@ in vec2 vXY, vUv; in vec3 vPos;
 uniform mat4 uM; uniform vec4 uSize;
 uniform sampler2D uFace, uPhoto;
 uniform sampler2D uOrder; uniform float uOrdered; // which part of the drawing gives way first, where a piece says so
-uniform float uPhotoMix, uGrain, uMelt, uCoat; uniform vec3 uTint; uniform vec2 uPhotoSize, uPx; uniform mat3 uTo;
+uniform float uPhotoMix, uGrain, uMelt, uCoat, uRim; uniform vec3 uTint; uniform vec2 uPhotoSize, uPx; uniform mat3 uTo;
 out vec4 o;
 void main(){
   float edge = rr(vXY, uSize.xy, uSize.z), a = clamp(.5-edge/max(fwidth(edge), 1e-5), 0., 1.);
@@ -93,7 +93,7 @@ void main(){
   float g = dot(alb, k); vec3 n = vec3(vec2(g-dot(texture(uFace, vUv+vec2(uPx.x, 0.)).rgb, k), dot(texture(uFace, vUv+vec2(0., uPx.y)).rgb, k)-g)*uGrain, 1.);
   vec3 c = toSrgb(film(shade(alb, normalize(mat3(uM)*normalize(n)), vPos, .46, uCoat)));
   if (uPhotoMix > 0.) { vec3 h = uTo*vec3(clamp(vUv, 0., 1.), 1.); c = mix(c, toSrgb(toLin(texture(uPhoto, h.xy/h.z/uPhotoSize).rgb)*uTint), uPhotoMix); }
-  if (uMelt > 0.) { float w = noise(vXY*1.3)*.55+noise(vXY*4.1+7.)*.30+noise(vXY*13.)*.15; if (uOrdered > 0.) w = w*.24+texture(uOrder, vUv).r*.76; a *= 1.-smoothstep(w-.38, w+.38, uMelt*1.76-.38); }
+  if (uMelt > 0.) { float w = noise(vXY*1.3)*.55+noise(vXY*4.1+7.)*.30+noise(vXY*13.)*.15; if (uOrdered > 0.) w = w*.24+texture(uOrder, vUv).r*.76; float gone = smoothstep(w-.38, w+.38, uMelt*1.76-.38); if (uRim > 0.) gone *= 1.-smoothstep(-uRim-.02, -uRim+.02, edge+(noise(vXY*3.)-.5)*.02); a *= 1.-gone; }
   if (a < .004) discard;
   o = vec4(c, a);
 }`;

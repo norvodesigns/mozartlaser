@@ -33,7 +33,7 @@ export abstract class Stand implements Scene {
   protected shelf!: Pose;
   protected over = false;
   protected face!: Mesh;
-  private edge!: Mesh;
+  protected edge!: Mesh;
 
   protected constructor(protected gl: WebGL2RenderingContext) {
     this.make('room', S.FULL_VS, S.ROOM_FS); this.make('face', S.FACE_VS, S.FACE_FS); this.make('edge', S.EDGE_VS, S.EDGE_FS);
@@ -70,7 +70,7 @@ export abstract class Stand implements Scene {
     return texture(gl, p, room ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, name !== 'page');
   }
 
-  private build() {
+  protected build() {
     const gl = this.gl, { size: [w, h, r, thick], rot: [rx, ry, rz], pos } = this.data, ra = Math.hypot(rx, ry, rz) || 1;
     this.shelf = { p: pos as V3, q: axis([rx / ra, ry / ra, rz / ra], ra) };
     this.face = mesh(gl, [[0, 2, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])]], new Uint16Array([0, 1, 2, 1, 3, 2]));
@@ -174,11 +174,11 @@ export abstract class Stand implements Scene {
   }
 
   /** The photograph, or the flat colour behind a piece held up. */
-  protected room(o: { cam: Cam; box: Box; pose: Pose; plate: number; roam?: number; blur?: number; shadow?: number; tint?: V3; flat?: number; a?: V3; b?: V3; closing: boolean; light?: V3; lamp?: { at: [number, number, number, number]; col: V3 }; paper?: V3 }) {
+  protected room(o: { cam: Cam; box: Box; pose: Pose; plate: number; roam?: number; blur?: number; shadow?: number; tint?: V3; flat?: number; a?: V3; b?: V3; closing: boolean; light?: V3; rect?: [number, number]; lamp?: { at: [number, number, number, number]; col: V3 }; paper?: V3 }) {
     const L = this.layout, d = this.data, c = this.cover(o.box), { v1, v2, v3, v4, m3, m4, tex } = this.use('room'), M = new Float32Array(16);
     tex('uPhoto', 0, this.tex.photo); tex('uPage', 1, this.tex.page);
     v2('uView', L.w, L.h); v2('uPhotoSize', d.photo[0], d.photo[1]); v1('uDpr', this.dpr); v3('uPaper', o.paper ?? L.paper.map((c, i) => c * (o.tint?.[i] ?? 1)));
-    v4('uCover', [c.x, c.y, c.k, o.box.y]); v2('uRect', o.box.x, o.box.x + o.box.w); v1('uSoft', !L.air ? 0.001 : o.closing ? L.air * 0.7 : SOFT);
+    v4('uCover', [c.x, c.y, c.k, o.box.y]); v2('uRect', o.rect?.[0] ?? o.box.x, o.rect?.[1] ?? o.box.x + o.box.w); v1('uSoft', !L.air ? 0.001 : o.closing ? L.air * 0.7 : SOFT);
     v3('uCam', [o.cam.f, o.cam.x, o.cam.y]); m4('uBoard', poseMatrix(o.pose, M)); m4('uRest', poseMatrix(this.shelf, new Float32Array(16))); m3('uTo', d.toPhoto);
     v3('uHalf', [d.size[0] / 2, d.size[1] / 2, d.size[2]]); v3('uSunAt', o.light ?? DAYLIGHT.key);
     v1('uPlate', o.plate); v1('uRoam', o.roam ?? 0); v1('uBlur', o.blur ?? 0); v1('uShadow', o.shadow ?? 0); v3('uTint', o.tint ?? [1, 1, 1]);
@@ -188,19 +188,20 @@ export abstract class Stand implements Scene {
     draw(this.gl, this.quad);
   }
 
-  /** The piece itself. `real`: how far it is still the photograph's own; `melt`: how far it has given way to what lies behind it. */
-  protected board(o: { cam: Cam; pose: Pose; light: Light; real?: number; tint?: V3; melt?: number; edge?: number; side?: [V3, V3]; grain?: number; coat?: number; face?: WebGLTexture; px?: [number, number] }) {
+  /** The piece itself. `real`: how far it is still the photograph's own; `melt`: how far it has given way to what lies behind it, all but a `rim` so wide. */
+  protected board(o: { cam: Cam; pose: Pose; light: Light; real?: number; tint?: V3; melt?: number; edge?: number; side?: [V3, V3]; grain?: number; coat?: number; face?: WebGLTexture; px?: [number, number]; rim?: number; only?: 'edge' | 'face' }) {
     const gl = this.gl, d = this.data, M = poseMatrix(o.pose, new Float32Array(16)), P = this.lens(o.cam, 0.5, 120), size = [d.size[0] / 2, d.size[1] / 2, d.size[2], d.size[3]];
     gl.enable(gl.DEPTH_TEST); this.blend(true);
-    if ((o.edge ?? 1) > 0.01) {
+    if ((o.edge ?? 1) > 0.01 && o.only !== 'face') {
       const { v1, v3, m4, light } = this.use('edge'), [a, b] = o.side ?? [[0.42, 0.25, 0.13], [0.66, 0.45, 0.27]];
       m4('uP', P); m4('uM', M); light(o.light); v1('uShown', o.edge ?? 1); v3('uSideA', a); v3('uSideB', b);
       draw(gl, this.edge);
     }
+    if (o.only === 'edge') { this.blend(false); gl.disable(gl.DEPTH_TEST); return; }
     const { v1, v2, v3, v4, m3, m4, tex, light } = this.use('face');
     m4('uP', P); m4('uM', M); light(o.light); v4('uSize', size); tex('uFace', 0, o.face ?? this.tex.face); tex('uPhoto', 1, this.tex.photo);
     v1('uPhotoMix', o.real ?? 0); v3('uTint', o.tint ?? [1, 1, 1]); v2('uPhotoSize', d.photo[0], d.photo[1]); m3('uTo', d.toPhoto);
-    v1('uGrain', o.grain ?? 1.1); v1('uCoat', o.coat ?? 0.35); v1('uMelt', o.melt ?? 0); v2('uPx', o.px?.[0] ?? 1.2 / 1280, o.px?.[1] ?? 1.2 / 1024);
+    v1('uGrain', o.grain ?? 1.1); v1('uCoat', o.coat ?? 0.35); v1('uMelt', o.melt ?? 0); v1('uRim', o.rim ?? 0); v2('uPx', o.px?.[0] ?? 1.2 / 1280, o.px?.[1] ?? 1.2 / 1024);
     if (this.tex.order) tex('uOrder', 2, this.tex.order); v1('uOrdered', this.tex.order ? 1 : 0);
     draw(gl, this.face);
     this.blend(false); gl.disable(gl.DEPTH_TEST);

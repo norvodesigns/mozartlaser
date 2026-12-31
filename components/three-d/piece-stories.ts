@@ -131,6 +131,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing on a white shelf between cedar branches: a small dog with a shaggy face, engraved in pale pine.',
     also: ['custom-coaster', 'dove', 'moon', 'train'],
   },
+  'stone-steel-and-sky': {
+    title: ['Stone, Steel,', 'and Sky'],
+    lines: [{ from: 0.46, to: 1.1, words: ['First, the', ['sky.']], night: true }, { from: 1.6, to: 2.1, words: ['Then,', ['steel.']], night: true }, { from: 2.44, to: 2.92, words: ['And then,', ['stone.']], night: true }, { from: 3.12, to: 3.6, words: ['One moon over all', ['three.']], night: true }, { from: 3.92, to: 99, words: ['Keep all three, or give', ['one.']] }],
+    drawn: [[0.3, 0.96], [1.5, 1.92], [2.4, 2.72]], end: 4.1, heavy: 2.0,
+    alt: 'standing side by side on a white hearth: the moon in dark stained poplar, the Golden Gate Bridge, and Big Ben, each engraved on a plaque of its own.',
+    also: ['moon', 'golden-gate-bridge', 'big-ben-plaque', 'catalina'],
+  },
   'rose-on-cross': {
     title: ['Cross with', 'John 14:27'],
     lines: [{ from: 0.42, to: 0.94, words: ['Old wood, and one', ['rose.']] }, { from: 1.4, to: 1.98, words: ['Some nights are', ['long.']], night: true }, { from: 2.24, to: 2.9, words: ['And then,', ['morning.']], night: true }, { from: 3.5, to: 99, words: ['Peace, left with', ['you.']] }],
