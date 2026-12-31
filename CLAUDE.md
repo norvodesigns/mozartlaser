@@ -202,6 +202,11 @@ seam it plugs into.
   - A new page is tried at an unlinked, noindex address under `app/preview/` that counts nothing, and replaces
     a live one only after Caleb's yes. What the scripts that make the textures and tests do is in
     `web-3d/` in mozartlaser-work.
+  - A coaster set is shown whole, always: all its pieces in sight, and whatever is drunk from stands on a spare duplicate (Caleb, 31 December 2026).
+    No crayon, no toys, nothing childish in a scene. The custom coaster's designs are drawn by `web-3d/boards/designs.js` in mozartlaser-work.
+  - A window cut into the depth buffer is drawn at depth 1, so everything seen through it is drawn with `gl.depthRange(0, 0.9999)`, sky too. At the same
+    depth a phone can round the two differently from frame to frame, and the whole sky flickers (Caleb's iPhone); Chrome on a computer never shows it.
+  - What a piece's page says beside the button is `piece-copy.ts`, not the catalogue's description. It states nothing that the catalogue doesn't.
 - Every route is static. Read search params on the client inside their own
   `<Suspense>` (see `ProductsBrowser`, `CreateFlow`), not in a page's props —
   that makes the route a per-request render and stops `<Link>` prefetching it.
