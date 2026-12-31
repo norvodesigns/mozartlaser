@@ -87,6 +87,36 @@ export class Solid {
     return this;
   }
 
+  /** The same seen in a mirror standing in the plane z = 0: the other side of anything that has two. */
+  mirrored(): Solid {
+    const o = new Solid();
+    o.p = this.p.map((v, i) => (i % 3 === 2 ? -v : v)); o.n = this.n.map((v, i) => (i % 3 === 2 ? -v : v)); o.c = this.c.slice();
+    for (let k = 0; k < this.i.length; k += 3) o.i.push(this.i[k], this.i[k + 2], this.i[k + 1]);
+    return o;
+  }
+  /** Round about a line along x: `rings` are [radius, x], from the front to the back, closed where the radius is nought. */
+  barrel([x, y, z]: V3, rings: [r: number, x: number][], paint: Paint, sides = 20) {
+    for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < sides; i++) {
+      const [r0, x0] = rings[k], [r1, x1] = rings[k + 1], at = this.p.length / 3, slope = Math.abs(x1 - x0) < 1e-4 ? (r1 > r0 ? 1e3 : -1e3) : (r1 - r0) / Math.abs(x1 - x0);
+      for (const [r, u, j] of [[r0, x0, i], [r0, x0, i + 1], [r1, x1, i + 1], [r1, x1, i]]) {
+        const a = (j / sides) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        this.p.push(x + u, y + r * c, z + r * s); this.n.push(...norm([slope, c, s])); this.c.push(...paint);
+      }
+      this.i.push(at, at + 1, at + 2, at, at + 2, at + 3);
+    }
+    return this;
+  }
+
+  /** Rings of `n` points, one below the other, joined up all the way round; each with its own paint. */
+  shell(n: number, rings: [at: (i: number) => V3, paint: Paint][]) {
+    for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < n; i++) {
+      const at = this.p.length / 3, [p, a] = rings[k], [q, b] = rings[k + 1], [u, v, w, x] = [p(i), p(i + 1), q(i + 1), q(i)], m = norm(cross(sub(w, u), sub(x, v)));
+      for (const [c, paint] of [[u, a], [v, a], [w, b], [x, b]] as [V3, Paint][]) { this.p.push(...c); this.n.push(...(m[1] < 0 ? mul(m, -1) : m)); this.c.push(...paint); }
+      this.i.push(at, at + 1, at + 2, at, at + 2, at + 3);
+    }
+    return this;
+  }
+
   /** Attributes 0 place, 1 which way it faces, 2 paint; and 3, where there are `many` of it: four numbers for each. */
   mesh(gl: WebGL2RenderingContext, many?: number[]): Mesh {
     const own: [number, number, Float32Array, number?][] = [[0, 3, new Float32Array(this.p)], [1, 3, new Float32Array(this.n)], [2, 4, new Float32Array(this.c)]];

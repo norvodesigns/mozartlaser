@@ -110,6 +110,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing on a shelf against a gilded frame under a pine branch: the clock tower seen from below, both its dials at two o’clock, engraved in pale poplar.',
     also: ['golden-gate-bridge', 'stone-steel-and-sky', 'moon', 'train'],
   },
+  train: {
+    title: ['Classic', 'Train'],
+    lines: [{ from: 0.42, to: 1.0, words: ['Every bolt is', ['in there.']] }, { from: 1.36, to: 1.98, words: ['You can almost', ['hear it.']], night: true }, { from: 2.3, to: 2.92, words: ['Somebody is going', ['home.']], night: true }, { from: 3.5, to: 99, words: ['Next stop, your', ['desk.']] }],
+    drawn: [[0.3, 0.54], [1.2, 1.6], [2.2, 2.62]], end: 4.0, heavy: 1.8,
+    alt: 'standing on a dark table in front of a lantern: steam engine 482 with every pipe and rivet, engraved in golden poplar.',
+    also: ['big-ben-plaque', 'golden-gate-bridge', 'ship', 'moon'],
+  },
 };
 
 /**
