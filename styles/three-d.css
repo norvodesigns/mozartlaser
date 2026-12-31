@@ -203,6 +203,28 @@
 }
 
 /* ============================================================
+   ANY OTHER BOOKMARK'S STAGE
+   Each tells a story of its own length (--run, in screens). The words stand on a strip of one flat colour at the top, the
+   page's own or the night's, and whatever is in the picture has dissolved into it before it gets to them.
+   ============================================================ */
+
+.story--piece { height: 650vh; height: calc((var(--run) + 1) * 100vh); }
+@supports (height: 1svh) { .story--piece { height: calc(var(--run) * 100svh + 100lvh); } }
+.story--piece .still { background: var(--surface); }
+.story--piece .still--night { background: var(--night); }
+.story--piece .still img { object-position: 50% 0; }
+/* The same strip over the pictures shown where the 3D can't run. A picture at night has its own in it. */
+.still--paper::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--air) * 1.85); background: var(--surface);
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, rgba(0, 0, 0, .5) 68%, transparent); mask-image: linear-gradient(to bottom, #000 40%, rgba(0, 0, 0, .5) 68%, transparent);
+}
+@media (min-width: 961px) {
+  .story--piece { --air: 16vh; }
+  .story--piece .stage__floor { height: 62px; }
+  .story--piece .said--high { left: 0; top: 7%; }
+}
+
+/* ============================================================
    UNDER THE STAGE
    ============================================================ */
 

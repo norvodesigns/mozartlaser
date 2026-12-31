@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { useCart } from '@/components/CartProvider';
 import type { Buyable } from './BookmarkStage';
 import { Said } from './Said';
 import { fetchPiece } from './piece-files';
-import { tell, TOLD } from './piece-stories';
+import { layPiece } from './piece-layout';
+import { tell, TOLD, under } from './piece-stories';
 import { fingers, newHand, runStage } from './stage-engine';
 
 /** The photograph on the book, cut to size ahead of time, because the whole first screen waits for it. */
@@ -51,7 +52,7 @@ export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyab
   const [stills, setStills] = useState(0); // how many of the pictures have been asked for
   const { add } = useCart();
   const told = TOLD[item.slug], files = `/three-d/${item.slug}`;
-  const story = useMemo(() => tell(told), [told]);
+  const story = useMemo(() => tell(told), [told]), drawn = told.drawn.length;
 
   useEffect(() => runStage({
     root: root.current as HTMLDivElement, stage: stage.current as HTMLDivElement,
@@ -63,26 +64,11 @@ export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyab
       return lib.PieceScene.load(gl, item.slug, got, turn);
     },
     layout: (box, lies, wide) => {
-      const w = box.clientWidth, h = box.clientHeight, part = (n: string) => box.querySelector(n) as HTMLElement;
-      const air = part('.stage__air').offsetHeight;
-      if (wide) {
-        // the piece on the left, the words in the empty room to the right of it
-        const side = w * 0.58;
-        return {
-          w, h, lens: h * 0.95, air: 0,
-          hero: { x: 0, y: h * 0.13, w: lies.w, h: h * 0.82 },
-          room: { x: side * 0.1, y: h * 0.12, w: side * 0.8, h: h * 0.76 },
-          last: { x: 0, y: 0, w: side, h },
-        };
-      }
-      // between the line of words and the bar with the button
-      const seen = h - air - part('.stage__floor').offsetHeight;
-      return {
-        w, h, lens: seen * 1.4, air,
-        hero: { x: 0, y: 76, w, h: part('.stage__panel').offsetTop - 84 },
-        room: { x: 0, y: air + seen * 0.02, w, h: seen * 0.94 },
-        last: { x: 0, y: air * 0.75, w, h: h - air * 0.75 },
-      };
+      const part = (n: string) => box.querySelector(n) as HTMLElement;
+      return layPiece({
+        w: box.clientWidth, h: box.clientHeight, air: part('.stage__air').offsetHeight,
+        floor: part('.stage__floor').offsetHeight, panel: part('.stage__panel').offsetTop, photo: lies, wide,
+      });
     },
     onMode: setMode, onStills: setStills,
   }), [hand, item.slug, story]);
@@ -95,7 +81,7 @@ export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyab
   const button = ask ? <a className="btn" href="#order">{ask}</a> : <button type="button" className="btn" onClick={() => add(item)}>Add to cart</button>;
 
   return (
-    <div className="story" ref={root} data-mode={mode}>
+    <div className="story story--piece" ref={root} data-mode={mode} style={{ '--run': story.scroll[story.scroll.length - 1][0] } as CSSProperties}>
       <div className="stage" ref={stage}>
         <div className="stage__photo">
           <Book files={files} at={photo} alt={`${item.name} ${told.alt}`} />
@@ -104,8 +90,8 @@ export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyab
         {stills ? (
           <div className="stage__stills" aria-hidden="true">
             {story.pictures.slice(0, stills).map((from, i) => (
-              <div key={from} className={`still ${i < 4 ? 'still--drawn' : 'still--book'}`}>
-                {i < 4 ? <Drawn files={files} n={i + 1} /> : <Book files={files} alt="" />}
+              <div key={from} className={`still ${i < drawn ? `still--${under(told, i) ?? 'bare'}` : 'still--book'}`}>
+                {i < drawn ? <Drawn files={files} n={i + 1} /> : <Book files={files} alt="" />}
               </div>
             ))}
           </div>

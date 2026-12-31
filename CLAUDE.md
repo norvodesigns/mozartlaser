@@ -175,9 +175,15 @@ seam it plugs into.
   - Files under `public/three-d` are kept by the browser for good, so ask for them through `stamped()`: a changed file gets
     a new address by itself. Without that a phone went on showing an old picture under the same name.
     `BookmarkStage` is the older copy of the same rules, for the Adventurer's page alone.
-  - Every other piece's page is the same code: `PiecePage`, `PieceStage` and `piece-scene`. What is its own is a world in
-    `piece-worlds.ts` (camera, light, sky, what stands up), its words in `piece-stories.ts`, and its files in
-    `public/three-d/<slug>`, traced off its own photos by `web-3d/pieces` in mozartlaser-work. Lines must fit 390 px at 7.1vw.
+  - Every other piece's page is the same code, but **never the same sequence** (Caleb: "everything can't have that same sequence or it
+    gets old fast"): `PiecePage`, `PieceStage` and `piece-scene`, which plays any plan. What is a piece's own is its plan in `piece-worlds.ts`
+    (camera, light, sky, what happens when), its words in `piece-stories.ts`, and its files in `public/three-d/<slug>`, traced off its own
+    photos by `web-3d/pieces` in mozartlaser-work. Lines must fit 390 px at 7.1vw.
+  - A piece's words stand on a strip in the page's own colour, or the night's where a line says `night`; `under()` in `piece-stories.ts` says which
+    for a drawn picture, and `piece-layout.ts` holds the sizes that the page, the scene and the drawing of the pictures share. After a change
+    to a plan, a shader or a texture, draw `story-N` again with `web-3d/lab/stills.js`.
+  - `OLD_PHONES` in `lib/motion.ts` stays the first thing in `<head>`: Next's own code asks for `globalThis`, and without it nothing on any
+    page works in Safari 12.0, Chrome 70 and older.
   - A new page is tried at an unlinked, noindex address under `app/preview/` that counts nothing, and replaces
     a live one only after Caleb's yes. What the scripts that make the textures and tests do is in
     `web-3d/` in mozartlaser-work.

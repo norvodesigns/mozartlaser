@@ -235,4 +235,10 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else start();
 `;
 
-export const MOTION_SCRIPT = `(function(){try{(function(){${ENGINE}})()}catch(e){document.documentElement.classList.remove('rv')}})();`;
+/**
+ * The framework's scripts name `globalThis`, which phones from before 2019 don't have (Chrome 61 to 70, Safari 11 and
+ * 12.0). Its own patch for that only goes to browsers older still, so without this line nothing on those pages ran.
+ */
+const OLD_PHONES = 'window.globalThis||(window.globalThis=window);';
+
+export const MOTION_SCRIPT = `${OLD_PHONES}(function(){try{(function(){${ENGINE}})()}catch(e){document.documentElement.classList.remove('rv')}})();`;

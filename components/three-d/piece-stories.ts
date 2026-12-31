@@ -1,21 +1,23 @@
-// What is said on the way through each piece's page, and which pieces are suggested under it. On its own,
-// so the page can read it without fetching the 3D. The world it is said in is in piece-worlds.
+// What is said on the way through each piece's page, where in its story, and which pieces are suggested under it. On its
+// own, so the page can read it without fetching the 3D. What happens there is in piece-worlds, at the same places.
 
-import { BEATS, SCROLL } from './beats';
 import type { Line, Story } from './stage-engine';
 
 type Words = Line['words'];
 export type Told = {
-  /** Over its own world, one after the other; then back in the hand; then back in the book. */
-  fly: [Words, Words];
-  real: Words;
-  end: Words;
-  /** On a wide screen the words go beside the piece, not over it. */
-  beside?: boolean;
-  /** The world is so light that the words on it are dark. */
-  light?: boolean;
+  /**
+   * From where to where in the story each line is said, what it says, and how many seconds it takes to read. `night`: the
+   * strip it stands on is dark there (`dim` in piece-worlds), so the words are light. The last one is said over the photograph.
+   */
+  lines: { from: number; to: number; words: Words; hold?: number; night?: boolean }[];
+  /** Where the 3D can't run: from which place in the story each picture is shown, and at which place it was drawn (web-3d/lab/stills.js). */
+  drawn: [from: number, at: number][];
+  /** Where it lies in the photograph again: `end` in piece-worlds. */
+  end: number;
+  /** The place with the most to draw. */
+  heavy: number;
   /** The pictures of it on the site were made on a computer, so the page doesn't call them photographs. */
-  drawn?: boolean;
+  computer?: boolean;
   /** What is in the first picture, for somebody who can't see it. */
   alt: string;
   also: string[];
@@ -25,73 +27,92 @@ const PLACE: Words = ['It keeps your', ['place.']];
 
 export const TOLD: Record<string, Told> = {
   'wanderer-bookmark': {
-    fly: [['Take the', ['long way.']], ['The book will', ['wait.']]],
-    real: ['Then come back to your', ['page.']], end: PLACE,
+    lines: [{ from: 0.45, to: 1.08, words: ['Take the', ['long way.']] }, { from: 1.35, to: 2.3, words: ['The book will', ['wait.']], night: true }, { from: 3.15, to: 3.75, words: ['Be back by', ['morning.']] }, { from: 3.95, to: 99, words: PLACE }],
+    drawn: [[0.4, 0.9], [1.2, 2.25], [3.05, 3.45]], end: 4.4, heavy: 2.1,
     alt: 'lying in an open book: a full moon over mountains and a lake, engraved in warm brown poplar.',
     also: ['adventurers-bookmark', 'moon', 'historia-bookmark', 'dragon-coin'],
   },
   'historia-bookmark': {
-    fly: [['Sail right off the', ['map.']], ['Be home by', ['bedtime.']]],
-    real: ['The old world, in your', ['hand.']], end: PLACE, light: true,
+    lines: [{ from: 0.5, to: 1.45, words: ['Sail right off the', ['map.']] }, { from: 2.75, to: 3.6, words: ['Be home by', ['bedtime.']], night: true }, { from: 3.95, to: 99, words: ['The old world, in your', ['hand.']] }],
+    drawn: [[0.4, 1.1], [1.8, 2.1], [2.65, 3.35]], end: 4.5, heavy: 1.4,
     alt: 'lying in an open book: a map of the ancient Mediterranean with its ships and cities, engraved in golden poplar.',
     also: ['adventurers-bookmark', 'wanderer-bookmark', 'dragon-coin', 'ship'],
   },
   'lamp-post-bookmark': {
-    fly: [['Somebody left a light', ['on,']], ['so you could find the way', ['back.']]],
-    real: ['Back into the', ['story.']], end: PLACE, drawn: true,
+    lines: [{ from: 0.75, to: 1.5, words: ['Somebody left a light', ['on,']], night: true }, { from: 1.55, to: 2.45, words: ['so you could find the way', ['back.']], night: true }, { from: 2.9, to: 3.6, words: ['It was in your book', ['all along.']], night: true }, { from: 3.9, to: 99, words: PLACE }],
+    drawn: [[0.3, 1.0], [1.52, 2.3], [2.8, 3.25]], end: 4.4, heavy: 2.3, computer: true,
     alt: 'lying in an open book: a lit lamp-post among snowy firs, engraved in warm brown poplar.',
     also: ['christmas-carol-bookmark', 'wanderer-bookmark', 'adventurers-bookmark', 'dragon-coin'],
   },
   'leaf-bookmark': {
-    fly: [['Hold it up to the', ['sun.']], ['The light comes', ['through.']]],
-    real: ['Light is what', ['cut it.']], end: ['A leaf among the', ['leaves.']], beside: true,
+    lines: [{ from: 0.45, to: 1.25, words: ['A leaf for every', ['season.']] }, { from: 1.65, to: 2.2, words: ['Light is what', ['cut it.']] }, { from: 2.45, to: 3.0, words: ['This one never', ['falls.']] }, { from: 3.85, to: 99, words: ['A leaf among the', ['leaves.']] }],
+    drawn: [[0.4, 1.0], [1.55, 2.1], [2.35, 2.75], [3.1, 3.4]], end: 4.5, heavy: 2.1,
     alt: 'lying in an open book: a leaf cut right through the wood, with engraved leaves in the corners.',
     also: ['adventurers-bookmark', 'wanderer-bookmark', 'jane-austen-bookmark', 'dragon-coin'],
   },
   'rune-name-bookmark': {
-    fly: [['Your name, in letters', ['older']], ['than any book you', ['own.']]],
-    real: ['Made for one', ['reader.']], end: PLACE, drawn: true,
+    lines: [{ from: 0.65, to: 1.4, words: ['Your name, in letters', ['older']], night: true }, { from: 1.45, to: 2.35, words: ['than any book you', ['own.']], night: true }, { from: 2.85, to: 3.55, words: ['Made for one', ['reader.']], night: true }, { from: 3.95, to: 99, words: ['It knows whose it', ['is.']] }],
+    drawn: [[0.3, 1.35], [1.42, 2.1], [2.7, 3.2]], end: 4.4, heavy: 2.0, computer: true,
     alt: 'lying in an open book: a name in runes, with the same name in small letters beside it, engraved in warm brown poplar.',
     also: ['ex-libris-bookmark', 'adventurers-bookmark', 'dragon-coin', 'historia-bookmark'],
   },
   'ex-libris-bookmark': {
-    fly: [['A library begins', ['somewhere.']], ['This one begins with a', ['name.']]],
-    real: ['Put', ['yours'], 'on it.'], end: PLACE, drawn: true,
+    lines: [{ from: 0.6, to: 1.25, words: ['A library begins', ['somewhere.']], night: true }, { from: 1.4, to: 2.35, words: ['This one begins with a', ['name.']], night: true }, { from: 3.85, to: 99, words: ['Put', ['yours'], 'on it.'] }],
+    drawn: [[0.3, 0.95], [1.32, 1.95], [2.7, 3.2]], end: 4.3, heavy: 1.9, computer: true,
     alt: 'lying in an open book: Ex Libris, from the library of Eleanor Hart, engraved in warm brown poplar.',
     also: ['rune-name-bookmark', 'jane-austen-bookmark', 'adventurers-bookmark', 'dragon-coin'],
   },
   'christmas-carol-bookmark': {
-    fly: [['Read it every', ['December.']], ['Keep it', ['all year.']]],
-    real: ['Something to', ['hold on'], 'to.'], end: PLACE, drawn: true,
+    lines: [{ from: 1.0, to: 1.9, words: ['Give it a', ['shake.']], night: true }, { from: 2.3, to: 3.2, words: ['Read it every', ['December.']], night: true }, { from: 4.0, to: 99, words: ['Keep it', ['all year.']] }],
+    drawn: [[0.5, 1.5], [2.2, 2.8], [3.3, 3.4]], end: 4.5, heavy: 2.8, computer: true,
     alt: 'lying in an open book: a line from A Christmas Carol under a star, engraved in warm brown poplar.',
     also: ['lamp-post-bookmark', 'jane-austen-bookmark', 'ex-libris-bookmark', 'dragon-coin'],
   },
   'jane-austen-bookmark': {
-    fly: [['One more', ['chapter.']], ['Then one', ['more.']]],
-    real: ['The good ones end too', ['soon.']], end: PLACE,
+    lines: [{ from: 0.45, to: 1.08, words: ['One more', ['chapter.']] }, { from: 1.4, to: 2.5, words: ['Then one', ['more.']], night: true }, { from: 3.1, to: 99, words: ['The good ones end too', ['soon.']] }],
+    drawn: [[0.4, 0.8], [1.25, 1.75], [2.55, 3.3]], end: 4.4, heavy: 1.8,
     alt: 'lying in an open book: a line by Jane Austen in a frame of roses and books, engraved in poplar.',
     also: ['ex-libris-bookmark', 'leaf-bookmark', 'tolkien-bookmark', 'dragon-coin'],
   },
   'tolkien-bookmark': {
-    fly: [['Every long story starts', ['small,']], ['with one drop of', ['ink.']]],
-    real: ['Make time for the', ['long ones.']], end: PLACE,
+    lines: [{ from: 0.65, to: 1.35, words: ['Every long story starts', ['small,']] }, { from: 1.42, to: 2.25, words: ['with one drop of', ['ink.']] }, { from: 2.8, to: 3.65, words: ['Make time for the', ['long ones.']], night: true }, { from: 3.98, to: 99, words: PLACE }],
+    drawn: [[0.4, 1.15], [1.4, 1.95], [2.7, 3.35]], end: 4.5, heavy: 1.6,
     alt: 'lying in an open book: a quill in its ink pot under a full moon, with a quotation below, engraved in dark brown wood.',
     also: ['adventurers-bookmark', 'wanderer-bookmark', 'dragon-coin', 'lamp-post-bookmark'],
   },
 };
 
+/**
+ * How far has to be scrolled, in screens, to reach each place in the story. A line to read gets most of a screen, the
+ * ground between two of them less.
+ */
+const paced = ({ lines, end }: Told): Story['scroll'] => {
+  const at: Story['scroll'] = [[0, 0]];
+  let screens = 0, place = 0;
+  const go = (to: number, by: number) => { screens += by; place = to; at.push([Math.round(screens * 100) / 100, to]); };
+  for (const { from, to } of lines) {
+    go(from, Math.max(0.12, (from - place) * (place ? 0.75 : 0.9)));
+    go(Math.min(to, end), Math.max(0.75, Math.min(to, end) - from));
+  }
+  return at;
+};
+
 export const tell = (t: Told): Story => ({
-  lines: [
-    { from: 0.5, to: 0.92, hold: 1.4, on: 'bench', words: ['It starts as plain', ['wood.']] },
-    { from: 0.92, to: 2.04, hold: 1.7, on: 'bench', words: ['The laser burns every', ['line.']] },
-    { from: 2.28, to: 2.66, hold: 1.4, on: t.light ? 'sky' : 'bench', words: t.fly[0], high: !t.beside },
-    { from: 2.66, to: 3.14, hold: 1.6, on: t.light ? 'sky' : 'bench', words: t.fly[1], high: !t.beside },
-    { from: 3.46, to: 4.2, hold: 1.5, on: 'paper', words: t.real },
-    { from: 4.2, to: 99, hold: 0, on: 'paper', words: t.end },
-  ],
-  scroll: SCROLL,
-  pictures: [0.4, 0.92, 2.24, 2.7, BEATS.real - 0.14],
+  lines: t.lines.map(({ from, to, words, hold, night }) => ({ from, to, words, hold: to > t.end ? 0 : hold ?? 1.6, on: night ? 'bench' : 'paper', high: to < t.end })),
+  scroll: paced(t),
+  pictures: [...t.drawn.map(([from]) => from), t.lines[t.lines.length - 1].from - 0.05],
+  heavy: t.heavy,
 });
+
+/**
+ * What the words over a drawn picture stand on: the page's own colour, which the stylesheet lays over it, or the night's,
+ * which is in the picture. Nothing, where nothing is said over it.
+ */
+export const under = (t: Told, i: number): 'paper' | 'night' | undefined => {
+  const [from] = t.drawn[i], to = t.drawn[i + 1]?.[0] ?? t.lines[t.lines.length - 1].from - 0.05;
+  const line = t.lines.find((l) => l.from < to - 0.05 && l.to > from + 0.05);
+  return line && (line.night ? 'night' : 'paper');
+};
 
 /** One plain reason for each piece that is suggested. */
 export const WHY: Record<string, string> = {

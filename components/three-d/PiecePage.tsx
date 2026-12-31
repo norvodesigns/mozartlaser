@@ -52,8 +52,8 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
         <section className="section real" aria-labelledby="real">
           <div className="wrap">
             <div className="head head--sub" {...reveal('stagger')}>
-              <p className="eyebrow">{told.drawn ? 'Up close' : 'Photographs'}</p>
-              <h2 id="real">{told.drawn ? <>Look at it <em>longer</em></> : <>The <em>real</em> one</>}</h2>
+              <p className="eyebrow">{told.computer ? 'Up close' : 'Photographs'}</p>
+              <h2 id="real">{told.computer ? <>Look at it <em>longer</em></> : <>The <em>real</em> one</>}</h2>
             </div>
           </div>
           <PhotoStrip slug={product.slug} photos={photos} counted={live} label={`Pictures of the ${product.name}`} />

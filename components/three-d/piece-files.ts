@@ -26,7 +26,9 @@ export type PieceData = {
   knot: [number, number, number, number] | null;
   trees: [number, number][];
   /** Parts of the drawing that stand up from the board, each on its own foot. */
-  pops: { at: [number, number, number, number]; hinge: number; up: number; float: boolean; round?: number[][]; inside?: number }[];
+  pops: { at: [number, number, number, number]; hinge: number; up: number; float: boolean; round?: number[][]; inside?: number; /** The point of a pen. */ tip?: [number, number] }[];
+  /** Along what is written, line by line: where the pen is, and how much has been written by then. */
+  pen?: [x: number, y: number, much: number][];
 };
 export type Map = 'time' | 'high' | 'sun' | 'water' | 'glow' | 'stand' | 'cut';
 export type PieceFiles = Record<'photo' | 'page' | 'wood' | 'lines' | 'maps', Picture> & { data: PieceData };
