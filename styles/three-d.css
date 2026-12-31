@@ -315,6 +315,8 @@
    the browser scrolls it sideways from stop to stop. MIDDLE in page-bits puts it in the middle to begin with. */
 .stage__pan { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .stage__pan::-webkit-scrollbar { display: none; }
+/* Once it is the 3D that a trackpad turns, a swipe to the side must not go back a page either. The canvas doesn't scroll, so the page has to say it. */
+html:has(.story--home[data-mode="live"]:not([data-past]) .stage__canvas:hover), html:has(.story--home[data-dial] .stage__canvas:hover) { overscroll-behavior-x: none; }
 .stage__strip { position: relative; height: 100%; width: calc(100% + var(--stop) * 2); overflow: hidden; }
 .stage__strip i { position: absolute; top: 0; left: 0; width: 1px; height: 1px; scroll-snap-align: start; }
 .stage__strip i:nth-child(2) { left: var(--stop); } .stage__strip i:nth-child(3) { left: calc(var(--stop) * 2); }

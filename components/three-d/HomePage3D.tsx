@@ -4,7 +4,7 @@ import { reveal } from '@/lib/reveal';
 import { PROMISES } from '@/lib/site';
 import { HomeStage, type Shown } from './HomeStage';
 import { RING } from './home-story';
-import { HERE, LOW, MIDDLE, PLAIN } from './page-bits';
+import { HERE, LEAN_HOME, LOW, MIDDLE, PLAIN } from './page-bits';
 
 import '@/styles/three-d.css';
 
@@ -23,7 +23,7 @@ export function HomePage3D({ products }: { products: Product[] }) {
       <noscript><style>{PLAIN}</style></noscript>
 
       <HomeStage pieces={pieces} />
-      <script dangerouslySetInnerHTML={{ __html: `${LOW};${MIDDLE}` }} />
+      <script dangerouslySetInnerHTML={{ __html: `${LOW};${MIDDLE};${LEAN_HOME}` }} />
 
       <div className="wrap under">
         <p className="lede under__blurb" {...reveal('rise')}>

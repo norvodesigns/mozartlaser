@@ -25,11 +25,14 @@ export const LOW =
   "if(s&&g&&window.pageYOffset<=40)s.style.setProperty('--low',Math.max(0,g.clientHeight-window.innerHeight)+'px')})()";
 
 /** The picture comes closer from the first turn of the wheel, before any other script is here. runStage takes it over, with the same numbers. */
-export const LEAN =
+const lean = (from: string) =>
   "(function(){var p=document.querySelector('.stage__photo'),m=window.matchMedia;if(!p||!m||m('(prefers-reduced-motion: reduce)').matches)return;" +
-  "var g=function(){var n=Math.max(0,window.pageYOffset/window.innerHeight),w=m('(min-width: 961px)').matches;p.style.transformOrigin=w?'0 100%':'50% 100%';" +
+  "var g=function(){var n=Math.max(0,window.pageYOffset/window.innerHeight),w=m('(min-width: 961px)').matches;" + from +
   "p.style.transform=n?'scale('+(1+(w?.26:.18)*(1-Math.exp(-n/.22))).toFixed(4)+')':''};" +
   "window.addEventListener('scroll',g);window.__lean=function(){window.removeEventListener('scroll',g)};g()})()";
+export const LEAN = lean("p.style.transformOrigin=w?'0 100%':'50% 100%';");
+/** The homepage's picture comes closer from where three-d.css says. */
+export const LEAN_HOME = lean('');
 
 /** The homepage's first picture is wider than the screen and can be swiped at once. It starts in the middle. */
 export const MIDDLE = "(function(){var p=document.querySelector('.stage__pan');if(p)p.scrollLeft=(p.scrollWidth-p.clientWidth)/2})()";

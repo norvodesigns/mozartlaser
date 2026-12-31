@@ -3,6 +3,7 @@
 // and sails along with it, and the light on the horizon grows until it is the page again, with the ring standing
 // on it for a finger to turn.
 
+import { BOARD } from './board-side';
 import { draw, finish, mesh, program, texture, type Mesh, type Program, type Use } from './gl';
 import data from './home.json';
 import type { fetchHome, Rest } from './home-files';
@@ -89,23 +90,28 @@ export class HomeScene implements Scene {
     this.waves = new Waves(gl, use); this.still = new StillWater(gl, use, this.waves);
   }
 
-  /** A board cut to its outline: face, back and edge. */
-  private solid({ w, h, thick, corner }: Piece): Mesh {
+  /** A piece cut to its outline: face, back and edge. A cutting board's edge goes straight down only so far (`lip`), and then in under it. */
+  private solid({ w, h, thick: t, corner }: Piece): Mesh {
+    const { thick, lip, under } = t ? { thick: t, lip: t, under: 0 } : BOARD;
     const R = Math.min(corner, w / 2, h / 2), K = R > 0.9 ? 18 : 6, ring: [number, number, number, number][] = [];
     [[w / 2 - R, h / 2 - R], [-w / 2 + R, h / 2 - R], [-w / 2 + R, -h / 2 + R], [w / 2 - R, -h / 2 + R]].forEach(([cx, cy], q) => {
       for (let k = 0; k <= K; k++) { const a = ((q + k / K) * Math.PI) / 2; ring.push([cx + R * Math.cos(a), cy + R * Math.sin(a), Math.cos(a), Math.sin(a)]); }
     });
     const pos: number[] = [], nor: number[] = [], ix: number[] = [], n = ring.length;
-    const flat = (z: number, up: number) => {
+    const flat = (z: number, up: number, less: number) => {
       const c = pos.length / 3;
       pos.push(0, 0, z); nor.push(0, 0, up);
-      ring.forEach(([x, y]) => { pos.push(x, y, z); nor.push(0, 0, up); });
+      ring.forEach(([x, y]) => { pos.push(x * (1 - (2 * less) / w), y * (1 - (2 * less) / h), z); nor.push(0, 0, up); });
       for (let i = 0; i < n; i++) ix.push(c, c + 1 + i, c + 1 + ((i + 1) % n));
     };
-    flat(0, 1); flat(-thick, -1);
-    const c = pos.length / 3;
-    ring.forEach(([x, y, u, v]) => { pos.push(x, y, 0, x, y, -thick); nor.push(u, v, 0, u, v, 0); });
-    for (let i = 0; i < n; i++) { const a = c + i * 2, b = c + ((i + 1) % n) * 2; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+    flat(0, 1, 0); flat(-thick, -1, under);
+    const band = (from: number, to: number, less: number) => {
+      const c = pos.length / 3, l = Math.hypot(from - to, less), out = (from - to) / l, down = -less / l;
+      ring.forEach(([x, y, u, v]) => { pos.push(x, y, from, x * (1 - (2 * less) / w), y * (1 - (2 * less) / h), to); nor.push(u * out, v * out, down, u * out, v * out, down); });
+      for (let i = 0; i < n; i++) { const a = c + i * 2, b = c + ((i + 1) % n) * 2; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+    };
+    band(0, -lip, 0);
+    if (under) band(-lip, -thick, under);
     return mesh(this.gl, [[0, 3, new Float32Array(pos)], [1, 3, new Float32Array(nor)]], new Uint16Array(ix));
   }
 
@@ -153,8 +159,9 @@ export class HomeScene implements Scene {
     // than the pieces and looks level over the water, so the horizon lies above them
     const again = smooth(B.ring - 0.02, B.ring + 0.34, s), H = again > 0 ? L.last : L.hero, up = wide ? UP[1] : UP[0];
     const ringCam = { f: H.h * 1.5, x: H.x + H.w / 2, y: H.y + H.h * (wide ? 0.27 : 0.25) };
+    // it sets off with the first turn of the wheel, and comes to rest softly
     const roomCam = { f: L.lens, x: L.room.x + L.room.w / 2, y: L.room.y + L.room.h / 2 };
-    const came = again > 0 ? 0 : smooth(0, 0.6, s), cam = { f: mix(ringCam.f, roomCam.f, came), x: mix(ringCam.x, roomCam.x, came), y: mix(ringCam.y, roomCam.y, came) };
+    const x = clamp(s / 0.6), came = again > 0 ? 0 : x * (1 + x - x * x), cam = { f: mix(ringCam.f, roomCam.f, came), x: mix(ringCam.x, roomCam.x, came), y: mix(ringCam.y, roomCam.y, came) };
     const water = again > 0 ? again : 1 - smooth(0.03, 0.46, s); // how much of the still water there is
     const open = clamp((s - B.open) / 0.42), through = ease((s - B.go) / 0.5), dawn = clamp((s - B.light) / 0.32);
     const air: [number, number] = wide ? [L.air * 0.86, L.air * 2.2] : [L.air * 0.74, L.air * 2.15]; // where the page's colour ends and the sky begins
@@ -210,7 +217,7 @@ export class HomeScene implements Scene {
         p.m('uM', scaled(pose, k)); draw(gl, this.solids[i]);
         if (gone) { gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); }
         for (let n = 1; n < (piece.set ?? 1); n++) { // the rest of a set, a little out of line behind it
-          const back = qrot(pose.q, [0.10 * n * Math.cos(n * 2.2) * k, 0, -(piece.thick + 0.02) * n * k]);
+          const back = qrot(pose.q, [0.10 * n * Math.cos(n * 2.2) * k, 0, -((piece.thick ?? 0) + 0.02) * n * k]);
           p.m('uM', scaled({ p: add(pose.p, back), q: pose.q }, k)); draw(gl, this.solids[i]);
         }
       });
@@ -248,7 +255,7 @@ export class HomeScene implements Scene {
       if (water > 0) {
         const feet = poses.map(({ pose, k }, i) => {
           const side = qrot(pose.q, [ring[i].w * k * (ring[i].corner >= ring[i].w / 2 ? 0.16 : 0.5), 0, 0]);
-          return { a: [pose.p[0] - side[0], pose.p[2] - side[2]] as [number, number], b: [pose.p[0] + side[0], pose.p[2] + side[2]] as [number, number], stir: (0.012 + this.stir * 0.09) * (i || again > 0 ? 1 : 1 - came), far: -pose.p[2] };
+          return { a: [pose.p[0] - side[0], pose.p[2] - side[2]] as [number, number], b: [pose.p[0] + side[0], pose.p[2] + side[2]] as [number, number], stir: !i && came > 0 ? -came * 16 : 0.012 + this.stir * 0.09, far: -pose.p[2] };
         }).sort((p, q) => p.far - q.far).slice(0, FEET);
         const look: Look = { w: L.w, h: L.h, dpr: near, T, f: cam.f, x: cam.x, horizon: cam.y, up, top: H.y, foot: H.y + H.h, paper: L.paper, night: !bright, there: water, feet };
         this.still.frame(look);

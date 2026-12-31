@@ -18,7 +18,7 @@ export type Look = {
   paper: V3; night: boolean;
   /** How much of it there is: it comes out of the page's colour and goes back into it. */
   there: number;
-  /** Where the nearest pieces meet the water (from one end to the other), and how much each stirs it. */
+  /** Where the nearest pieces meet the water (from one end to the other), and how much each stirs it. Below nought it has been lifted out, by so much. */
   feet: { a: [number, number]; b: [number, number]; stir: number }[];
 };
 

@@ -100,15 +100,16 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
       if (Math.abs(by) > 40 && Math.abs(was - end) < 12) { more += Math.sign(by); follow(); }
     };
     const leave = () => p.removeEventListener('scroll', follow); // from the first touch on the 3D itself
-    // a trackpad swipes it sideways too
+    // A trackpad swipes it sideways too. Only listens: a browser that has to ask first holds up every scroll here while the
+    // 3D is being made ready. That it doesn't go back a page meanwhile is said in three-d.css (overscroll-behavior-x).
     const wheel = (e: WheelEvent) => {
       if (!hand.onDial || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-      e.preventDefault(); leave(); root.current?.setAttribute('data-turned', '');
+      leave(); root.current?.setAttribute('data-turned', '');
       hand.dial -= (e.deltaX / (Math.min(c.clientWidth, 900) * 0.62)) * step; hand.vd = 0; hand.stop = Math.round(hand.dial / step) * step; hand.wake();
     };
     follow();
     p.addEventListener('scroll', follow, { passive: true }); p.addEventListener('touchstart', down, { passive: true }); p.addEventListener('touchend', up, { passive: true });
-    c.addEventListener('pointerdown', leave); c.addEventListener('wheel', wheel, { passive: false });
+    c.addEventListener('pointerdown', leave); c.addEventListener('wheel', wheel, { passive: true });
     return () => { leave(); p.removeEventListener('touchstart', down); p.removeEventListener('touchend', up); c.removeEventListener('pointerdown', leave); c.removeEventListener('wheel', wheel); };
   }, [hand, step]);
 
