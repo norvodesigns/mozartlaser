@@ -247,7 +247,11 @@
 .strip::-webkit-scrollbar { display: none; }
 .strip li { flex: 0 0 74vw; max-width: 360px; height: 115vw; max-height: 560px; scroll-snap-align: center; overflow: hidden; background: var(--surface-sunken); border: 1px solid var(--line); }
 .strip li + li { margin-left: var(--space-3); }
-.strip img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.strip img, .strip video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.film { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.film__play { position: absolute; left: 50%; top: 50%; width: var(--space-8); height: var(--space-8); margin: calc(var(--space-8) / -2) 0 0 calc(var(--space-8) / -2); border-radius: 50%; background: var(--surface-inverse); }
+.film__play::after { content: ''; position: absolute; left: 54%; top: 50%; border: var(--space-3) solid transparent; border-left: var(--space-4) solid var(--ink-inverse); border-right: 0; transform: translate(-50%, -50%); }
+.film:focus-visible { outline: 2px solid var(--focus-ring, var(--ember)); outline-offset: -4px; }
 .strip__cut img { object-fit: contain; padding: var(--space-5); }
 .strip__edge img { object-fit: contain; object-position: 0 100%; padding: var(--space-5) 0 var(--space-3); }
 @media (min-width: 961px) {

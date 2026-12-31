@@ -18,6 +18,8 @@ export type Told = {
   heavy: number;
   /** The pictures of it on the site were made on a computer, so the page doesn't call them photographs. */
   computer?: boolean;
+  /** Its product video is among the photographs, and film.jpg in its folder is a still of it. */
+  film?: boolean;
   /** What it is called on the first screen, where its full name would take three lines; the last word in italics. */
   title?: [string, string];
   /** What is in the first picture, for somebody who can't see it. */
@@ -144,6 +146,13 @@ export const TOLD: Record<string, Told> = {
     drawn: [[0.3, 0.84], [1.2, 1.56], [1.95, 2.38], [2.8, 3.18]], end: 4.3, heavy: 2.0,
     alt: 'leaning on a mug on a kitchen table: a round pine coaster engraved with a child’s drawing of a house and a family, beside the same drawing in crayon.',
     also: ['landmarks-of-aviation', 'np-coasters', 'animal-plaque', 'moon'],
+  },
+  'celtic-cross': {
+    title: ['Celtic cross', 'cutting board'],
+    lines: [{ from: 0.42, to: 1.0, words: ['Put a finger on the', ['line.']] }, { from: 1.16, to: 1.62, words: ['Over, and', ['under.']] }, { from: 1.78, to: 2.36, words: ['Out, and back', ['again.']] }, { from: 2.62, to: 3.12, words: ['It never', ['ends.']] }, { from: 3.5, to: 99, words: ['All the way', ['home.']] }],
+    drawn: [[0.3, 0.82], [1.1, 1.42], [1.7, 1.86], [2.2, 2.3], [2.56, 3.0]], end: 3.95, heavy: 1.42, film: true,
+    alt: 'leaning on a whitewashed wall beside a jug of ivy: a hardwood cutting board engraved from edge to edge with a Celtic cross, its knotwork, ivy, oak leaves and acorns.',
+    also: ['ship', 'rose-on-cross', 'dove', 'custom-coaster'],
   },
   ship: {
     title: ['Cutting board', 'with ship'],

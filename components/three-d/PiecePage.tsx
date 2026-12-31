@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { CountView } from '@/components/CountView';
 import { ProductBuy } from '@/components/ProductBuy';
-import { formatPrice } from '@/lib/format';
+import { formatPrice, isVideo } from '@/lib/format';
 import type { Product } from '@/lib/products';
 import { reveal } from '@/lib/reveal';
 import { plainText } from '@/lib/seo';
@@ -12,6 +12,7 @@ import { PhotoStrip } from './PhotoStrip';
 import { TOLD, WHY } from './piece-stories';
 import { PieceStage } from './PieceStage';
 import { QuickAdd } from './QuickAdd';
+import { stamped } from './stamped';
 
 import '@/styles/three-d.css';
 
@@ -32,7 +33,7 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
   const cents = SHIPPING_CENTS[tierFor(product)], shipping = formatPrice(cents / 100);
   const chosen = told.also.flatMap((slug) => all.filter((p) => p.slug === slug));
   const sameRate = chosen.every((p) => SHIPPING_CENTS[tierFor(p)] === cents);
-  const photos = product.images.map((i) => ({ ...i, alt: i.alt || product.name, fit: fitted(i.src) }));
+  const photos = product.images.map((i) => ({ ...i, alt: i.alt || product.name, fit: fitted(i.src), still: isVideo(i.src) && told.film ? stamped(product.slug, 'film.jpg') : undefined }));
 
   return (
     <>
@@ -100,7 +101,7 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
             </div>
             <ul className="matches">
               {chosen.map((p) => {
-                const [front] = p.images;
+                const front = p.images.find((i) => !isVideo(i.src));
                 return (
                   <li className="match" key={p.slug} {...reveal('fade')}>
                     <Link href={`/products/${p.slug}`} className="match__link">
