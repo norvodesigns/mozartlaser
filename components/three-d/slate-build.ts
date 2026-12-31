@@ -9,13 +9,14 @@ export const LINE = [0.971, 0.978, 0.984, 0.998, 1.015, 1.037, 1.068, 1.102, 1.1
 const N = LINE.length;
 export const DEEP = 0.27;
 /** `turn`: which way round the stone lies, in quarters; over 3 it is turned over as well. The engraving is not turned with it. `half`: half its width. */
+/** Kinds: 10 its face, 9 its side, 8 its back. */
 export function slate(turn: number, half = 2, deep = DEEP): Solid {
   const o = new Solid(), q = (turn % 4) * (N / 4), flip = turn > 3, at = (i: number) => { const k = (((flip ? -i : i) + q) % N + N) % N; return LINE[k] * half; };
   const rough = (i: number, j: number) => { const k = ((i % N) + N) % N; return Math.sin(k * 0.9 + j * 2.1 + turn) * 0.5 + Math.sin(k * 2.3 - j * 1.3) * 0.3 + Math.sin(k * 5.1 + j * 4.7 + turn * 2) * 0.35; };
   const out = [-0.075, -0.022, 0.0, -0.035, 0.012, -0.028, 0.004, -0.05], z = [0, 0.05, 0.16, 0.30, 0.46, 0.64, 0.84, 1];
   const p = (i: number, j: number): V3 => { const a = (i / N) * 2 * Math.PI, r = at(i) + (out[j] + (j ? 0.030 : 0.022) * rough(i, j)) * (half / 2); return [r * Math.cos(a), r * Math.sin(a), -deep * z[j] - (j === 0 ? 0 : 0.012 * rough(i, j + 9))]; };
   o.skin(N, 7, (i, j) => p(i, j), (_v, _i, j) => [0.13, 0.135, 0.145, j < 1 ? 10 : 9], -1);
-  for (const back of [0, 1]) for (let i = 0; i < N; i += 2) { const a = p(i, back ? 7 : 0), b = p(i + 1, back ? 7 : 0), c = p(i + 2, back ? 7 : 0), m: V3 = [0, 0, back ? -deep : 0]; o.quad(m, a, b, c, [0.13, 0.135, 0.145, back ? 9 : 10], [0, 0, back ? -1 : 1]); }
+  for (const back of [0, 1]) for (let i = 0; i < N; i += 2) { const a = p(i, back ? 7 : 0), b = p(i + 1, back ? 7 : 0), c = p(i + 2, back ? 7 : 0), m: V3 = [0, 0, back ? -deep : 0]; o.quad(m, a, b, c, [0.13, 0.135, 0.145, back ? 8 : 10], [0, 0, back ? -1 : 1]); }
   return o;
 }
 /** Which part of the stone's picture lies under the engraving: two rows that turn a place on the slate into one on the picture. */

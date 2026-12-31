@@ -183,6 +183,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'on stone steps by candlelight, under the Big Dipper: four slate coasters engraved with Orion, Cassiopeia, the Big Dipper and the Pleiades, and a glass of mulled wine.',
     also: ['winter-sky-coaster-set', 'slate-monogram-coasters', 'moon', 'stone-steel-and-sky'],
   },
+  'slate-monogram-coasters': {
+    title: ['Monogram', 'Slate'],
+    lines: [{ from: 0.40, to: 0.92, words: ['Slate opens like a', ['book.']] }, { from: 1.04, to: 1.50, words: ['No two edges are', ['alike.']] }, { from: 1.66, to: 2.12, words: ['A wreath, and one', ['letter.']] }, { from: 2.22, to: 2.84, words: ['Which one is', ['yours?']], hold: 3.2 }, { from: 3.46, to: 99, words: ['Four places, one', ['name.']] }],
+    drawn: [[0.34, 0.86], [1.00, 1.36], [1.58, 2.10], [3.41, 3.44]], end: 3.95, heavy: 1.9, computer: true,
+    alt: 'on a linen table in a garden, against a jug of laurel, with lemons and a glass of lemonade: four slate coasters engraved with a letter H in a laurel wreath.',
+    also: ['slate-winter-sky-coasters', 'custom-coaster', 'round-door-plaque', 'celtic-cross'],
+  },
   'dragon-coin': {
     title: ['Book Dragon', 'coin'],
     lines: [{ from: 0.46, to: 0.98, words: ['Somebody’s still', ['up.']], night: true }, { from: 1.16, to: 1.62, words: ['Some dragons keep', ['gold.']], night: true }, { from: 1.76, to: 2.28, words: ['This one keeps', ['books.']], night: true }, { from: 2.52, to: 3.0, words: ['One more', ['chapter.']], night: true }, { from: 3.42, to: 99, words: ['Up all night', ['again.']] }],
@@ -290,6 +297,7 @@ export const WHY: Record<string, string> = {
   'celtic-cross': 'One endless knot, on a board for the kitchen.',
   'ship-plaque': 'A tall ship with a swan’s neck for a prow, under full sail.',
   'round-door-plaque': 'A round door in a hill, with smoke from the chimney.',
+  'slate-monogram-coasters': 'Your initial in a laurel wreath, on four pieces of slate split by hand.',
   'slate-winter-sky-coasters': 'The same four constellations, pale on dark stone.',
   'winter-sky-coaster-set': 'Orion, Cassiopeia, the Big Dipper and the Pleiades, one to a cup.',
   'walden-plaque': 'Thoreau’s reason for going to the woods, over a row of small pines.',
