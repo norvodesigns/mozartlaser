@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { readStoredCart } from '@/components/CartProvider';
 import { countShopLines } from '@/lib/count';
+import { metaCart, metaTrack } from '@/lib/meta';
 import { submitOrder, type OrderContact } from '@/lib/orders';
 import { ORDER_FROM_KEY, markFromLeaf } from '@/lib/leaf';
 
@@ -56,6 +57,8 @@ export function ClearCart() {
 
     // Counted from the lines already read, once the order is on its way.
     if (sessionId) countShopLines('purchase', items, sessionId);
+    // Meta drops a second Purchase with the same Stripe session, so a reload can't count twice.
+    if (sessionId && items.length) metaTrack('Purchase', metaCart(items), sessionId);
 
     // Intentionally once on mount: this page is only ever landed on right
     // after a checkout, and re-running on a searchParams change would

@@ -128,6 +128,7 @@ seam it plugs into.
   Studio, through the `window.norvoShop` queue. Slugs only: never a name, an email or
   engraving text. Call `countShop`/`countShopLines`, which can't throw, and never push to
   the queue directly.
+- `lib/meta.ts` / `components/MetaPixel.tsx` — Meta's pixel for the ads (dataset "Mozart Laser website", in the Mozart Laser business portfolio). Sends PageView, ViewContent, AddToCart, InitiateCheckout and Purchase with slugs, value and USD only; automatic matching stays off. Left out on the same pages and browsers as Norvo Studio. Call `metaTrack`, which can't throw.
 - `/my-device` — Caleb opens it once in each browser he uses, and Norvo Studio leaves that browser's
   visits out (`/my-device/count` undoes it). `next.config.mjs` sets the cookie, so never `<Link>` to either:
   fetching the page is what changes the mark. The layout's `data-skip` keeps `/preview` out of the counts, and

@@ -36,7 +36,7 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
 
   return (
     <>
-      {live ? <CountView slug={product.slug} /> : null}
+      {live ? <CountView slug={product.slug} price={product.price} /> : null}
       <style>{HERE}</style>
       <noscript><style>{PLAIN}</style></noscript>
 
