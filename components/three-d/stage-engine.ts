@@ -36,6 +36,12 @@ export interface Scene {
   /** Waits until everything drawn so far is really done, so a frame can be timed. */
   finish(): void;
   dispose(): void;
+  /**
+   * A scene that opens on its own first screen can be live before the rest of its story is here. The story then
+   * goes no further than `until`, and `more` brings the rest. The page lifts `until` when that is ready.
+   */
+  until?: number;
+  more?(turn: Turn): Promise<void>;
 }
 
 /**
@@ -130,6 +136,7 @@ export function runStage(o: Options): () => void {
   const { root: el, stage: box, canvas: cv, photo: img, hand: drag, story } = o;
   const doc = document.documentElement;
   const { lines, scroll, pictures: froms, dial } = story;
+  const opens = dial?.until !== undefined; // the dial stands on the first screen, so that is live as soon as it can be
 
   let scene: Scene | null = null;
   let over = false;
@@ -207,7 +214,7 @@ export function runStage(o: Options): () => void {
     while (up >= 0 && !has(up, all)) up--;
     // The next picture is fetched while this one is being looked at, and no sooner. Until the 3D is
     // ruled out, that goes by the story and not by the scroll: they share one line with its files.
-    if (!live() && (early || s > 0)) ask(reached(settled ? target : s) + 2);
+    if (!live() && ((early && !opens) || target > 0 || s > 0)) ask(reached(settled ? target : s) + 2);
     all.forEach((w, i) => w.toggleAttribute('data-on', i <= up && i >= up - 1));
     if (dial && settled && !scene) el.toggleAttribute('data-dial', s >= dial.from && up === due);
     // A line belongs to its picture, so it waits for it. And on a long way back up they would
@@ -240,6 +247,8 @@ export function runStage(o: Options): () => void {
     if (reading) s = Math.min(s, said.to - 0.001);
     // Without the 3D it goes no further than the pictures that have arrived.
     if (!live() && next < froms.length && !has(next)) s = Math.min(s, froms[next] - 0.001);
+    // What comes later may still be on its way, and then the piece waits in the hand.
+    if (live() && scene?.until !== undefined) s = Math.min(s, Math.max(from, scene.until));
     // The piece comes out of the book first, however far down the page already is.
     if (live() && lift < 1) s = Math.min(s, Math.max(from, lift * 0.5));
     if (Math.abs(target - s) < 0.0004) s = target;
@@ -282,6 +291,8 @@ export function runStage(o: Options): () => void {
     };
     window.setTimeout(look, 0);
   });
+  /** Resolves when no finger is on the page, or at once when the story is already asking for what comes next. */
+  const free = async () => { while (!over && finger && target < 0.2) await new Promise((r) => window.setTimeout(r, 60)); };
   drag.wake = wake;
 
   // ---------------------------------------------------------------- the 3D side
@@ -325,7 +336,7 @@ export function runStage(o: Options): () => void {
     advance(dt, now);
     show(now);
     const start = !!dial && dial.until !== undefined && s <= dial.until; // the dial stands on the first screen too
-    const dialled = !!dial && live() && (s >= dial.from || (start && lift >= 1));
+    const dialled = !!dial && live() && (s >= dial.from || start);
     if (dialled !== drag.onDial) { drag.onDial = dialled; if (dial && !dialled) drag.stop = Math.round(drag.dial / (Math.PI * 2)) * Math.PI * 2; }
     if (live()) el.toggleAttribute('data-dial', dialled && !start);
     if (!scene || !settled) { if (shown && s !== target) raf = requestAnimationFrame(tick); return; }
@@ -372,7 +383,7 @@ export function runStage(o: Options): () => void {
       }
     }
 
-    const resting = s === target && lift >= 1 && !drag.turning && Math.abs(drag.vd) < 0.001 && now - touched > 14000;
+    const resting = s === target && lift >= 1 && !drag.turning && Math.abs(drag.vd) < 0.001 && now - touched > (opens ? 90000 : 14000); // water that stops is seen to stop, so it runs on for longer
     if (shown && !document.hidden && !resting) raf = requestAnimationFrame(tick);
   }
 
@@ -382,22 +393,27 @@ export function runStage(o: Options): () => void {
     for (let i = 0, was = await frame(); i < 7; i++) { const now = await frame(); empty.push(now - was); was = now; }
     beat = clamp(middle(empty), 16.7, 34);
   };
-  /** A few hidden frames show how fast this phone really is, before anything changes on screen. */
-  const rehearse = async () => {
+  /**
+   * A few hidden frames show how fast this phone really is, before anything changes on screen. `at`: the place in
+   * the story they are drawn from. Once the 3D is on screen, what should be there is drawn over each of them.
+   */
+  const rehearse = async (at = story.heavy) => {
     const most = Math.sqrt((wideScreen.matches ? 2.6e6 : 1.5e6) / (box.clientWidth * box.clientHeight));
-    dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, most));
+    if (!settled) dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, most));
     for (;;) {
-      fit();
+      if (settled) refit(); else fit();
       // Nothing is on screen yet, so the browser won't hold us back when we're slow: time the drawing itself.
       const work: number[] = [];
       for (let i = 0; i < 6; i++) {
         await frame();
         if (over || !scene) return false;
         const from = performance.now();
-        draw(0.016, story.heavy);
+        draw(settled ? 0 : 0.016, at);
         scene.finish();
-        if (i > 1) work.push(performance.now() - from);
-        if (i === 1 && performance.now() - from > 160) return false;
+        const took = performance.now() - from;
+        if (settled) draw(0);
+        if (i > 1) work.push(took);
+        if (i === 1 && took > 160) return false;
       }
       const ms = middle(work);
       if (ms < 17) return true;
@@ -416,22 +432,42 @@ export function runStage(o: Options): () => void {
       scene = made;
       if (over) { scene.dispose(); return; }
       const from = Date.now();
-      let quick = await rehearse();
-      if (!quick && moved > from && !over) {
+      const parts = !!scene.more, able = async (at?: number) => {
+        if (await rehearse(at)) return true;
+        if (moved <= from || over) return false;
         // A thumb was on the page, which costs the phone something too. Ask again when it's gone.
         await still(400);
-        quick = await rehearse();
-      }
+        return rehearse(at);
+      };
+      // The rest of a scene that comes in two parts. By then somebody may be holding the page, so it waits for them.
+      const rest = async () => {
+        await scene?.more?.(async () => { await turn(); await free(); });
+        await free();
+        if (over || !scene) return false;
+        const quick = await able();
+        pace.length = 0; last = 0;
+        if (quick) scene.until = undefined;
+        return quick;
+      };
+      let quick = await able(parts ? 0 : undefined);
       if (over) return;
+      // The pictures have told more of the story than the first part can show, so they go on until all of it is here.
+      const whole = quick && parts && s > (scene.until ?? Infinity) - 0.05;
+      if (whole) { quick = await rest(); if (over) return; }
       if (!quick) { giveUp(); return; }
       // At the top it takes over from itself in the photograph, further down from the story's pictures.
       // Both are drawn from the same place in the story, so it needn't wait for the page to be at rest.
-      if (s > 0.1) lift = 1;
+      if (s > 0.1 || opens) lift = 1;
       draw(0.016);
       settled = true;
       o.onMode('live');
       liftFrom = performance.now() + (target > 0.02 ? 0 : 700);
       wake();
+      fetchPen();
+      if (!parts || whole) return;
+      const all = await rest();
+      if (over) return;
+      if (all) wake(); else giveUp();
     } catch {
       giveUp();
     }
@@ -440,14 +476,14 @@ export function runStage(o: Options): () => void {
   // Everything below waits for the photograph, the name and the button: they come first. After that it
   // waits for the page to be done with itself, but not once somebody has touched it.
   let asking = false;
-  const soon = () => { if (!early) { early = window.setTimeout(begin, 60); fetchPen(); show(performance.now()); } };
+  const soon = () => { if (!early) { early = window.setTimeout(begin, 60); if (!opens) fetchPen(); show(performance.now()); } };
   const hurry = () => { if (img.complete) soon(); else if (!asking) { asking = true; img.addEventListener('load', soon, { once: true }); } };
   const idle = () => {
     const w = window as Window & { requestIdleCallback?: (f: () => void, o: { timeout: number }) => number };
     if (w.requestIdleCallback) w.requestIdleCallback(soon, { timeout: 1200 }); else window.setTimeout(soon, 300);
   };
   if (prefersStills()) giveUp();
-  if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
+  if (opens) hurry(); else if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
 
   const onSize = () => { low(); read(); if (scene && settled) { refit(); wake(); } };
   // Safari only learned the first of these in 2020, and it has no 3D before that anyway.

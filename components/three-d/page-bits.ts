@@ -24,6 +24,9 @@ export const LOW =
   "(function(){if(window.CSS&&CSS.supports&&CSS.supports('height','1svh'))return;var s=document.querySelector('.story'),g=document.querySelector('.stage');" +
   "if(s&&g&&window.pageYOffset<=40)s.style.setProperty('--low',Math.max(0,g.clientHeight-window.innerHeight)+'px')})()";
 
+/** The homepage's first picture is wider than the screen and can be swiped at once. It starts in the middle. */
+export const MIDDLE = "(function(){var p=document.querySelector('.stage__pan');if(p)p.scrollLeft=(p.scrollWidth-p.clientWidth)/2})()";
+
 /** Without scripts there is no story: the first screen stands on its own. */
 export const PLAIN =
-  '.story{height:auto!important}.stage{position:relative!important}.stage__canvas,.stage__hint,.stage__words,.ringside,.buybar{display:none!important}';
+  '.story{height:auto!important}.stage{position:relative!important}.stage__strip{width:100%!important}.stage__canvas,.stage__hint,.stage__words,.ringside,.buybar{display:none!important}';

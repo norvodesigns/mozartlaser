@@ -164,6 +164,13 @@ seam it plugs into.
     `home-story` (what is said, where each part sits, and the pieces in the ring), textures in `public/three-d/home`.
     The sea is `sea-scene` and `sea-shaders`: the ship is a picture rendered from the engraving's own camera, laid back in
     space by the distances beside it (`web-3d/ship` in mozartlaser-work), so it lies on the engraved lines of the board.
+  - The homepage opens on the pieces standing in still water before a low sun, the ship small on the horizon (`still-water`,
+    `still-water-shaders`; the sky is `web-3d/ship/opensky.py`), and ends there. Caleb on the version before it, pieces on a plain
+    page: "It's letting the product sell itself too much. The website needs to sell the product, not the other way around." So a
+    first screen sets a scene, and the words stay on the page's own colour above and below it.
+  - The carousel moves from the first paint: its picture is wider than the screen and swiped by the browser alone
+    (`.stage__pan`), and the 3D goes on from where that stands. The first screen goes live before the sea is loaded
+    (`Scene.more`). Never make a visitor wait for something further down.
   - Files under `public/three-d` are kept by the browser for good, so ask for them through `stamped()`: a changed file gets
     a new address by itself. Without that a phone went on showing an old picture under the same name.
     `BookmarkStage` is the older copy of the same rules, for the Adventurer's page alone.

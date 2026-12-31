@@ -2,6 +2,8 @@
 // water, z comes towards the camera. The ship and the sky are pictures already as bright as they are shown; the water is
 // worked out in light and goes through the same curve those pictures were made with, so they belong together.
 
+import { pace } from './waves';
+
 const TONE = `
 vec3 toLin(vec3 c){ return mix(c/12.92, pow((c+.055)/1.055, vec3(2.4)), step(.04045, c)); }
 vec3 toSrgb(vec3 c){ c = clamp(c, 0., 1.); return mix(c*12.92, 1.055*pow(c, vec3(1./2.4))-.055, step(.0031308, c)); }
@@ -11,12 +13,12 @@ vec3 film(vec3 c){
   vec3 u = log2(c); return 1.0239/(1.+exp(-(1.1206+u*(.6443+u*(-.0042+u*.0006)))));
 }
 vec3 light(vec3 y){ y = clamp(y, .01, .985); vec3 z = log2(y/(1.002-y)); return exp2(-2.1923+z*(1.0722+z*(-.0047-z*.0059))); }
-// after sundown, for a dark page: everything sinks into blue but the glow along the water
+// after sundown, for a dark page: everything sinks into umber, the colour of the sky on the first screen, and the glow along the water stays
 uniform float uDusk;
 vec3 dusk(vec3 c){
-  if (uDusk <= 0.) return c;
+  if (uDusk <= 0.) return c*vec3(1.01, .985, .945); // a light page has the morning of the first screen
   vec3 l = toLin(c); float y = dot(l, vec3(.25, .65, .10));
-  l = mix(l, mix(vec3(y), l, 1.25)*vec3(.34, .27, .30)*(.35+.95*y), uDusk);
+  l = mix(l, mix(vec3(y), l, 1.15)*mix(vec3(.42, .255, .185), vec3(.56, .27, .125), smoothstep(.45, .85, y))*(.33+.95*y), uDusk);
   return toSrgb(l);
 }`;
 
@@ -47,10 +49,6 @@ void main(){
 export const SWELLS: [x: number, z: number, long: number, tall: number][] = [
   [0.86, 0.51, 46, 0.42], [0.62, -0.78, 27, 0.24], [0.97, 0.24, 17, 0.17], [0.30, 0.95, 11.5, 0.10], [0.78, 0.62, 7.3, 0.065],
 ];
-const PULL = 9.81;
-/** How fast a wave this long runs, a little slower than life so the sea stays calm to look at. */
-export const pace = (long: number) => Math.sqrt((PULL * 6.28319) / long) * 0.82;
-
 // Written out one by one and not kept in a list: older browsers lose their way in a list of constants.
 const SWELL = `
 void one(vec4 w, float speed, vec2 p, float t, inout float y, inout vec2 slope){
@@ -125,17 +123,6 @@ void main(){
   o = vec4(dusk(film(col)), 1.);
 }`;
 
-/** So many waves of every length go into each of the two maps of small ones. */
-export const MANY = 30;
-export const WAVE_FS = `
-uniform vec4 uWave[${MANY}]; uniform float uSide; out vec4 o; // which way and how many to the map's side, how steep, and where it has got to
-void main(){
-  vec2 uv = gl_FragCoord.xy/uSide, s = vec2(0.); float h = 0.;
-  for (int i = 0; i < ${MANY}; i++) { vec4 w = uWave[i]; float f = 6.28319*dot(w.xy, uv)+w.w, k = length(w.xy); s -= w.xy/k*w.z*sin(f); h += w.z/k*cos(f); }
-  s *= 1.+clamp(h*5., -.5, .9); // crests are sharper than troughs
-  o = vec4(s, h*6., dot(s, s));
-}`;
-
 /** The lace foam makes, drawn once. It repeats without a seam. */
 export const LACE_FS = `
 uniform float uSide; out vec4 o;
@@ -171,7 +158,7 @@ void main(){
   vP = vec4(q.xyz, q.y-y); vUv = at/uSheet; vLamp = r.b; gl_Position = uPV*q;
 }`;
 export const SHIP_FS = `${TONE}
-in vec2 vUv; in vec4 vP; in float vLamp; uniform sampler2D uShip; uniform highp sampler2D uChop; uniform float uEdge, uWet, uT, uPlain; out vec4 o;
+in vec2 vUv; in vec4 vP; in float vLamp; uniform sampler2D uShip; uniform highp sampler2D uChop; uniform float uEdge, uWet, uT; out vec4 o;
 void main(){
   vec4 c = texture(uShip, vUv);
   if (uEdge > .5 ? c.a >= .5 || c.a < .02 : c.a < .5) discard;
@@ -182,7 +169,7 @@ void main(){
     float n = texture(uChop, vP.xz/9.+vec2(uT*.02, vP.y*.17)).x; k *= 1.+smoothstep(.035, .13, n)*.42*exp(-max(vP.w, 0.)*.42)*(1.-wet);
   }
   // the lamps behind the panes, once it is dark enough to see them
-  if (uDusk > 0.) { float pane = smoothstep(.20, .07, length(c.rgb-vec3(.80, .632, .46)))*uWet*smoothstep(.2, .7, vLamp); vec3 d = dusk(k); k = uPlain > .5 ? k : mix(d, vec3(1., .74, .38), pane*uDusk*.9); }
+  if (uDusk > 0.) { float pane = smoothstep(.20, .07, length(c.rgb-vec3(.80, .632, .46)))*uWet*smoothstep(.2, .7, vLamp); vec3 d = dusk(k); k = mix(d, vec3(1., .74, .38), pane*uDusk*.9); }
   o = vec4(k*c.a, c.a);
 }`;
 

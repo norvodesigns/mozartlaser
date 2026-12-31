@@ -30,22 +30,23 @@ function Drawn({ name, dark, at }: { name: string; dark: boolean; at?: Ref<HTMLI
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={at} src={`${file}.jpg`} draggable={false}
-        alt={at ? 'Engraved wooden pieces standing in a ring: a cutting board with a ship under sail in front, a moon plaque and the Golden Gate Bridge beside it.' : ''}
-        {...(at ? { width: 1260, height: 700, decoding: 'async' as const, fetchPriority: 'high' as const } : { decoding: 'sync' as const })}
+        alt={at ? 'Engraved wooden pieces standing in still water before a low sun: a cutting board with a ship under sail in front, a moon plaque and the Golden Gate Bridge beside it, and the ship itself on the horizon.' : ''}
+        {...(at ? { width: 1760, height: 800, decoding: 'async' as const, fetchPriority: 'high' as const } : { decoding: 'sync' as const })}
       />
     </picture>
   );
 }
 
 /**
- * The top of the homepage: the headline, the pieces standing in their ring and two ways on, and under them
- * the story that scrolling tells. What moves is in home-scene; how it keeps time with the page is in stage-engine.
+ * The top of the homepage: the headline, the pieces standing in still water before a low sun and two ways on, and
+ * under them the story that scrolling tells. What moves is in home-scene; how it keeps time with the page is in stage-engine.
  */
 export function HomeStage({ pieces }: { pieces: Shown[] }) {
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const photo = useRef<HTMLImageElement>(null);
+  const pan = useRef<HTMLDivElement>(null);
   const scene = useRef<HomeScene | null>(null);
   const hand = useRef(newHand()).current;
   const [mode, setMode] = useState<'wait' | 'live' | 'stills'>('wait');
@@ -64,7 +65,7 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
     canvas: canvas.current as HTMLCanvasElement, photo: photo.current as HTMLImageElement, hand, story,
     load: async (gl, _, turn, here) => {
       const files = fetchHome();
-      files.then(here, () => undefined);
+      files.first.then(here, () => undefined);
       const lib = await import('./home-scene');
       return (scene.current = await lib.HomeScene.load(gl, files, turn, ring));
     },
@@ -72,7 +73,7 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
       const w = box.clientWidth, h = box.clientHeight, tall = (n: string) => (box.querySelector(n) as HTMLElement).offsetHeight;
       if (wide) {
         const air = h * 0.145;
-        return { w, h, lens: h * 0.72, air, hero: lies, room: { x: w * 0.2, y: air, w: w * 0.6, h: h - air - 78 }, last: { x: 0, y: h * 0.19, w, h: h * 0.6 } };
+        return { w, h, lens: h * 0.72, air, hero: lies, room: { x: w * 0.2, y: air, w: w * 0.6, h: h - air - 78 }, last: { x: 0, y: h * 0.18, w, h: h * 0.57 } };
       }
       const air = tall('.stage__air'), seen = h - air - tall('.stage__floor');
       return { w, h, lens: h * 0.667, air, hero: lies, room: { x: 0, y: air, w, h: seen }, last: { x: 0, y: air + 12, w, h: seen - tall('.ringside') - 30 } };
@@ -80,6 +81,36 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
     onMode: (m) => { setMode(m); if (m === 'stills') setFront(0); }, onStills: setStills,
     onStep: (_, dial) => setFront(facing(dial)),
   }), [hand, ring, story]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The picture can be swiped from the first paint, by the browser alone (.stage__pan). The ring turns with it, so when the
+  // 3D takes over, even in the middle of a swipe, it stands where the picture has got to.
+  useEffect(() => {
+    const p = pan.current as HTMLDivElement, c = canvas.current as HTMLCanvasElement;
+    let more = 0; // a swipe past the picture's last piece counts too, and is made up for by the 3D
+    const follow = () => {
+      const stop = (p.scrollWidth - p.clientWidth) / 2, by = stop ? p.scrollLeft / stop - 1 : 0;
+      if (Math.abs(by) < 0.01 && !hand.dial) return;
+      root.current?.setAttribute('data-turned', '');
+      hand.dial = -by * step; hand.vd = 0; hand.stop = -(Math.round(by) + more) * step; hand.wake();
+    };
+    let x = 0, was = 0;
+    const down = (e: TouchEvent) => { x = e.touches[0].clientX; was = p.scrollLeft; };
+    const up = (e: TouchEvent) => {
+      const by = x - e.changedTouches[0].clientX, end = by > 0 ? p.scrollWidth - p.clientWidth : 0;
+      if (Math.abs(by) > 40 && Math.abs(was - end) < 12) { more += Math.sign(by); follow(); }
+    };
+    const leave = () => p.removeEventListener('scroll', follow); // from the first touch on the 3D itself
+    // a trackpad swipes it sideways too
+    const wheel = (e: WheelEvent) => {
+      if (!hand.onDial || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault(); leave(); root.current?.setAttribute('data-turned', '');
+      hand.dial -= (e.deltaX / (Math.min(c.clientWidth, 900) * 0.62)) * step; hand.vd = 0; hand.stop = Math.round(hand.dial / step) * step; hand.wake();
+    };
+    follow();
+    p.addEventListener('scroll', follow, { passive: true }); p.addEventListener('touchstart', down, { passive: true }); p.addEventListener('touchend', up, { passive: true });
+    c.addEventListener('pointerdown', leave); c.addEventListener('wheel', wheel, { passive: false });
+    return () => { leave(); p.removeEventListener('touchstart', down); p.removeEventListener('touchend', up); c.removeEventListener('pointerdown', leave); c.removeEventListener('wheel', wheel); };
+  }, [hand, step]);
 
   // The pictures arrive after a scroll has been read, so read it again for them.
   useEffect(() => { if (stills) window.dispatchEvent(new Event('scroll')); }, [stills]);
@@ -103,13 +134,15 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
     <div className="story story--home" ref={root} data-mode={mode}>
       <div className="stage" ref={stage}>
         <div className="stage__photo">
-          <Drawn name="ring" dark at={photo} />
+          <div className="stage__pan" ref={pan}>
+            <div className="stage__strip"><i /><i /><i /><Drawn name="ring" dark at={photo} /></div>
+          </div>
         </div>
 
         {stills ? (
           <div className="stage__stills" aria-hidden="true">
             {story.pictures.slice(0, stills).map((from, i) => (
-              <div key={from} className={`still still--${i + 1}`}><Drawn name={`story-${i + 1}`} dark /></div>
+              <div key={from} className={`still still--${i + 1}`}><Drawn name={i < story.pictures.length - 1 ? `story-${i + 1}` : 'ring'} dark /></div>
             ))}
           </div>
         ) : null}

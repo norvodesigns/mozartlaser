@@ -3,7 +3,9 @@
 import { stamped } from './stamped';
 import type { Picture } from './start';
 
-export type Files = Record<'board' | 'atlas' | 'ship' | 'relief' | 'sky', Picture> & { ropes: Int16Array };
+/** What the pieces on the water need, and what the sea behind the board needs. The first comes first. */
+export type First = Record<'board' | 'atlas' | 'open' | 'far', Picture>;
+export type Rest = Record<'ship' | 'relief' | 'sky', Picture> & { ropes: Int16Array };
 
 /** AVIF where the browser can unpack it, WebP where it can't. */
 const picture = async (name: string, kinds = ['avif', 'webp']): Promise<Picture> => {
@@ -19,10 +21,19 @@ const picture = async (name: string, kinds = ['avif', 'webp']): Promise<Picture>
   return i;
 };
 
-export const fetchHome = async (): Promise<Files> => {
-  const [board, atlas, ship, relief, sky, ropes] = await Promise.all([
-    picture('board'), picture('atlas'), picture('ship'), picture('relief', ['webp']), picture('sky'),
+const fetchFirst = async (): Promise<First> => {
+  const [board, atlas, open, far] = await Promise.all([picture('board'), picture('atlas'), picture('open'), picture('far', ['webp'])]);
+  return { board, atlas, open, far };
+};
+const fetchRest = async (): Promise<Rest> => {
+  const [ship, relief, sky, ropes] = await Promise.all([
+    picture('ship'), picture('relief', ['webp']), picture('sky'),
     fetch(stamped('home', 'ropes.bin'), { cache: 'force-cache' }).then((r) => r.arrayBuffer()),
   ]);
-  return { board, atlas, ship, relief, sky, ropes: new Int16Array(ropes) };
+  return { ship, relief, sky, ropes: new Int16Array(ropes) };
+};
+export const fetchHome = () => {
+  const first = fetchFirst(), rest = first.then(fetchRest);
+  rest.catch(() => undefined); // whoever waits for it hears of it
+  return { first, rest };
 };

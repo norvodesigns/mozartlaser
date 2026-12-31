@@ -1,5 +1,5 @@
-// What the graphics chip runs for the pieces on the homepage and their shadows on the page's own colour.
-// The sea behind the ship board is in sea-shaders. Colours are linear until the last line of each program.
+// What the graphics chip runs for the pieces on the homepage and the page they stand before. The water under them is in
+// still-water-shaders, the sea behind the ship board is in sea-shaders. Colours are linear until the last line of each program.
 
 const COMMON = `
 vec3 toLin(vec3 c){ return mix(c/12.92, pow((c+.055)/1.055, vec3(2.4)), step(.04045, c)); }
@@ -33,8 +33,8 @@ vec3 shade(vec3 alb, vec3 N, vec3 P, float rough, float coat){
 
 export const PIECE_VS = `
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
-uniform mat4 uP, uM; out vec3 vPos, vNor, vL, vLn;
-void main(){ vL = aPos; vLn = aNor; vec4 p = uM*vec4(aPos, 1.); vPos = p.xyz; vNor = mat3(uM)*aNor; gl_Position = uP*p; }`;
+uniform mat4 uP, uM; uniform float uFlip; out vec3 vPos, vNor, vL, vLn; // how far under the camera the water lies, when it is the mirrored piece that is drawn
+void main(){ vL = aPos; vLn = aNor; vec4 p = uM*vec4(aPos, 1.); vPos = p.xyz; vNor = mat3(uM)*aNor; if (uFlip > 0.) p.y = -2.*uFlip-p.y; gl_Position = uP*p; }`;
 
 export const PIECE_FS = `${COMMON}${LIGHT}
 in vec3 vPos, vNor, vL, vLn;
@@ -44,6 +44,7 @@ uniform vec4 uCell;     // its place among the photographs
 uniform vec2 uSize, uTexel;
 uniform float uChar, uOpen;
 uniform vec4 uFog;
+uniform float uFall; uniform vec3 uGlow, uTint; // the low sun behind the pieces, where they stand on the water
 out vec4 o;
 void main(){
   vec2 uv = vec2(vL.x/uSize.x+.5, .5-vL.y/uSize.y);
@@ -72,29 +73,20 @@ void main(){
     if (vLn.z > -.5) alb = mix(alb, vec3(.052, .028, .016)*(.7+.6*a), uChar);
     coat = .2;
   }
-  vec3 c = shade(alb, N, vPos, rough, coat)+glow;
-  o = vec4(toSrgb(mix(film(c), uFog.rgb, uFog.a)), whole);
+  vec3 c = shade(alb, N, vPos, rough, coat)*(1.+uFall*(vL.y/uSize.y*1.6-.3))+glow; // the light comes from above, and there is less of it down by the water
+  // it comes round the edges: full on what faces up or to it, and as a thread along the rim of the face
+  vec2 in_ = uSize*.5-abs(vL.xy); float r_ = min(uSize.x, uSize.y)*.5, m_ = uChar > .5 && uSize.x == uSize.y ? r_-length(vL.xy) : min(in_.x, in_.y);
+  c += vLn.z > .5 ? uGlow*exp(-max(m_, 0.)/(uSize.x*.011))*.42 : uGlow*(.35+.65*max(N.y, 0.)+.4*max(N.x, 0.))*(alb*1.6+.25);
+  o = vec4(toSrgb(mix(film(c)*uTint, uFog.rgb, uFog.a)), whole);
 }`;
 
-/** The page itself. Where the board has opened there is a hole in it, and the sea behind that. */
+/** The page itself, with a hole in it where the board has opened, and the sea behind that. */
 export const PAGE_FS = `${COMMON}
-uniform vec2 uView; uniform vec3 uCam, uPaper; uniform float uDpr, uHole; uniform mat4 uBoard; uniform vec3 uHalf;
+uniform vec2 uView; uniform vec3 uCam, uPaper; uniform float uDpr; uniform mat4 uBoard; uniform vec3 uHalf;
 out vec4 o;
 void main(){
-  float a = 1.;
-  if (uHole > 0.) {
-    vec2 px = vec2(gl_FragCoord.x/uDpr, uView.y-gl_FragCoord.y/uDpr);
-    vec3 ray = vec3((px.x-uCam.y)/uCam.x, -(px.y-uCam.z)/uCam.x, -1.), n = uBoard[2].xyz, P = ray*(dot(uBoard[3].xyz, n)/dot(ray, n))-uBoard[3].xyz;
-    vec2 l = abs(vec2(dot(P, uBoard[0].xyz), dot(P, uBoard[1].xyz)))-uHalf.xy+.15; a = step(0., max(l.x, l.y));
-  }
-  o = vec4(toSrgb(uPaper), a);
+  vec2 px = vec2(gl_FragCoord.x/uDpr, uView.y-gl_FragCoord.y/uDpr);
+  vec3 ray = vec3((px.x-uCam.y)/uCam.x, -(px.y-uCam.z)/uCam.x, -1.), n = uBoard[2].xyz, P = ray*(dot(uBoard[3].xyz, n)/dot(ray, n))-uBoard[3].xyz;
+  vec2 l = abs(vec2(dot(P, uBoard[0].xyz), dot(P, uBoard[1].xyz)))-uHalf.xy+.15;
+  o = vec4(toSrgb(uPaper), step(0., max(l.x, l.y)));
 }`;
-
-/** Soft shadows on the page. */
-export const MARK_VS = `
-layout(location=0) in vec2 aV; layout(location=1) in vec4 aAt; layout(location=2) in vec4 aLook; // place and size; nought, how strong, how flat, how far it lies back
-uniform mat4 uP; out vec2 vV; flat out float vHow;
-void main(){ vec3 p = aAt.xyz; p.xy += aV*aAt.w*vec2(1., aLook.z); p.z -= aV.y*aAt.w*aLook.w; vV = aV; vHow = aLook.y; gl_Position = uP*vec4(p, 1.); }`;
-export const MARK_FS = `
-in vec2 vV; flat in float vHow; uniform vec3 uInk; out vec4 o;
-void main(){ float a = clamp(1.-length(vV), 0., 1.); a = a*a*(3.-2.*a)*vHow; o = vec4(uInk*a, a); }`;
