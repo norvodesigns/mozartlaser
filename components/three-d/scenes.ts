@@ -13,6 +13,7 @@ const OWN: Record<string, Own> = {
   catalina: { code: () => import('./bay-scene').then((m) => m.BayScene), first: ['order'] },
   'big-ben-plaque': { code: () => import('./ben-scene').then((m) => m.BenScene) },
   dove: { code: () => import('./dove-scene').then((m) => m.DoveScene), first: ['bare'] },
+  'animal-plaque': { code: () => import('./pet-scene').then((m) => m.PetScene), first: ['bare'] },
   'rose-on-cross': { code: () => import('./rose-scene').then((m) => m.RoseScene), first: [] },
   train: { code: () => import('./loco-scene').then((m) => m.LocoScene) },
 };

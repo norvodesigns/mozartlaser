@@ -124,6 +124,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing on a white shelf among cedar branches: a dove in flight under the words of Psalm 46:5, in a frame of roses and swallows, engraved in pale pine.',
     also: ['rose-on-cross', 'moon', 'celtic-cross', 'catalina'],
   },
+  'animal-plaque': {
+    title: ['Animal', 'Plaque'],
+    lines: [{ from: 0.42, to: 0.94, words: ['You know that', ['look.']] }, { from: 1.2, to: 1.86, words: ['It’s a long', ['day.']], night: true }, { from: 2.38, to: 2.9, words: ['And then, your', ['keys.']], night: true }, { from: 3.4, to: 99, words: ['Send us a photo of', ['yours.']] }],
+    drawn: [[0.3, 0.7], [1.2, 1.5], [2.2, 2.62]], end: 3.9, heavy: 1.6,
+    alt: 'standing on a white shelf between cedar branches: a small dog with a shaggy face, engraved in pale pine.',
+    also: ['custom-coaster', 'dove', 'moon', 'train'],
+  },
   'rose-on-cross': {
     title: ['Cross with', 'John 14:27'],
     lines: [{ from: 0.42, to: 0.94, words: ['Old wood, and one', ['rose.']] }, { from: 1.4, to: 1.98, words: ['Some nights are', ['long.']], night: true }, { from: 2.24, to: 2.9, words: ['And then,', ['morning.']], night: true }, { from: 3.5, to: 99, words: ['Peace, left with', ['you.']] }],

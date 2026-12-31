@@ -32,7 +32,7 @@ export abstract class Stand implements Scene {
   protected marks: Mesh;
   protected shelf!: Pose;
   protected over = false;
-  private face!: Mesh;
+  protected face!: Mesh;
   private edge!: Mesh;
 
   protected constructor(protected gl: WebGL2RenderingContext) {
