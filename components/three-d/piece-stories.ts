@@ -138,6 +138,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing side by side on a white hearth: the moon in dark stained poplar, the Golden Gate Bridge, and Big Ben, each engraved on a plaque of its own.',
     also: ['moon', 'golden-gate-bridge', 'big-ben-plaque', 'catalina'],
   },
+  'custom-coaster': {
+    title: ['Custom', 'wood coaster'],
+    lines: [{ from: 0.46, to: 1.02, words: ['The drawing on the', ['fridge.']] }, { from: 1.3, to: 1.84, words: ['The name on your', ['door.']], night: true }, { from: 2.12, to: 2.66, words: ['The day you said', ['yes.']], night: true }, { from: 2.94, to: 3.48, words: ['The lake, every', ['summer.']], night: true }, { from: 3.94, to: 99, words: ['Now, your', ['turn.']] }],
+    drawn: [[0.3, 0.84], [1.2, 1.56], [1.95, 2.38], [2.8, 3.18]], end: 4.3, heavy: 2.0,
+    alt: 'leaning on a mug on a kitchen table: a round pine coaster engraved with a child’s drawing of a house and a family, beside the same drawing in crayon.',
+    also: ['landmarks-of-aviation', 'np-coasters', 'animal-plaque', 'moon'],
+  },
   'landmarks-of-aviation': {
     title: ['Landmarks', 'of Aviation'],
     lines: [{ from: 0.44, to: 1.0, words: ['First, twelve', ['seconds.']] }, { from: 1.4, to: 2.0, words: ['Then, across the', ['ocean.']], night: true }, { from: 2.08, to: 2.5, words: ['Faster than', ['sound.']], night: true }, { from: 2.62, to: 3.04, words: ['And once,', ['together.']], night: true }, { from: 3.84, to: 99, words: ['Cleared to', ['land.']] }],
