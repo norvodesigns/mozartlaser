@@ -42,6 +42,8 @@ const ONWARDS = 1.4, BACK = 3.4;
  * After that the pictures tell the story, until the 3D takes over from them wherever the story has got to.
  */
 const FETCHING = 1000, SETTING_UP = 2600;
+/** The photograph answers the first turn of the wheel, whatever the 3D is doing. The same as in stage-engine, and in LEAN in page-bits. */
+const NEAR = 0.18, NEAR_WIDE = 0.26, SOON = 0.22;
 
 /**
  * The same story for a phone that can't run the 3D, and from where each picture is shown. A
@@ -63,6 +65,8 @@ const placeAt = (screens: number) => {
   const [x0, y0] = SCROLL[i - 1], [x1, y1] = SCROLL[i];
   return y0 + (y1 - y0) * clamp((screens - x0) / (x1 - x0));
 };
+/** The scene's opening is a camera setting off slowly, so the first bit of a scroll skips most of that. */
+const ahead = (s: number) => s + 0.09 * smooth(0, 0.05, s) * (1 - smooth(0.08, 0.4, s));
 const middle = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
 /**
@@ -169,7 +173,9 @@ export function BookmarkStage({
     let settled = false; // the 3D is on screen, or has been ruled out
     let fetched = false; // its files are here
     let began = 0; // when the page was first scrolled
-    let leaning = false; // the photograph has moved closer meanwhile
+    let near = 1; // how much closer the photograph has moved
+    let screens = 0; // how far the page has gone, in screens
+    let lies = { x: 0, y: 0, w: 0, h: 0 }; // where the photograph is before it moves
     let early = 0; // the photograph is in, and the rest has been sent for
     let shown = true;
     let raf = 0;
@@ -197,7 +203,7 @@ export function BookmarkStage({
     const part = (name: string) => box.querySelector(name) as HTMLElement;
     const panel = part('.stage__panel'), fade = part('.stage__fade'), book = part('.stage__photo');
     const words = [...box.querySelectorAll<HTMLElement>('.said')];
-    const wideScreen = window.matchMedia('(min-width: 961px)');
+    const wideScreen = window.matchMedia('(min-width: 961px)'), calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ready = new WeakSet<Element>(); // pictures that have been fetched and unpacked
     const quiet = (on: boolean) => doc.toggleAttribute('data-quiet', on);
 
@@ -226,7 +232,7 @@ export function BookmarkStage({
     const show = (now: number) => {
       // Set on the two things that move, not as a variable on the whole story: that would make
       // the browser work out every style in it again on each step of a scroll.
-      const gone = smooth(0.05, 0.4, Math.max(s, target));
+      const gone = smooth(0, 0.34, Math.max(s, target));
       panel.style.opacity = String(Math.max(0, 1 - gone * 1.8));
       panel.style.transform = `translate3d(0, ${(gone * (wideScreen.matches ? -64 : 48)).toFixed(1)}px, 0)`;
       fade.style.opacity = String(Math.max(0, 1 - gone * 1.4));
@@ -240,7 +246,11 @@ export function BookmarkStage({
       all.forEach((w, i) => w.toggleAttribute('data-on', i <= up && i >= up - 1));
       // A line belongs to its picture, so it waits for it. And on a long way back up they would
       // only flicker past, so they stay away until it is nearly there.
-      const at = (up < due && !live()) || s - target > 0.3 ? -1 : LINES.findIndex((c) => s >= c.from && s < c.to);
+      let at = (up < due && !live()) || s - target > 0.3 ? -1 : LINES.findIndex((c) => s >= c.from && s < c.to);
+      // The first line doesn't wait for the 3D. It stands on the page's own colour until the scene has got to it.
+      const first = LINES[0], sooner = at < 0 && s < first.from && target >= first.from * 0.6 && (waits(now) || line === 0);
+      if (sooner) at = 0;
+      el.toggleAttribute('data-early', sooner && s < first.from - 0.04);
       if (at === line) return;
       line = at; since = now;
       if (pen) el.setAttribute('data-pen', ''); // between two lines, so none changes while it is being read
@@ -253,18 +263,17 @@ export function BookmarkStage({
      * on at a pace each line can be read at. The page itself is never held: the story stays behind.
      */
     const advance = (dt: number, now: number) => {
-      if (waits(now)) {
-        // The eye goes to the piece while it waits. The 3D starts from wherever that has left the photograph.
-        leaning = true;
-        book.style.transform = `scale(${(1 + 0.07 * smooth(-1, 1, (now - began) / SETTING_UP) - 0.035).toFixed(4)})`;
-        return;
-      }
-      if (leaning && s > 0.6) { leaning = false; book.style.transform = ''; if (live()) refit(); } // out of sight by now
+      // The 3D starts from wherever this has left the photograph.
+      const goal = closer(now);
+      near += (goal - near) * (1 - Math.exp(-dt * 22));
+      if (Math.abs(goal - near) < 0.0004) near = goal;
+      book.style.transform = near === 1 ? '' : `scale(${near.toFixed(4)})`;
+      if (waits(now)) return;
       const from = s, said = LINES[line], left = said ? said.hold - (now - since) / 1000 : 0;
       const reading = target > s && left > 0, next = reached(s) + 1;
       const most = target < s ? BACK : reading ? Math.min(ONWARDS, (said.to - s) / Math.max(left, 0.05)) : ONWARDS;
       speed += (most - speed) * (1 - Math.exp(-dt * 9));
-      s += clamp((target - s) * (1 - Math.exp(-dt * 10)), -speed * dt, speed * dt);
+      s += clamp((target - s) * (1 - Math.exp(-dt * 14)), -speed * dt, speed * dt);
       if (reading) s = Math.min(s, said.to - 0.001);
       // Without the 3D it goes no further than the pictures that have arrived.
       if (!live() && next < PICTURES.length && !has(next)) s = Math.min(s, PICTURES[next].from - 0.001);
@@ -273,10 +282,17 @@ export function BookmarkStage({
       if (Math.abs(target - s) < 0.0004) s = target;
     };
 
+    /** How close the photograph should be. While the 3D is on its way it goes on coming, slowly, so nothing ever stands still. */
+    const closer = (now: number) => {
+      if (calm || screens <= 0) return 1;
+      return 1 + (wideScreen.matches ? NEAR_WIDE : NEAR) * (1 - Math.exp(-screens / SOON)) + (waits(now) ? 0.08 * (1 - Math.exp((began - now) / 1500)) : 0);
+    };
+
     const read = () => {
       const top = el.getBoundingClientRect().top;
       const run = el.offsetHeight - box.clientHeight;
-      target = placeAt((-top / run) * SCROLL[SCROLL.length - 1][0]);
+      screens = (-top / run) * SCROLL[SCROLL.length - 1][0];
+      target = placeAt(screens);
       if (target > 0) { fetchPen(); if (!began) began = performance.now(); }
       el.toggleAttribute('data-past', target > 0.3);
       // The menu bar would sit on the words, so it steps aside for as long as the story lasts.
@@ -285,7 +301,7 @@ export function BookmarkStage({
     };
     const wake = () => {
       touched = performance.now();
-      if (!raf && shown && !document.hidden && (live() || s !== target)) { last = 0; raf = requestAnimationFrame(tick); }
+      if (!raf && shown && !document.hidden && (live() || s !== target || near !== closer(performance.now()))) { last = 0; raf = requestAnimationFrame(tick); }
     };
     const onScroll = () => { moved = Date.now(); read(); wake(); if (target > 0) hurry(); };
     // Older Safari can leave a picture blank if it is first shown while still being unpacked.
@@ -297,9 +313,9 @@ export function BookmarkStage({
       if (e.type === 'load' && pic.decode) pic.decode().then(done, done); else done();
     };
     const onFinger = (e: TouchEvent) => { finger = e.touches.length > 0; moved = Date.now(); hurry(); };
-    /** Gives the page a turn after each few milliseconds of setting up, so scrolling goes on meanwhile. */
+    /** Gives the page a turn after each few milliseconds of setting up, so scrolling goes on meanwhile. Longer ones while nobody scrolls. */
     let busy = 0;
-    const turn = () => (performance.now() - busy < 8 ? undefined : new Promise<void>((r) => {
+    const turn = () => (performance.now() - busy < (finger || Date.now() - moved < 300 ? 8 : 18) ? undefined : new Promise<void>((r) => {
       requestAnimationFrame(() => window.setTimeout(() => { busy = performance.now(); r(); }, 0));
     }));
     /** Resolves once nobody has scrolled or touched the page for a moment. */
@@ -317,7 +333,9 @@ export function BookmarkStage({
     const measure = () => {
       const w = box.clientWidth, h = box.clientHeight;
       const f = book.getBoundingClientRect(), b = box.getBoundingClientRect();
-      const p = { x: f.left - b.left, y: f.top - b.top, w: f.width, h: f.height };
+      // where it would be if it hadn't come closer
+      const k = f.width / (book.offsetWidth || f.width), sure = Math.abs(k - 1) < 0.002 ? 1 : k, pw = f.width / sure, ph = f.height / sure;
+      const p = lies = { x: f.left - b.left + (wideScreen.matches ? 0 : (f.width - pw) / 2), y: f.bottom - b.top - ph, w: pw, h: ph };
       const paper = getComputedStyle(doc).getPropertyValue('--surface').trim();
       const air = part('.stage__air').offsetHeight;
       if (wideScreen.matches) {
@@ -352,7 +370,9 @@ export function BookmarkStage({
     /** Resizing wipes the canvas, so it is drawn again before the screen can show it empty. */
     const refit = () => { fit(); draw(0); };
     const draw = (dt: number) => {
-      scene?.frame(s, dt, {
+      // the photograph in the scene stands as close as the one on the page
+      if (layout) layout.photo = { x: lies.x - (wideScreen.matches ? 0 : (lies.w * (near - 1)) / 2), y: lies.y - lies.h * (near - 1), w: lies.w * near, h: lies.h * near };
+      scene?.frame(ahead(s), dt, {
         yaw: drag.yaw, pitch: drag.pitch, tiltX: tilt.x, tiltY: tilt.y, lift,
       });
     };
@@ -379,8 +399,8 @@ export function BookmarkStage({
 
       advance(dt, now);
       show(now);
-      if (!scene || !settled) { if (shown && s !== target) raf = requestAnimationFrame(tick); return; }
-      if (liftFrom && (now > liftFrom || target > 0.02)) lift = Math.min(1, lift + dt / (target > 0.1 ? 0.8 : 2.3));
+      if (!scene || !settled) { if (shown && (s !== target || near !== closer(now))) raf = requestAnimationFrame(tick); return; }
+      if (liftFrom && (now > liftFrom || target > 0.02)) lift = Math.min(1, lift + dt / (target > 0.03 ? 0.6 : 2.3));
 
       if (!drag.turning) {
         drag.yaw += drag.vx * dt; drag.pitch += drag.vy * dt;
@@ -472,6 +492,8 @@ export function BookmarkStage({
         // Both are drawn from the same place in the story, so it needn't wait for the page to be at rest.
         if (s > 0.1) lift = 1;
         draw(0.016);
+        // Its first line has often been read by now. The part of the story it belongs to still takes its time.
+        if (line === 0 && s < LINES[0].from) since = Math.max(since, performance.now() - (LINES[0].hold - 1.1) * 1000);
         settled = true;
         setMode('live');
         if (counted) countShop('three_d_ready', item.slug);
@@ -482,28 +504,27 @@ export function BookmarkStage({
       }
     };
 
-    // Everything below waits for the photograph, the name and the button: they come first. After that it
-    // waits for the page to be done with itself, but not once somebody has touched it.
+    // Everything below waits for the photograph: that comes first. Many visitors scroll within the second, so then it starts at once.
     let asking = false;
     const soon = () => { if (!early) { early = window.setTimeout(begin, 60); fetchPen(); show(performance.now()); } };
     const hurry = () => { if (img.complete) soon(); else if (!asking) { asking = true; img.addEventListener('load', soon, { once: true }); } };
-    const idle = () => {
-      const w = window as Window & { requestIdleCallback?: (f: () => void, o: { timeout: number }) => number };
-      if (w.requestIdleCallback) w.requestIdleCallback(soon, { timeout: 1200 }); else window.setTimeout(soon, 300);
-    };
+    // What stood in for this until now lets go, and the photograph is taken over where it is.
+    (window as Window & { __lean?: () => void }).__lean?.();
+    const held = () => { book.style.transformOrigin = wideScreen.matches ? '0 100%' : '50% 100%'; };
+    held();
     if (prefersStills()) giveUp();
-    if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
+    hurry();
 
-    const onSize = () => { low(); read(); if (scene && settled) { refit(); wake(); } };
+    const onSize = () => { held(); low(); read(); if (scene && settled) { refit(); wake(); } };
     // Safari only learned the first of these in 2020, and it has no 3D before that anyway.
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onSize);
     sizes?.observe(box);
     if (!sizes) window.addEventListener('resize', onSize);
-    const near = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => {
+    const sight = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => {
       shown = e.isIntersecting;
       if (shown) wake(); else { s = target; show(performance.now()); } // out of sight, it needn't be played
     });
-    near?.observe(box);
+    sight?.observe(box);
     const onHide = () => { if (!document.hidden) wake(); };
     const onLost = (e: Event) => { e.preventDefault(); giveUp(); };
     const onTilt = (e: DeviceOrientationEvent) => {
@@ -526,6 +547,7 @@ export function BookmarkStage({
     low();
     cv.addEventListener('webglcontextlost', onLost);
     read();
+    near = closer(performance.now());
     // A page that comes back part of the way down starts there. One that was flicked before this ran starts at the start.
     const came = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
     if (came && came.type !== 'navigate') s = target;
@@ -538,9 +560,8 @@ export function BookmarkStage({
       window.clearTimeout(early);
       scene?.dispose();
       sizes?.disconnect();
-      near?.disconnect();
+      sight?.disconnect();
       window.removeEventListener('resize', onSize);
-      window.removeEventListener('load', idle);
       window.removeEventListener('scroll', onScroll);
       (['touchstart', 'touchend', 'touchcancel'] as const).forEach((n) => window.removeEventListener(n, onFinger));
       (['load', 'error'] as const).forEach((n) => box.removeEventListener(n, onPicture, true));
