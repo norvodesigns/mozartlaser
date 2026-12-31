@@ -124,6 +124,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'standing on a white shelf among cedar branches: a dove in flight under the words of Psalm 46:5, in a frame of roses and swallows, engraved in pale pine.',
     also: ['rose-on-cross', 'moon', 'celtic-cross', 'catalina'],
   },
+  'rose-on-cross': {
+    title: ['Cross with', 'John 14:27'],
+    lines: [{ from: 0.42, to: 0.94, words: ['Old wood, and one', ['rose.']] }, { from: 1.4, to: 1.98, words: ['Some nights are', ['long.']], night: true }, { from: 2.24, to: 2.9, words: ['And then,', ['morning.']], night: true }, { from: 3.5, to: 99, words: ['Peace, left with', ['you.']] }],
+    drawn: [[0.3, 0.72], [1.2, 1.74], [2.16, 2.56]], end: 4.0, heavy: 2.5,
+    alt: 'standing on a white shelf among cedar branches: an old wooden cross with a rose where its timbers meet, over the words of John 14:27, engraved in pale pine.',
+    also: ['dove', 'celtic-cross', 'moon', 'golden-gate-bridge'],
+  },
 };
 
 /**
