@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } fr
 import { useCart } from '@/components/CartProvider';
 import type { Buyable } from './BookmarkStage';
 import { Said } from './Said';
-import { fetchPiece } from './piece-files';
 import { layPiece } from './piece-layout';
 import { tell, TOLD, under } from './piece-stories';
+import { openScene } from './scenes';
 import { fingers, newHand, runStage } from './stage-engine';
 
 /** The photograph on the book, cut to size ahead of time, because the whole first screen waits for it. */
@@ -39,7 +39,7 @@ function Drawn({ files, n }: { files: string; n: number }) {
 
 /**
  * The top of a piece's page: its photograph, name, price and button, and under them the story that
- * scrolling tells. What moves is in piece-scene; how it keeps time with the page is in stage-engine.
+ * scrolling tells. What moves is in its scene (scenes); how it keeps time with the page is in stage-engine.
  * A piece that needs a name or a date first (`ask`) sends its button there instead of to the cart.
  */
 export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyable; priceLine: string; shippingLine: string; ask?: string }) {
@@ -57,12 +57,7 @@ export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyab
   useEffect(() => runStage({
     root: root.current as HTMLDivElement, stage: stage.current as HTMLDivElement,
     canvas: canvas.current as HTMLCanvasElement, photo: photo.current as HTMLImageElement, hand, story,
-    load: async (gl, img, turn, here) => {
-      const got = fetchPiece(item.slug, img);
-      got.then(here, () => undefined);
-      const lib = await import('./piece-scene');
-      return lib.PieceScene.load(gl, item.slug, got, turn);
-    },
+    load: (gl, img, turn, here) => openScene(item.slug, gl, img, turn, here),
     layout: (box, lies, wide) => {
       const part = (n: string) => box.querySelector(n) as HTMLElement;
       return layPiece({
@@ -77,7 +72,7 @@ export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyab
   useEffect(() => { if (stills) window.dispatchEvent(new Event('scroll')); }, [stills]);
 
   const touch = fingers(hand, story, () => root.current);
-  const [first, ...rest] = item.name.replace(/, .*$/, '').split(' ').reverse();
+  const name = item.name.replace(/, .*$/, ''), at = name.lastIndexOf(' '), [plain, slanted] = told.title ?? [name.slice(0, at), name.slice(at + 1)];
   const button = ask ? <a className="btn" href="#order">{ask}</a> : <button type="button" className="btn" onClick={() => add(item)}>Add to cart</button>;
 
   return (
@@ -108,7 +103,7 @@ export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyab
 
         <div className="stage__fade" aria-hidden="true" />
         <div className="stage__panel" data-leaves="48">
-          <h1>{rest.reverse().join(' ')} <em>{first}</em></h1>
+          <h1>{plain} <em>{slanted}</em></h1>
           <div className="stage__buy">
             <p><b>{priceLine}</b> {shippingLine}</p>
             {button}
@@ -119,7 +114,7 @@ export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyab
 
       <div className="buybar">
         <div className="wrap buybar__in">
-          <p><span>{item.name.replace(/, .*$/, '')}</span><b>{priceLine}</b> {shippingLine}</p>
+          <p><span>{told.title ? told.title.join(' ') : name}</span><b>{priceLine}</b> {shippingLine}</p>
           {button}
         </div>
       </div>

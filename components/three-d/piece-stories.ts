@@ -18,6 +18,8 @@ export type Told = {
   heavy: number;
   /** The pictures of it on the site were made on a computer, so the page doesn't call them photographs. */
   computer?: boolean;
+  /** What it is called on the first screen, where its full name would take three lines; the last word in italics. */
+  title?: [string, string];
   /** What is in the first picture, for somebody who can't see it. */
   alt: string;
   also: string[];
@@ -80,6 +82,13 @@ export const TOLD: Record<string, Told> = {
     alt: 'lying in an open book: a quill in its ink pot under a full moon, with a quotation below, engraved in dark brown wood.',
     also: ['adventurers-bookmark', 'wanderer-bookmark', 'dragon-coin', 'lamp-post-bookmark'],
   },
+  moon: {
+    title: ['Moon', 'Plaque'],
+    lines: [{ from: 0.5, to: 0.98, words: ['Close enough to', ['touch.']], night: true }, { from: 1.5, to: 2.2, words: ['No footprints since', ['1972.']], night: true }, { from: 2.42, to: 2.98, words: ['Run a finger over the', ['craters.']], night: true }, { from: 3.45, to: 99, words: ['It looks good from here', ['too.']] }],
+    drawn: [[0.3, 0.75], [1.1, 1.72], [2.3, 2.9]], end: 3.8, heavy: 1.7,
+    alt: 'standing on a shelf: the half moon and its craters, engraved in relief in dark stained poplar.',
+    also: ['stone-steel-and-sky', 'wanderer-bookmark', 'big-ben-plaque', 'golden-gate-bridge'],
+  },
 };
 
 /**
@@ -129,4 +138,7 @@ export const WHY: Record<string, string> = {
   'dragon-coin': 'Two inches of poplar to sit beside whatever you are reading.',
   moon: 'The craters of the moon in real relief, for the wall by the chair.',
   ship: 'A ship under full sail, on a board for the kitchen.',
+  'stone-steel-and-sky': 'The same moon with the Golden Gate and Big Ben, a set of three.',
+  'big-ben-plaque': 'Every tier of the tower, and both of its clocks.',
+  'golden-gate-bridge': 'The bridge, the bay and the hills, in golden poplar.',
 };

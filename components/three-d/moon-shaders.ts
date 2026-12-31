@@ -1,4 +1,4 @@
-// What the graphics chip runs for the homepage: the room behind, the moon plaque, the other pieces.
+// What the graphics chip runs for the moon plaque's page: the room or the sky behind, the plaque's face, and its board.
 // Lengths are inches, colours are linear until the last line of each fragment program.
 
 const COMMON = `
@@ -34,10 +34,11 @@ layout(location=0) in vec2 aPos;
 void main(){ gl_Position = vec4(aPos, 0., 1.); }`;
 
 export const ROOM_FS = `${COMMON}
-uniform sampler2D uPhoto, uPage, uStarsMap;
-uniform vec2 uView, uPhotoSize, uGlow, uAir; // uAir: how far down the line of words reaches, and how much of this to lay over the picture there
-uniform float uNight, uDawn, uPool, uDpr, uPlate, uBlur, uSky, uShadow, uWarm;
-uniform vec4 uCover;
+uniform sampler2D uPhoto, uPage, uStarsMap, uEarthMap;
+uniform vec4 uEarth;      // the Earth: where on the stage, how wide, how much of it there is
+uniform vec2 uView, uPhotoSize, uGlow, uAir; // uAir: how far down the line of words reaches, and how much of the flat strip for them there is; less than nought for the picture itself
+uniform float uNight, uPool, uDpr, uPlate, uBlur, uSky, uShadow, uSoft;
+uniform vec4 uCover;      // where the photograph's corner sits, css px, its scale, and where its box begins
 uniform vec2 uRect;       // from where to where across the stage the photograph lies
 uniform vec3 uPaper, uCam, uWallP, uWallN, uKey, uBgA, uBgB, uHalf;
 uniform mat3 uSkyTo;      // from the camera to the patch of sky
@@ -45,6 +46,7 @@ uniform mat4 uBoard;
 out vec4 o;
 void main(){
   vec2 px = vec2(gl_FragCoord.x/uDpr, uView.y-gl_FragCoord.y/uDpr);
+  if (uAir.y >= 0.) { o = vec4(toSrgb(uPaper)+(hash(gl_FragCoord.xy)-.5)/255., uAir.y*(1.-smoothstep(.72, 1.85, px.y/uAir.x))); return; }
   vec3 ray = vec3((px.x-uCam.y)/uCam.x, -(px.y-uCam.z)/uCam.x, -1.);
   float far_ = length((px-uGlow)/uView.y);
   vec3 col = mix(uBgA, uBgB, smoothstep(.0, uPool, far_));
@@ -56,17 +58,18 @@ void main(){
     vec2 g = (d.xy/max(abs(d.z), .3)+step(d.z, 0.)*7.)*42., id = floor(g); float h = hash(id);
     vec2 c = fract(g)-.5-(vec2(hash(id+3.1), hash(id+7.7))-.5)*.7;
     vec3 far = vec3(.8, .87, 1.)*step(.86, h)*smoothstep(.10*h, 0., length(c))*(h-.82)*3.;
-    s = mix(far, mix(vec3(dot(s, vec3(.33))), s, .72)*.72+far*.6, in_)+vec3(.0030, .0031, .0042);
-    s = mix(s, (s.r+s.g+s.b)*vec3(.40, .33, .27)*.8+col*.6, uWarm);
+    s = mix(far, mix(vec3(dot(s, vec3(.33))), s, .72)*mix(.72, .17, uEarth.w)+far*.6, in_)+vec3(.0030, .0031, .0042); // the Earth outshines it
     // quieter where the words are
     if (uAir.x > 0.) s *= mix(.42, 1., smoothstep(.7, 1.9, px.y/uAir.x));
+    if (uEarth.w > 0.) {
+      vec2 e = (px-uEarth.xy)/uEarth.z; float r = length(e);
+      if (r < 1.6) {
+        vec3 w = texture(uEarthMap, .5+e*.46).rgb; float disc = smoothstep(1.01, .985, r);
+        s = mix(s, toLin(w)*1.05, disc*uEarth.w);
+        s += vec3(.16, .34, .80)*.20*uEarth.w*(1.-disc)*exp(-max(r-1., 0.)*9.)*smoothstep(-.5, .8, e.x/max(r, .01)); // the thin blue of its air
+      }
+    }
     col = mix(col, s, uSky);
-  }
-  if (uDawn > 0.) {
-    // daylight opens out from behind the plaque until all of it is the page
-    float e = mix(-.45, 1.45, uDawn), m = smoothstep(e+.42, e-.42, far_);
-    vec3 day = uPaper*mix(1., .93, smoothstep(.2, .9, far_));
-    col = mix(col, day, m*m)+vec3(.95, .50, .20)*uPaper*m*(1.-m)*(1.-m)*1.1;
   }
   if (uNight < 1.) {
     // the first screen: the photograph on the page. When the light goes, it goes the way a room does at dusk.
@@ -80,12 +83,12 @@ void main(){
       vec2 uv = (px-uCover.xy)/uCover.z/uPhotoSize; uv.y = abs(uv.y); // the wall goes on above the photograph's edge
       vec3 a = toLin(mix(texture(uPhoto, uv).rgb, texture(uPage, uv).rgb, uBlur));
       a *= mix(vec3(1.), vec3(.60, .565, .55), sh)*mix(1., .93, uBlur);
-      room = mix(room, a, uPlate*step(uRect.x, px.x)*step(px.x, uRect.y));
+      room = mix(room, a, uPlate*step(uRect.x, px.x)*step(px.x, uRect.y)*smoothstep(0., 1., (px.y-uCover.w)/uSoft));
     }
     room *= mix(vec3(1.), vec3(.085, .044, .022)*(1.4-far_), smoothstep(0., .75, uNight));
     col = mix(room, col, smoothstep(.45, 1., uNight));
   }
-  o = vec4(toSrgb(col)+(hash(gl_FragCoord.xy)-.5)/255., uAir.x > 0. && uAir.y >= 0. ? uAir.y*(1.-smoothstep(.62, 1.75, px.y/uAir.x)) : 1.);
+  o = vec4(toSrgb(col)+(hash(gl_FragCoord.xy)-.5)/255., 1.);
 }`;
 
 // ---------------------------------------------------------------- the moon plaque
@@ -112,8 +115,7 @@ uniform sampler2D uFace, uLight, uNear, uPhoto;
 uniform vec4 uPatch;    // the part of the face the closer picture covers: left, foot, width, height
 uniform float uReal;    // 1 on the real moon, 0 on wood
 uniform vec2 uEdge;     // where the one turns into the other, and how gradually
-uniform float uClose, uRake, uPhotoMix, uDim;
-uniform vec4 uFog;
+uniform float uClose, uRake, uPhotoMix;
 uniform mat3 uTo;
 uniform vec2 uPhotoSize;
 out vec4 o;
@@ -145,59 +147,34 @@ void main(){
   // the front of the change glows like wood does under the laser
   float glow = uReal*edge*(1.-edge)*4.;
   c += vec3(1., .30, .055)*glow*glow*.55*(.35+sun);
-  c = mix(c, uFog.rgb, uFog.a)*uDim;
   vec3 s = toSrgb(film(c));
   if (uPhotoMix > 0.) { vec3 h = uTo*vec3(vUv, 1.); s = mix(s, texture(uPhoto, h.xy/h.z/uPhotoSize).rgb, uPhotoMix); }
   o = vec4(s, 1.);
 }`;
 
-// ---------------------------------------------------------------- any piece: its face, its back and its cut edge
+// ---------------------------------------------------------------- the board under it: its back and its sawn edge
 
-export const PIECE_VS = `
+export const BOARD_VS = `
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
 uniform mat4 uP, uM; out vec3 vPos, vNor, vL, vLn;
 void main(){ vL = aPos; vLn = aNor; vec4 p = uM*vec4(aPos, 1.); vPos = p.xyz; vNor = mat3(uM)*aNor; gl_Position = uP*p; }`;
-
-export const PIECE_FS = `${COMMON}${LIGHT}
-in vec3 vPos, vNor, vL, vLn;
-uniform sampler2D uAtlas;
-uniform vec4 uCell;     // its place among the photographs
-uniform vec2 uSize;     // inches
-uniform float uChar, uDim;
-uniform vec4 uFog;
-out vec4 o;
+export const BOARD_FS = `${COMMON}${LIGHT}
+in vec3 vPos, vNor, vL, vLn; uniform float uShown; out vec4 o;
 void main(){
-  vec2 uv = vec2(vL.x/uSize.x+.5, .5-vL.y/uSize.y);
-  vec3 N = normalize(vNor), alb; float coat = .55, rough = .46;
-  if (vLn.z > .5) {
-    alb = texture(uAtlas, uCell.xy+uv*uCell.zw).rgb;
-    // the finest grain catches the light
-    vec2 t = vec2(1./2048., 1./1048.); float g = alb.g;
-    vec3 n = vec3(g-texture(uAtlas, uCell.xy+uv*uCell.zw+vec2(t.x, 0.)).g, texture(uAtlas, uCell.xy+uv*uCell.zw+vec2(0., t.y)).g-g, 0.);
-    N = normalize(N+n.x*.7*cross(vec3(0., 1., 0.), N)+vec3(0., n.y*.7, 0.));
-  } else {
-    // the edge and the back are the same board: its colour, with the grain running along it
-    vec3 wood = textureLod(uAtlas, uCell.xy+mix(vec2(.5), clamp(uv, .06, .94), .82)*uCell.zw, vLn.z < -.5 ? 6. : 4.).rgb;
-    float a = noise(vec2(vL.y*(abs(vLn.y) > .5 ? 40. : 1.5)+vL.x*(abs(vLn.y) > .5 ? 1.2 : 26.), vL.z*46.));
-    alb = wood*(.62+.42*a);
-    if (vLn.z > -.5) alb = mix(alb, vec3(.052, .028, .016)*(.7+.6*a), uChar);
-    coat = .2;
-  }
-  vec3 c = shade(alb, N, vPos, rough, coat);
-  c = mix(c*uDim, uFog.rgb, uFog.a);
-  o = vec4(toSrgb(film(c)), 1.);
+  // bare poplar: the stain is only on the face
+  bool end = abs(vLn.y) > .5;
+  float a = end ? noise(vec2(vL.x*9., vL.z*30.))*.6+noise(vec2(vL.x*41., vL.z*70.))*.4 : noise(vec2(vL.y*1.3, (vL.x+vL.z)*24.))*.65+noise(vec2(vL.y*5., (vL.x+vL.z)*70.))*.35;
+  vec3 alb = mix(vec3(.33, .19, .095), vec3(.56, .37, .21), a)*(end ? .86 : 1.);
+  alb *= mix(.45, 1., smoothstep(-.03, -.11, vL.z));    // the stain has run over the corner
+  o = vec4(toSrgb(film(shade(alb, normalize(vNor), vPos, .6, .15))), uShown);
 }`;
 
-// ---------------------------------------------------------------- the shadow under a piece, and dust in the lamplight
+// ---------------------------------------------------------------- dust in the lamplight
 
 export const MARK_VS = `
-layout(location=0) in vec2 aV; layout(location=1) in vec4 aAt; layout(location=2) in vec4 aLook; // place and size; kind, strength, flatness
-uniform mat4 uP; out vec2 vV; flat out vec4 vLook;
-void main(){ vec3 p = aAt.xyz; p.xy += aV*aAt.w*vec2(1., aLook.z); p.z -= aV.y*aAt.w*aLook.w; vV = aV; vLook = aLook; gl_Position = uP*vec4(p, 1.); }`;
-export const MARK_FS = `${COMMON}
-in vec2 vV; flat in vec4 vLook; uniform vec3 uInk; out vec4 o;
-void main(){
-  float r = length(vV), a = clamp(1.-r, 0., 1.);
-  if (vLook.x < .5) { a = a*a*(3.-2.*a)*vLook.y; o = vec4(uInk*a, a); }
-  else { a = pow(a, 1.7)*vLook.y; o = vec4(vec3(1., .80, .55)*a, 0.); }
-}`;
+layout(location=0) in vec2 aV; layout(location=1) in vec4 aAt; layout(location=2) in vec4 aLook; // place and size; how bright
+uniform mat4 uP; out vec2 vV; flat out float vLook;
+void main(){ vec3 p = aAt.xyz; p.xy += aV*aAt.w; vV = aV; vLook = aLook.y; gl_Position = uP*vec4(p, 1.); }`;
+export const MARK_FS = `
+in vec2 vV; flat in float vLook; out vec4 o;
+void main(){ float a = pow(clamp(1.-length(vV), 0., 1.), 1.7)*vLook; o = vec4(vec3(1., .80, .55)*a, 0.); }`;
