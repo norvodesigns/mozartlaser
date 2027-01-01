@@ -3,8 +3,22 @@
 
 /** `cut`: so many pictures are in the first file, the others in a second one that is fetched later. */
 type Head = { codec: string; w: number; h: number; gop: number; sizes: number[]; cut: number };
-/** So many pictures are kept: the one on screen, a few after it, and those just passed for the way back. */
-const KEPT = 14, AHEAD = 5;
+/** So many pictures are kept: the one on screen, those next to come, whichever way it goes, and some just passed. On the way back the decoder gives a whole run of them at once. */
+const KEPT = 21, AHEAD = 8;
+
+/** How everything moves from each picture to the next, as web-3d/studio/kit/move.py found it: a net of arrows for every pair. */
+type Arrows = { gw: number; gh: number; n: number; net: Float32Array };
+async function readArrows(r: Response): Promise<Arrows> {
+  const b = await r.arrayBuffer(), n = 4 + new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n - 4))) as { gw: number; gh: number; n: number; unit: number };
+  const q = new Uint8Array(await new Response(new Blob([new Uint8Array(b, n)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  const each = head.gw * head.gh, all = q.length / 2, net = new Float32Array(all), was = new Int16Array(each * 2);
+  // across and down lie one after the other in the file, and side by side in a texture
+  for (let k = 0, i = 0; k < head.n; k++) for (let c = 0; c < 2; c++) for (let j = 0; j < each; j++, i++) {
+    was[c * each + j] += q[i] | (q[all + i] << 8); // it goes round at 16 bits, so it is read again from there
+    net[(k * each + j) * 2 + c] = was[c * each + j] * head.unit;
+  }
+  return { gw: head.gw, gh: head.gh, n: head.n, net };
+}
 
 /** Which of the two packings this browser can unpack: the small one, the other one, or neither. */
 export async function reelKind(): Promise<'av1' | 'avc' | null> {
@@ -32,7 +46,8 @@ export class Reel {
   private decoder: VideoDecoder | null = null;
   private next = -1; private out = -1; // the picture the decoder is given next, and the last one it gave back
   private fed = 0; // and when it was last given one
-  private want = 0;
+  private want = 0; private dir = 1; // the picture the story is at, and which way it goes
+  private arrows: Arrows | null = null; private net: WebGLTexture | null = null; private of = -1; // the pair whose arrows are in the texture
   private waiting: (() => void)[] = [];
   /** It has stopped working, and pictures have to stand in for it. */
   broken = false;
@@ -55,8 +70,8 @@ export class Reel {
     }
   }
 
-  /** Resolves when the first picture is there; the others come after it. `later` fetches the second file, once the story is on its way to it. */
-  static async load(gl: WebGL2RenderingContext, first: () => Promise<Response>, later: (() => Promise<Response>) | null): Promise<Reel> {
+  /** Resolves when the first picture is there; the others come after it. `later` fetches the second file, once the story is on its way to it; `move` the arrows, without which two pictures are only laid over one another. */
+  static async load(gl: WebGL2RenderingContext, first: () => Promise<Response>, later: (() => Promise<Response>) | null, move?: () => Promise<Response>): Promise<Reel> {
     const from = await open(first);
     let b = new Uint8Array(0), n = -1;
     while (n < 0 || b.length < n) {
@@ -70,7 +85,42 @@ export class Reel {
     void reel.fill(first, n, 0, reel.head.cut, from, b.length);
     await reel.ready(0);
     reel.seen();
+    if (move && typeof DecompressionStream !== 'undefined') void move().then((r) => (r.ok ? readArrows(r) : null)).then((a) => { if (a && a.n === reel.n - 1 && !reel.broken) { reel.arrows = a; reel.arrived(); } }, () => undefined);
     return reel;
+  }
+
+  /** Whether it knows how things move between its pictures. */
+  get slides() { return this.arrows !== null; }
+  /** How far things go from the picture at x to the next, on the whole, in widths of the picture. */
+  speed(x: number): number {
+    const a = this.arrows, i = Math.max(0, Math.min(this.n - 2, Math.floor(x)));
+    if (!a) return 1;
+    if (this.sped[i] === undefined) {
+      const each = a.gw * a.gh * 2;
+      let sum = 0;
+      for (let j = i * each; j < (i + 1) * each; j += 2) sum += Math.hypot(a.net[j], (a.net[j + 1] * this.h) / this.w);
+      this.sped[i] = (sum * 2) / each;
+    }
+    return this.sped[i];
+  }
+  private sped: number[] = [];
+  /** The arrows from picture i to the next. Null where there are none. */
+  private along(i: number): WebGLTexture | null {
+    const { gl, arrows: a } = this;
+    if (!a || i < 0 || i >= a.n) return null;
+    if (!this.net) {
+      this.net = gl.createTexture() as WebGLTexture;
+      gl.bindTexture(gl.TEXTURE_2D, this.net);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG16F, a.gw, a.gh);
+      for (const [p, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+    }
+    if (this.of !== i) {
+      const each = a.gw * a.gh * 2;
+      gl.bindTexture(gl.TEXTURE_2D, this.net);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, a.gw, a.gh, gl.RG, gl.FLOAT, a.net.subarray(i * each, (i + 1) * each));
+      this.of = i;
+    }
+    return this.net;
   }
 
   /** What has come over the line: bytes for this place in the data. */
@@ -123,7 +173,7 @@ export class Reel {
   private put(i: number, from: TexImageSource) {
     const { gl } = this;
     // the one furthest from where the story is makes room, and what lies behind it counts double
-    const far = (j: number) => (j < 0 ? Infinity : j < this.want ? (this.want - j) * 1.6 : j - this.want);
+    const far = (j: number) => (j < 0 ? Infinity : (j - this.want) * this.dir < 0 ? Math.abs(j - this.want) * 2 : Math.abs(j - this.want));
     const slot = this.slots.reduce((a, b) => (far(b.i) > far(a.i) ? b : a));
     if (this.has(i) || far(slot.i) < far(i)) return;
     gl.bindTexture(gl.TEXTURE_2D, slot.t);
@@ -143,14 +193,23 @@ export class Reel {
   private tell() { this.waiting.splice(0).forEach((f) => f()); this.arrived(); }
   private has(i: number) { return this.slots.some((s) => s.i === i); }
 
-  /** Gives the decoder what it needs for the picture that is wanted and a few after it. */
+  /** Gives the decoder what it needs for the picture that is wanted and a few more the way the story goes. */
   private feed() {
     if (this.broken) return;
-    const { gop } = this.head, last = Math.min(this.here - 1, this.want + AHEAD), now = performance.now();
-    let missing = this.want;
-    while (missing <= last && this.has(missing)) missing++;
-    if (missing > last) return;
-    if (missing > this.out && missing < this.next && now - this.fed < 400) return; // it is on its way
+    const { gop } = this.head, now = performance.now(), busy = now - this.fed < 400, back = this.dir < 0 && this.has(this.want);
+    let missing = this.want, last = Math.min(this.here - 1, this.want + (this.dir < 0 ? 1 : AHEAD));
+    if (back) {
+      // on the way back they only come in runs from one that needs no other, so the next run is asked for well before it is reached
+      const first = Math.max(0, this.want - AHEAD);
+      while (missing >= first && this.has(missing)) missing--;
+      if (missing < first) return;
+      last = missing;
+    } else {
+      while (missing <= last && this.has(missing)) missing++;
+      if (missing > last) return;
+    }
+    if (missing > this.out && missing < this.next && busy) return; // it is on its way
+    if (back && this.out < this.next - 1 && busy) return; // one run after the other
     // on from where it is, if that is near; otherwise afresh from the last picture that needs no other
     if (!this.decoder || this.decoder.state === 'closed' || this.next < 0 || missing < this.next || missing - this.next >= gop) {
       if (!this.decoder || this.decoder.state === 'closed') this.open();
@@ -163,19 +222,34 @@ export class Reel {
       const i = this.next++;
       d.decode(new EncodedVideoChunk({ type: i % gop ? 'delta' : 'key', timestamp: i * 1000, data: this.data.subarray(this.at[i], this.at[i + 1]) }));
     }
-    if (last < this.n - 1) return;
+    if (!back && last < this.n - 1) return;
     // a decoder may hold on to its last pictures until it hears that there are no more, and after that it starts afresh
-    d.flush().catch(() => undefined).then(() => { if (d === this.decoder && this.next === this.n) { this.next = -1; this.out = -1; } });
+    const end = this.next;
+    d.flush().catch(() => undefined).then(() => { if (d === this.decoder && this.next === end) { this.next = -1; this.out = -1; } });
   }
 
-  /** The two pictures around place x (0 is the first, n - 1 the last), and how far it is from the one to the other. What hasn't arrived is stood in for by the nearest. */
-  look(x: number): { a: WebGLTexture; b: WebGLTexture; k: number; off: number } {
+  /**
+   * The two pictures around place x (0 is the first, n - 1 the last), how far it is from the one to the other, and the arrows
+   * along which everything goes from the one to the other. What hasn't arrived is stood in for by the nearest.
+   */
+  look(x: number): { a: WebGLTexture; b: WebGLTexture; k: number; off: number; net: WebGLTexture | null } {
     const at = Math.max(0, Math.min(this.n - 1, x)), i = Math.floor(at);
+    if (i !== this.want) this.dir = i < this.want ? -1 : 1;
     this.want = i; this.feed();
     if (this.later && i > this.head.cut * 0.04 && this.here >= this.head.cut) { void this.fill(this.later, 0, this.at[this.head.cut], this.n); this.later = null; }
     const near = (j: number) => this.slots.reduce((p, q) => (q.i >= 0 && Math.abs(q.i - j) < Math.abs((p.i < 0 ? -1e6 : p.i) - j) ? q : p));
-    const p = near(i), q = this.has(i + 1) && p.i === i ? near(i + 1) : p;
-    return { a: p.t, b: q.t, k: at - i, off: Math.abs(p.i - i) };
+    const p = near(i), both = p.i === i && this.has(i + 1), q = both ? near(i + 1) : p;
+    return { a: p.t, b: q.t, k: at - i, off: Math.abs(p.i - i), net: both ? this.along(i) : null };
+  }
+
+  /** From `from` towards x, as far as the pictures are here without a gap. Further away than they could be, the film starts afresh there. */
+  upTo(from: number, x: number): number {
+    const a = Math.max(0, Math.min(this.n - 1, Math.floor(from)));
+    if (Math.abs(x - from) > KEPT * 1.5 || !this.has(a)) return x;
+    const up = x > from, to = up ? Math.ceil(x) : Math.floor(x);
+    let j = a;
+    while (j !== to && this.has(j + (up ? 1 : -1))) j += up ? 1 : -1;
+    return up ? Math.max(from, Math.min(x, j)) : Math.min(from, Math.max(x, j));
   }
 
   /** Resolves when picture i is there. */

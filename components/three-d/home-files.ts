@@ -29,8 +29,8 @@ const fetchFirst = async (kind: ReturnType<typeof reelKind>): Promise<First> => 
 };
 /** Where the wide pictures and the wide film are for: a computer's screen, and a phone held sideways. */
 export const BROAD = '(min-width: 961px), (min-aspect-ratio: 5/4)';
-/** `film` and `rest` fetch the two halves of the film when they are called: a phone held upright and a wide screen have one each. */
+/** `film` and `rest` fetch the two halves of the film when they are called, and `move` how everything moves in it: a phone held upright and a wide screen have one each. */
 export const fetchHome = (wide: boolean) => {
   const kind = reelKind(), part = (n: string) => async () => fetch(stamped('home', `film${wide ? '-wide' : ''}${n}.${await kind}.reel`), { cache: 'force-cache' });
-  return { first: fetchFirst(kind), film: part(''), rest: part('-2') };
+  return { first: fetchFirst(kind), film: part(''), rest: part('-2'), move: () => fetch(stamped('home', `film${wide ? '-wide' : ''}.move`), { cache: 'force-cache' }) };
 };

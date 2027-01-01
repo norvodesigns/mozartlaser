@@ -29,6 +29,8 @@ const comesBack = (t: number): Eye => {
 const ALL = data.level.length;
 /** The part of the picture's height that the first screen shows, as CROP in scenes/home.py. */
 const CROP = [0.16, 0.9];
+/** From which to which of the story's pictures the ship is at sea, and never stands quite still. */
+const SAILS = [122, 222];
 const TURN = Math.PI * 2;
 type Spot = { x: number; y: number; r: number; z: number };
 
@@ -67,10 +69,10 @@ export class HomeScene implements Scene {
   set until(_: number | undefined) { /* the page lifts it once `more` is done, and then it goes by the film */ }
 
   /** The film. */
-  async more() { this.film = await Reel.load(this.gl, this.files.film, this.files.rest); }
+  async more() { this.film = await Reel.load(this.gl, this.files.film, this.files.rest, this.files.move); }
   async reach(s: number) {
     const f = this.film, at = f ? (Math.min(s * FILM.pace, ALL - 1) * (f.n - 1)) / (ALL - 1) : 0;
-    if (f) { f.look(at); await f.ready(at); }
+    if (f) { f.look(at); await f.ready(at); this.plate.jump(); }
   }
 
   /** Waits for the driver to be done with these, without holding up the page meanwhile. */
@@ -185,8 +187,8 @@ export class HomeScene implements Scene {
     const narrow = rect.w < L.w * 1.17 && ((came < 1 && s < 0.5) || rest > 0); // on its way from the first screen and to the last one it is not as wide as the stage, so the ring goes on beside it
     if (shown < 1 || narrow) this.pieces(o, cam, T, dt, input, wide);
     if (film && shown > 0) {
-      const at = Math.min(x, ALL - 1);
-      this.plate.frame({ ...o, horizon: (film.w > film.h ? data.levelWide : data.level)[Math.round(at)] }, film, this.plate.settle((at * (film.n - 1)) / (ALL - 1), dt), shown, narrow);
+      const at = Math.min(x, ALL - 1), level = film.w > film.h ? data.levelWide : data.level;
+      this.plate.frame({ ...o, horizon: mix(level[Math.floor(at)], level[Math.ceil(at)], at - Math.floor(at)) }, film, this.plate.go(film, (at * (film.n - 1)) / (ALL - 1), dt, x > SAILS[0] && x < SAILS[1]), shown, narrow);
     }
     gl.bindVertexArray(null);
   }

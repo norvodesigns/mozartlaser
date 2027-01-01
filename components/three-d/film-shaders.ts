@@ -23,16 +23,24 @@ vec3 look(vec3 l, float y){ return uNight > .5 ? dusk(l, y) : l; }
 vec4 shown(vec3 l, vec2 p, float a){ return vec4(toSrgb(mix(uPaper, l, there(p)))+(grain(gl_FragCoord.xy)-.5)/255., a); }
 `;
 
-/** Two pictures of the film next to one another in time, and how far it is from the one to the other. Where the film is narrower than the stage it can lie softly on what is drawn there already. */
+/**
+ * Two pictures of the film next to one another in time, and how far it is from the one to the other. The net says where
+ * everything goes on the way, so both are slid to this moment before one is laid over the other: nothing is seen twice.
+ * Where the film is narrower than the stage it can lie softly on what is drawn there already.
+ */
 export const FILM_FS = `${LOOKS}
-uniform sampler2D uA, uB; uniform float uK, uAll, uOver; out vec4 o;
+uniform sampler2D uA, uB, uNet; uniform float uK, uAll, uOver, uSlide; out vec4 o;
+vec3 pic(vec2 a, vec2 b){ return uK < .5 ? texture(uA, a).rgb : texture(uB, b).rgb; }
 // where something stands against the sky, the two have run together in a pixel or so, which after sundown would be a pale outline: the darker side wins there
-vec3 edged(vec3 l, vec2 uv){
+vec3 edged(vec3 l, vec2 ua, vec2 ub, float y){
   vec2 e = 1.3/vec2(textureSize(uA, 0)); float a0 = 1., a1 = 0.; vec3 d = l;
-  for (int i = 0; i < 4; i++) { vec2 s = i < 2 ? vec2(float(i*2-1), 0.) : vec2(0., float(i*2-5)); vec3 n = toLin(texture(uA, uv+s*e).rgb); float a = airy(n); a0 = min(a0, a); a1 = max(a1, a); d = min(d, dusk(n, uv.y)); }
+  for (int i = 0; i < 4; i++) { vec2 s = (i < 2 ? vec2(float(i*2-1), 0.) : vec2(0., float(i*2-5)))*e; vec3 n = toLin(pic(ua+s, ub+s)); float a = airy(n); a0 = min(a0, a); a1 = max(a1, a); d = min(d, dusk(n, y)); }
   return mix(l, d, smoothstep(.15, .5, a1-a0));
 }
+// what comes into the picture from outside is only on one of the two
+float inside(vec2 p){ vec2 d = max(-p, p-1.); return 1.-smoothstep(0., .012, max(d.x, d.y)); }
 void main(){
-  vec2 p = here(), uv = (p-uRect.xy)/uRect.zw, c = clamp(uv, 0., 1.); float e = min(uv.x, 1.-uv.x), a = uAll*mix(1., smoothstep(0., .07, e), uOver);
-  vec3 l = look(toLin(mix(texture(uA, c).rgb, texture(uB, c).rgb, uK)), uv.y); if (uNight > .5) l = edged(l, c); o = shown(l, p, a); if (e < 0. || uv.y < 0. || uv.y > 1.) o.rgb = toSrgb(uPaper);
+  vec2 p = here(), uv = (p-uRect.xy)/uRect.zw, c = clamp(uv, 0., 1.), v = uSlide > .5 ? texture(uNet, c).rg : vec2(0.), ua = c-uK*v, ub = c+(1.-uK)*v;
+  float e = min(uv.x, 1.-uv.x), a = uAll*mix(1., smoothstep(0., .07, e), uOver), wa = (1.-uK)*(inside(ua)+1e-3), wb = uK*(inside(ub)+1e-3);
+  vec3 l = look(toLin(mix(texture(uA, ua).rgb, texture(uB, ub).rgb, wb/(wa+wb))), uv.y); if (uNight > .5) l = edged(l, ua, ub, uv.y); o = shown(l, p, a); if (e < 0. || uv.y < 0. || uv.y > 1.) o.rgb = toSrgb(uPaper);
 }`;
