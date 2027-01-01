@@ -297,7 +297,7 @@
 .story--home { height: 680vh; }
 @supports (height: 1svh) { .story--home { height: calc(580svh + 100lvh); } }
 
-/* The first screen: the headline in clear space, the pieces standing in still water before a low sun, two ways on. The
+/* The first screen: the headline in clear space, the pieces standing in still water in the evening sun, two ways on. The
    picture comes out of the page's own colour under the headline and goes back into it over the buttons, so nothing is
    ever written on it. It is there from the first paint, drawn from the 3D, and the 3D takes over from it in the same
    place. Its size goes by its height alone, so the two agree on every screen. */
@@ -305,12 +305,16 @@
   --size: 40px; --rows: 2; --say: var(--space-5); --foot: 122px; --full: 100vh;
   --tall: calc(var(--full) - var(--head) - var(--say) - var(--size) * var(--rows) - var(--low) - var(--foot));
   /* from one piece of the ring to the next, as home-scene has them */
-  --stop: calc(var(--tall) * .395);
+  --stop: calc(var(--tall) * .575);
 }
 @supports (height: 1svh) { .story--home { --full: 100lvh; } }
 @supports (width: clamp(1px, 2px, 3px)) { .story--home { --size: clamp(36px, min(12.2vw, 7.2vh), 60px); } }
 @media (min-width: 560px) { .story--home { --rows: 1; } }
-.story--home .stage__photo { top: calc(var(--head) + var(--say) + var(--size) * var(--rows)); bottom: calc(var(--low) + var(--foot)); transform-origin: 50% 60%; }
+.story--home .stage__photo { top: calc(var(--head) + var(--say) + var(--size) * var(--rows)); bottom: calc(var(--low) + var(--foot)); transform-origin: 50% 60%;
+  /* the same ends as the 3D's own (home-scene), so that nothing changes when it takes over */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, rgba(0, 0, 0, .156) 3.1%, rgba(0, 0, 0, .5) 6.25%, rgba(0, 0, 0, .844) 9.4%, #000 12.5%, #000 87.5%, rgba(0, 0, 0, .844) 90.6%, rgba(0, 0, 0, .5) 93.75%, rgba(0, 0, 0, .156) 96.9%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, rgba(0, 0, 0, .156) 3.1%, rgba(0, 0, 0, .5) 6.25%, rgba(0, 0, 0, .844) 9.4%, #000 12.5%, #000 87.5%, rgba(0, 0, 0, .844) 90.6%, rgba(0, 0, 0, .5) 93.75%, rgba(0, 0, 0, .156) 96.9%, transparent);
+}
 /* A finger can turn to the next piece from the first paint, before any script: the picture is wider than the screen, and
    the browser scrolls it sideways from stop to stop. MIDDLE in page-bits puts it in the middle to begin with. */
 .stage__pan { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -326,11 +330,16 @@ html:has(.story--home[data-mode="live"]:not([data-past]) .stage__canvas:hover), 
 }
 .story--home .stage__fade { display: none; }
 .story--home .still { background: var(--surface); }
-.story--home .still img { object-position: 50% 0; }
+/* Pictures out of the film, where home-scene lays the film itself. */
+.story--home .still img {
+  top: calc(var(--air) * .84); left: 50%; width: 122vw; max-width: none; height: 152vw; max-height: calc(100% - var(--air) * .84 - var(--low) - 62px); transform: translateX(-50%); object-position: 50% 50%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 88%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 88%, transparent);
+}
 /* The last picture is the first one again, where the ring stands at the end: under the line, and clear of the piece's name. */
 .story--home .still--5 img {
-  top: calc(var(--air) + 12px); left: 50%; width: auto; max-width: none; height: calc(100% - var(--air) - var(--low) - 184px); transform: translateX(-50%);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  top: calc(var(--air) + 12px); width: auto; height: calc(100% - var(--air) - var(--low) - 184px); max-height: 94vw; object-fit: contain;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent), linear-gradient(to right, transparent, #000 7%, #000 93%, transparent); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent), linear-gradient(to right, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect;
 }
 
 .stage__title { position: absolute; left: 0; right: 0; top: calc(var(--head) + var(--say)); z-index: 3; text-align: center; will-change: opacity, transform; }
@@ -372,8 +381,18 @@ html:has(.story--home[data-mode="live"]:not([data-past]) .stage__canvas:hover), 
 .under__note { margin: var(--space-7) 0 0; color: var(--ink-muted); }
 .under__note a { color: var(--ink); }
 
+/* A phone held sideways has the wide picture and the wide film (BROAD in home-files). */
+@media (min-aspect-ratio: 5/4) { .story--home { --stop: calc(var(--tall) * .649); } }
+@media (min-width: 961px), (min-aspect-ratio: 5/4) {
+  .story--home .still:not(.still--5) img {
+    top: 11%; width: auto; height: 97%; min-height: 58vw; max-height: 132%;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 7%), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, transparent, #000 7%), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); mask-composite: intersect;
+  }
+}
+
 @media (min-width: 961px) {
-  .story--home { --size: 64px; --say: var(--space-6); --foot: 152px; --stop: calc(var(--tall) * .484); }
+  .story--home { --size: 64px; --say: var(--space-6); --foot: 152px; --stop: calc(var(--tall) * .649); }
   .story--home .stage__photo { right: 0; }
   .stage__title h1 { font-weight: 300; }
   .story--home .stage__panel { top: auto; right: 0; bottom: 0; left: 0; }
@@ -381,8 +400,8 @@ html:has(.story--home[data-mode="live"]:not([data-past]) .stage__canvas:hover), 
   .stage__go .textlink { margin-left: var(--space-6); }
   .said--high { left: 0; top: 7%; }
   .story--home .said { font-size: clamp(27px, 2.9vw, 52px); }
-  .story--home .still img { object-position: 50% 0; }
-  .story--home .still--5 img { top: 18%; height: 57%; }
+  .story--home .still--5 img { top: 18%; height: 55%; }
+  .story--home .still.still--3 img, .story--home .still.still--4 img { top: 6%; }
   .ringside { left: 50%; right: auto; bottom: 96px; width: 480px; margin-left: -240px; }
   .ringside a { font-size: 30px; line-height: 36px; }
 }

@@ -1,79 +1,76 @@
-// The homepage, drawn live. The pieces stand in a ring on the page. The ship board comes forward out of it and
-// the engraving on it turns into the ship it was drawn from, line by line, on a real sea. The camera goes through
-// and sails along with it, and the light on the horizon grows until it is the page again, with the ring standing
-// on it for a finger to turn.
+// The homepage, drawn live. The pieces stand in an inch of still water in the evening sun, and a finger turns the ring
+// they stand in. Scrolling plays a rendered film that begins exactly where the ring stands: the camera goes up to the ship
+// board, the board gives way to the ship, and she sails off into the mist. It clears over the ring again. The film, the
+// light on every piece, the water and the sky are all rendered in Blender (web-3d/studio in mozartlaser-work).
 
 import { BOARD } from './board-side';
+import { FilmPlate, looks, type Frame } from './film-plate';
+import { FULL_VS } from './film-shaders';
 import { draw, finish, mesh, program, texture, type Mesh, type Program, type Use } from './gl';
 import data from './home.json';
-import type { fetchHome, Rest } from './home-files';
+import type { fetchHome } from './home-files';
 import * as S from './home-shaders';
-import { PLACES, type Piece } from './home-story';
-import { add, clamp, curve, ease, euler, mix, mixPose, mul, poseMatrix, qmul, qrot, smooth, type Pose, type V3 } from './math';
-import { engraving, level, mul3, ShipAtSea, type View } from './sea-scene';
-import type { Input, Layout, Scene, Turn } from './stage-engine';
-import { StillWater, type Look } from './still-water';
-import { FEET } from './still-water-shaders';
-import { Waves } from './waves';
+import { FILM, type Piece } from './home-story';
+import { clamp, cross, dot, ease, mix, norm, smooth, sub, type V3 } from './math';
+import { Reel } from './reel';
+import type { Box, Input, Layout, Scene, Turn } from './stage-engine';
+import { sheet, Waves } from './waves';
 
-/** How wide a piece is, or a whole set of them. */
-const across = (p: Piece) => p.w * (1 + ((p.set?.faces.length ?? 1) - 1) * (p.set?.by ?? 0));
-/** From the pixels the engraving was traced in to the pixels of the board's own picture, which was straightened. */
-const STRAIGHT = [0.862150, 0.0352253, 6.88162, 0.0268191, 0.908026, -25.53286, 2.8681e-5, 8.39483e-5, 1];
-/** The voyage: at which place in the story the camera is how far off, turned how far towards the beam (degrees) and how high; and what on the ship it faces, in metres from the bow, and how long the lens is. */
-const SHOTS: [s: number, V3, V3][] = [
-  [1.10, [130, 0, 6], [-10.4, 0, 1]], [1.62, [122, 1, 5.6], [-10.4, 0, 1.02]], [2.05, [90, -5, 4.6], [-8.4, 0, 1]], [2.45, [58, -8, 3.4], [-4.2, 0, 0.98]],
-  [2.80, [48, 2, 3.1], [-4.0, 0, 0.95]], [3.10, [60, 8, 4.4], [-9, 0, 0.95]], [3.45, [92, 9, 7], [-14, 0, 0.95]],
-];
-/** How high the camera stands over the water the pieces stand on, in inches: on a phone and on a wide screen. */
-const UP = [13, 13];
+/** Where the camera is and what it looks at, how long the lens is for a picture 36 mm high, and how far the picture is shifted up, in its own heights. */
+type Eye = { at: V3; to: V3; lens: number; shift: number };
+/** The camera's way at the start of the film, one place for each of its pictures, so the ring can set off before the film has arrived. */
+const WAY: Eye[] = data.way.map((v) => ({ at: [v[0], v[1], v[2]], to: [v[3], v[4], v[5]], lens: v[6], shift: v[7] }));
+/** And at its end: how the ring comes to rest again as the mist clears, as back() in scenes/home.py has it. */
+const comesBack = (t: number): Eye => {
+  const e = 1 - (1 - t) ** 2.2, x = 4.6 * (1 - e);
+  return { at: [x, mix(-52, -40, e), mix(4.6, 3.4, e)], to: [x * 0.4, 0, mix(4.6, 3.4, e)], lens: 58, shift: mix(0.075, 0.1, e) };
+};
+/** How many pictures the story counts with. A film can have fewer, and then each of them stands for more than one. */
+const ALL = data.level.length;
+/** The part of the picture's height that the first screen shows, as CROP in scenes/home.py. */
+const CROP = [0.16, 0.9];
+const TURN = Math.PI * 2;
 type Spot = { x: number; y: number; r: number; z: number };
 
 export class HomeScene implements Scene {
-  private gl: WebGL2RenderingContext;
-  private progs: { piece: Program; page?: Program };
-  private tex!: Record<'board' | 'atlas', WebGLTexture>;
+  private progs: { piece: Program; water: Program };
+  private tex!: Record<'atlas' | 'water', WebGLTexture>;
   private solids!: Mesh[];
   private waves: Waves;
-  private still: StillWater;
-  private sea: ShipAtSea | null = null; // there once `more` is done
+  private plate: FilmPlate;
+  private film: Reel | null = null; // there once `more` is done
+  private into = 0; // how far the film has taken over from the ring
+  private mirror: WebGLTexture | null = null; private deep: WebGLRenderbuffer | null = null; private size = [0, 0];
   private stir = 0; private was = 0; // how much the ring is turning, for the rings on the water
   private layout!: Layout;
-  private P = new Float32Array(16);
   private clock = 0;
   private spots: Spot[] = []; // where each piece was last drawn, for a tap
 
   /** `ring`: the pieces, from the front round. The first is the ship board. Resolves when the pieces can stand on the water. */
   static async load(gl: WebGL2RenderingContext, files: ReturnType<typeof fetchHome>, turn: Turn, ring: Piece[]): Promise<HomeScene> {
-    const scene = new HomeScene(gl, ring, files.rest); // the driver starts on the programs while the pictures arrive
+    const scene = new HomeScene(gl, ring, files); // the driver starts on the programs while the pictures arrive
     scene.solids = ring.map((p) => scene.solid(p));
     scene.waves.build();
     await turn();
-    const { board, atlas, open, far } = await files.first;
+    const { atlas, water } = await files.first;
     await turn();
-    const b = texture(gl, board, gl.SRGB8_ALPHA8, gl.RGBA);
+    const a = texture(gl, atlas, gl.SRGB8_ALPHA8, gl.RGBA);
     await turn();
-    scene.tex = { board: b, atlas: texture(gl, atlas, gl.SRGB8_ALPHA8, gl.RGBA) };
+    scene.tex = { atlas: a, water: texture(gl, water, gl.RGBA8, gl.RGBA) };
     await turn();
-    scene.still.load(open, far);
-    await scene.linked([scene.progs.piece, scene.waves.prog, ...scene.still.programs()], turn);
+    await scene.linked([scene.progs.piece, scene.progs.water, scene.waves.prog, scene.plate.prog], turn);
     return scene;
   }
 
-  /** How far the story can go while the sea is still on its way: the board stands in front of you, not yet open. */
-  until?: number = PLACES.open - 0.02;
+  /** How far the story can go: to where the ring can follow by itself while the film is on its way, and then as far as the film is here. */
+  get until(): number | undefined { const f = this.film; return !f ? (WAY.length - 2) / FILM.pace : f.here < f.n ? Math.max(0.1, ((f.here - 2) * ALL) / f.n / FILM.pace) : undefined; }
+  set until(_: number | undefined) { /* the page lifts it once `more` is done, and then it goes by the film */ }
 
-  /** The sea behind the board, and the page it opens in. */
-  async more(turn: Turn) {
-    const { gl } = this, use = (p: Program) => this.use(p), sea = new ShipAtSea(gl, use, this.waves);
-    this.progs.page = program(gl, S.FULL_VS, S.PAGE_FS);
-    sea.build();
-    const files = await this.rest;
-    await turn();
-    await sea.load(files, turn);
-    await this.linked([this.progs.page, ...sea.programs()], turn);
-    sea.once();
-    this.sea = sea;
+  /** The film. */
+  async more() { this.film = await Reel.load(this.gl, this.files.film, this.files.rest); }
+  async reach(s: number) {
+    const f = this.film, at = f ? (Math.min(s * FILM.pace, ALL - 1) * (f.n - 1)) / (ALL - 1) : 0;
+    if (f) { f.look(at); await f.ready(at); }
   }
 
   /** Waits for the driver to be done with these, without holding up the page meanwhile. */
@@ -85,11 +82,10 @@ export class HomeScene implements Scene {
     for (const p of every) { finish(gl, p); await turn(); }
   }
 
-  private constructor(gl: WebGL2RenderingContext, private ring: Piece[], private rest: Promise<Rest>) {
-    this.gl = gl;
-    this.progs = { piece: program(gl, S.PIECE_VS, S.PIECE_FS) };
+  private constructor(private gl: WebGL2RenderingContext, private ring: Piece[], private files: ReturnType<typeof fetchHome>) {
     const use = (p: Program) => this.use(p);
-    this.waves = new Waves(gl, use); this.still = new StillWater(gl, use, this.waves);
+    this.progs = { piece: program(gl, S.PIECE_VS, S.PIECE_FS), water: program(gl, FULL_VS, S.WATER_FS) };
+    this.waves = new Waves(gl, use); this.plate = new FilmPlate(gl, use);
   }
 
   /** A piece cut to its outline: face, back and edge. A cutting board's edge goes straight down only so far (`lip`), and then in under it. */
@@ -144,163 +140,128 @@ export class HomeScene implements Scene {
     };
   }
 
-  /** The projection for a camera whose middle lies anywhere on the stage. */
-  private project(cam: { f: number; x: number; y: number }, near: number, far: number) {
-    const L = this.layout, P = this.P;
-    P.fill(0);
-    P[0] = (2 * cam.f) / L.w; P[5] = (2 * cam.f) / L.h; P[8] = -((2 * cam.x) / L.w - 1); P[9] = -(1 - (2 * cam.y) / L.h);
-    P[10] = -(far + near) / (far - near); P[11] = -1; P[14] = (-2 * far * near) / (far - near);
+  /** Where the picture lies on the stage: on the first screen, while the film plays, and at the end, with the name of a piece under it. */
+  private rects(wide: boolean) {
+    const { w, h, hero: H, room, last: E, air } = this.layout, span = CROP[1] - CROP[0], f = this.film, shape = f ? f.w / f.h : wide ? 16 / 9 : 0.8;
+    const lay = (tall: number, y: number): Box => ({ x: w / 2 - (tall * shape) / 2, y, w: tall * shape, h: tall });
+    const a = H.h / span, b0 = wide ? (h - air) / 0.89 : Math.min(room.h / 0.94, w * 1.52), c = wide ? E.h / span : Math.min(E.h / 0.74, w * 1.34);
+    const b = Math.max(b0, Math.min((w * 1.03) / shape, b0 * 1.36)); // as wide as the stage, if that takes no more than a quarter off its height
+    const first = lay(a, H.y - CROP[0] * a), film = lay(b, wide ? air - 0.035 * b0 - (b - b0) * 0.4 : air - 0.03 * b0 - (b - b0) * 0.4 + Math.max(0, room.h - b * 0.94) * 0.3), last = lay(c, E.y + (E.h - span * c) / 2 - CROP[0] * c);
+    // from where to where it comes out of the page's colour, and goes back into it: never beyond where there is a picture
+    const ends = (r: Box, top: number, foot: number, soft: number) => { const y0 = Math.max(r.y, top), y1 = Math.min(r.y + r.h, foot); return [y0, y0 + soft, y1 - soft, y1]; };
+    return {
+      first: { rect: first, ends: ends(first, H.y, H.y + H.h, H.h * 0.125) },
+      film: { rect: film, ends: wide ? [air * 0.8, air * 1.25, h * 1.1, h * 1.2] : ends(film, air * 0.84, h, film.h * 0.1) },
+      last: { rect: last, ends: ends(last, E.y, E.y + E.h, E.h * 0.14) },
+    };
   }
 
   frame(s: number, dt: number, input: Input) {
-    const gl = this.gl, L = this.layout, B = PLACES, ring = this.ring, wide = L.w > 960;
-    this.clock += dt;
-    const T = this.clock, near = gl.drawingBufferWidth / L.w, bright = L.paper[1] > 0.4;
-
-    // ---- the ring's own camera is tied to the picture on the first screen, so the two agree to the pixel. It stands higher
-    // than the pieces and looks level over the water, so the horizon lies above them
-    const again = smooth(B.ring - 0.02, B.ring + 0.34, s), H = again > 0 ? L.last : L.hero, up = wide ? UP[1] : UP[0];
-    const ringCam = { f: H.h * 1.5, x: H.x + H.w / 2, y: H.y + H.h * (wide ? 0.27 : 0.25) };
-    // it sets off with the first turn of the wheel, and comes to rest softly
-    const roomCam = { f: L.lens, x: L.room.x + L.room.w / 2, y: L.room.y + L.room.h / 2 };
-    const x = clamp(s / 0.6), came = again > 0 ? 0 : x * (1 + x - x * x), cam = { f: mix(ringCam.f, roomCam.f, came), x: mix(ringCam.x, roomCam.x, came), y: mix(ringCam.y, roomCam.y, came) };
-    const water = again > 0 ? again : 1 - smooth(0.03, 0.46, s); // how much of the still water there is
-    const open = clamp((s - B.open) / 0.42), through = ease((s - B.go) / 0.5), dawn = clamp((s - B.light) / 0.32);
-    const air: [number, number] = wide ? [L.air * 0.86, L.air * 2.2] : [L.air * 0.74, L.air * 2.15]; // where the page's colour ends and the sky begins
-    const sea = open > 0 && s < B.ring + 0.12 ? this.sea : null, atSea = sea !== null, onPage = through < 0.995 || s > B.ring - 0.02;
-
-    // ---- where every piece is
-    const STEP = (Math.PI * 2) / ring.length, D0 = wide ? 35 : 34, far = wide ? 62 : 66;
-    const along = (a: number) => (wide ? 21 * a : 9.4 * a + 8.0 * Math.sin(a)); // a wide screen shows them in a long bow, a phone in a closer ring
-    const roomD = roomCam.f / Math.min((L.room.h * 0.90) / 12, (L.room.w * 0.84) / 9), away = again > 0 ? 1 - again : smooth(0.02, 0.5, s);
-    const poses = ring.map((piece, i): { pose: Pose; k: number; fog: number } => {
-      let th = (i * STEP + input.dial) % (Math.PI * 2);
-      if (th > Math.PI) th -= Math.PI * 2; if (th < -Math.PI) th += Math.PI * 2;
-      const back = (1 - Math.cos(th)) / 2, front = 1 - smooth(0, STEP * 0.8, Math.abs(th)), k = piece.show;
-      const out = i || again > 0 ? away * (1 + 0.25 * Math.abs(th)) : 0;
-      const place: Pose = {
-        p: [along(th) * (1 + out * 0.45), (piece.h * k) / 2 - up, -D0 - far * back - out * 6],
-        q: euler(input.tiltX * 0.4 * front, 0.5 * Math.sin(th) + front * (-0.17 + 0.10 * Math.sin(T * 0.6) * smooth(0, 3, T) + input.tiltY * 0.6), 0),
-      };
-      const fog = clamp(out);
-      if (i || again > 0) return { pose: place, k, fog };
-      // the ship board comes to you, turns a little, and is gone through
-      const d = mix(roomD, Math.min((9 * roomCam.f) / (L.w * 1.3), (12 * roomCam.f) / (L.h * 1.35)), through), room: Pose = { p: [0, 0, -d], q: qmul(euler((0.03 * Math.sin(T * 0.6) + input.pitch + input.tiltX) * (1 - open), 0, 0), euler(0, (0.30 * Math.sin((clamp(s / B.go) - 0.35) * 3.4) + 0.05 * Math.sin(T * 0.5)) * (1 - smooth(0.55, B.open + 0.04, s)) + (input.yaw + input.tiltY) * (1 - open), 0)) };
-      return { pose: mixPose(place, room, came), k, fog: 0 };
-    });
-    const face = poses[0].pose;
-    let horizon = L.h * 0.7;
-    if (atSea || water > 0) this.waves.run(T);
-    this.stir += (Math.min(1, Math.abs(input.dial - this.was) / Math.max(dt, 0.004)) - this.stir) * (1 - Math.exp(-dt * 3)); this.was = input.dial;
-
-    // ---- the pieces, on the stage or upside down in the water
-    const m = new Float32Array(16), scaled = (pose: Pose, k: number) => { poseMatrix(pose, m); for (let j = 0; j < 12; j++) if (j % 4 < 3) m[j] *= k; return m; };
-    const haze: V3 = bright ? [0.84, 0.70, 0.54] : [0.105, 0.040, 0.020], hole = atSea && again <= 0;
-    const pieces = (flip: number) => {
-      const p = this.use(this.progs.piece); p.t('uAtlas', 6, this.tex.atlas); p.t('uShipPic', 7, this.tex.board);
-      const dim = bright ? 1 : mix(1, 0.80, water); // after sundown they stand in the last of the light
-      p.m('uP', this.P); p.f('uFlip', flip); p.f('uKey', -14, 18, 2); p.f('uKeyCol', ...mul(bright ? [0.47, 0.44, 0.40] : [0.86, 0.72, 0.55], dim)); p.f('uAmbHi', ...mul(bright ? [0.66, 0.66, 0.66] : [0.40, 0.38, 0.36], dim)); p.f('uAmbLo', ...mul(bright ? [0.54, 0.51, 0.47] : [0.22, 0.19, 0.16], dim));
-      p.f('uFall', water * (bright ? 0.10 : 0.26)); p.f('uGlow', ...mul(bright ? [0.95, 0.74, 0.50] : [1.0, 0.44, 0.15], water));
-      if (!flip) this.spots = [];
-      const order = poses.map((_, i) => i).sort((a, b) => (a && b ? 0 : a ? -1 : 1)); // the board last: the others may show through it
-      order.forEach((i) => {
-        const { pose, k, fog } = poses[i], piece = ring[i], z = -pose.p[2];
-        if (!flip) this.spots[i] = { x: cam.x + (pose.p[0] / z) * cam.f, y: cam.y - (pose.p[1] / z) * cam.f, r: (Math.max(across(piece), piece.h) * k * 0.5 * cam.f) / z, z: z > 0 ? z : Infinity };
-        if (fog > 0.995 || z < 1) return;
-        const board = piece.slug === 'ship', round = piece.corner >= piece.w / 2 ? 0.965 : 0.985;
-        p.f('uOwn', board ? 1 : 0); p.f('uTexel', 1 / (board ? 900 : data.size[0]), 1 / (board ? 1200 : data.size[1]));
-        // the farther off over the water, the more of the evening lies between; and on the way into the story they go into the page
-        const air = water * (bright ? 0.80 : 0.92) * (1 - Math.exp(-Math.max(0, z - D0 - 1) / (bright ? 44 : 34))), all = 1 - (1 - air) * (1 - fog), tint = all > 0 ? (air * (1 - fog)) / all : 0;
-        p.f('uSize', piece.w, piece.h); p.f('uChar', piece.char); p.f('uFog', ...([0, 1, 2].map((c) => mix(L.paper[c], haze[c], tint)) as V3), all);
-        p.f('uTint', 1, mix(1, bright ? 0.94 : 0.74, air), mix(1, bright ? 0.86 : 0.52, air));
-        const gone = board && hole ? open : 0; p.f('uOpen', gone);
-        if (gone) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
-        const { faces, by } = piece.set ?? { faces: [piece.slug], by: 0 }, last = faces.length - 1;
-        faces.forEach((name, n) => { // a set stands in a row, each a little over the one before it
-          const cell = board ? [0, 0, 1, 1] : (data.cells as Record<string, number[]>)[name];
-          p.f('uCell', cell[0] + (cell[2] * (1 - round)) / 2, cell[1] + (cell[3] * (1 - round)) / 2, cell[2] * round, cell[3] * round);
-          const at = last ? qrot(pose.q, [(n - last / 2) * by * piece.w * k, 0, (n - last) * ((piece.thick ?? 0) + 0.02) * k]) : null;
-          p.m('uM', scaled(at ? { p: add(pose.p, at), q: pose.q } : pose, k)); draw(gl, this.solids[i]);
-        });
-        if (gone) { gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); }
-      });
-    };
-    if (water > 0) {
-      this.project(cam, 0.8, 240);
-      this.still.reflect(() => { gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); pieces(up); gl.disable(gl.DEPTH_TEST); });
-    }
-
+    const gl = this.gl, L = this.layout, wide = L.w > 960 || L.w > L.h * 1.25, film = this.film, x = s * FILM.pace;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.disable(gl.BLEND);
+    this.clock += dt;
+    const T = this.clock;
 
-    if (sea) {
-      if (onPage && again <= 0) { // no more of it than the window shows
-        const at = [-1, 1].flatMap((x) => [-1, 1].map((y) => add(face.p, qrot(face.q, [x * 4.5, y * 6, 0])))).map((p) => (p[2] > -0.8 ? null : [cam.x - (p[0] / p[2]) * cam.f, cam.y + (p[1] / p[2]) * cam.f]));
-        if (at.every(Boolean)) {
-          const xs = at.map((p) => p![0]), ys = at.map((p) => p![1]), x0 = Math.max(0, Math.min(...xs)), y1 = Math.min(L.h, Math.max(...ys));
-          gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(x0 * near), Math.floor((L.h - y1) * near), Math.max(1, Math.ceil((Math.max(...xs) - x0) * near) + 2), Math.max(1, Math.ceil((y1 - Math.min(...ys)) * near) + 2));
-        }
-      }
-      const view = this.view(s, roomCam, face, through, input);
-      sea.frame({ view, w: L.w, h: L.h, dpr: near, T, life: smooth(0.98, 1.45, s), dusk: bright ? 0 : 1 });
-      horizon = view.k[3] * view.k[6] + view.k[5] * view.k[8];
-      const ground = smooth(B.go + 0.1, B.sail - 0.1, s);
-      if (ground > 0.002) sea.over({ w: L.w, h: L.h, dpr: near, paper: L.paper, air, ground, dawn: 0, dusk: 0, at: [0, 0] });
-      gl.disable(gl.SCISSOR_TEST);
+    // ---- the film is laid over the ring as soon as the page moves, and goes at the end as the mist clears
+    const go = film && s > 0.012 ? 1 : 0, back = x - FILM.back;
+    this.into = dt > 0 ? clamp(this.into + Math.sign(go - this.into) * (dt / 0.32)) : go;
+    if (film && s > 0.4) this.into = 1;
+    const shown = film ? smooth(0, 1, this.into) * (1 - smooth(FILM.ring[0], FILM.ring[1], x)) : 0;
+
+    const R = this.rects(wide), F = R.film.rect;
+    // on a wide screen the ship needs room under her: as the board opens, the film goes up until her waterline is clear of the bar, and comes down again as the camera does
+    if (wide) F.y -= Math.max(0, F.y + F.h * 0.885 - (L.room.y + L.room.h)) * smooth(1.5, 1.95, s) * (1 - smooth(2, 2.8, s));
+    const came = ease(s / 0.5), rest = smooth(4.42, FILM.end - 0.1, s);
+    const lie = (f: (o: typeof R.first) => number) => mix(mix(f(R.first), f(R.film), came), f(R.last), rest);
+    const rect: Box = { x: lie((o) => o.rect.x), y: lie((o) => o.rect.y), w: lie((o) => o.rect.w), h: lie((o) => o.rect.h) };
+    const soft = L.w * 0.05, full = R.film.rect.w >= L.w, eye = back > 0 ? comesBack(clamp(back / 83)) : WAY[Math.min(WAY.length - 1, Math.floor(x))], next = back > 0 ? eye : WAY[Math.min(WAY.length - 1, Math.floor(x) + 1)], k = x - Math.floor(x);
+    const cam: Eye = { at: eye.at.map((v, i) => mix(v, next.at[i], k)) as V3, to: eye.to.map((v, i) => mix(v, next.to[i], k)) as V3, lens: mix(eye.lens, next.lens, k), shift: mix(eye.shift, next.shift, k) };
+    const rise = (cam.to[2] - cam.at[2]) / Math.hypot(cam.to[0] - cam.at[0], cam.to[1] - cam.at[1]);
+    const o: Frame = {
+      w: L.w, h: L.h, dpr: gl.drawingBufferWidth / L.w, paper: L.paper, night: L.paper[1] < 0.4, rect, horizon: 0.5 + cam.shift + (cam.lens / 36) * rise,
+      ends: [0, 1, 2, 3].map((i) => lie((q) => q.ends[i])) as Frame['ends'],
+      sides: full ? [-9, L.w + 9, 1] : [mix(-soft, R.film.rect.x, came * (1 - rest)), mix(L.w + soft, L.w - R.film.rect.x, came * (1 - rest)), soft],
+    };
+    const narrow = rect.w < L.w * 1.17 && ((came < 1 && s < 0.5) || rest > 0); // on its way from the first screen and to the last one it is not as wide as the stage, so the ring goes on beside it
+    if (shown < 1 || narrow) this.pieces(o, cam, T, dt, input, wide);
+    if (film && shown > 0) {
+      const at = Math.min(x, ALL - 1);
+      this.plate.frame({ ...o, horizon: (film.w > film.h ? data.levelWide : data.level)[Math.round(at)] }, film, this.plate.settle((at * (film.n - 1)) / (ALL - 1), dt), shown, narrow);
     }
-
-    // ---- the page, with a hole where the board has opened
-    if (onPage) {
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      this.project(cam, 0.8, 240);
-      gl.disable(gl.DEPTH_TEST);
-      if (water > 0) {
-        const feet = poses.map(({ pose, k }, i) => {
-          const side = qrot(pose.q, [(across(ring[i]) / 2 - (ring[i].corner >= ring[i].w / 2 ? 0.34 * ring[i].w : 0)) * k, 0, 0]);
-          return { a: [pose.p[0] - side[0], pose.p[2] - side[2]] as [number, number], b: [pose.p[0] + side[0], pose.p[2] + side[2]] as [number, number], stir: !i && came > 0 ? -came * 16 : 0.012 + this.stir * 0.09, far: -pose.p[2] };
-        }).sort((p, q) => p.far - q.far).slice(0, FEET);
-        const look: Look = { w: L.w, h: L.h, dpr: near, T, f: cam.f, x: cam.x, horizon: cam.y, up, top: H.y, foot: H.y + H.h, paper: L.paper, night: !bright, there: water, feet };
-        this.still.frame(look);
-        this.still.ship(look, cam.x + cam.f * (wide ? 0.21 : 0.055), H.h * (wide ? 0.15 : 0.135));
-      } else if (hole && this.progs.page) {
-        const page = this.use(this.progs.page);
-        gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-        page.f('uView', L.w, L.h); page.f('uCam', cam.f, cam.x, cam.y); page.f('uPaper', ...L.paper); page.f('uDpr', near);
-        page.m('uBoard', poseMatrix(face, new Float32Array(16))); page.f('uHalf', ring[0].w / 2, ring[0].h / 2, 0);
-        draw(gl, this.waves.quad);
-        gl.disable(gl.BLEND);
-      } else {
-        const [r, g, b] = L.paper.map((c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
-        gl.clearColor(r, g, b, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.clearColor(0, 0, 0, 1);
-      }
-      gl.enable(gl.DEPTH_TEST);
-      pieces(0);
-      gl.disable(gl.DEPTH_TEST);
-    }
-
-    // ---- the light that grows out of the sun until it is the page
-    if (sea && dawn > 0 && again <= 0) sea.over({ w: L.w, h: L.h, dpr: near, paper: L.paper, air, ground: 1, dawn, dusk: bright ? 0 : 1, at: [L.w * 0.6, horizon] });
     gl.bindVertexArray(null);
   }
 
-  /** The camera at sea. While the board is still there it is the engraving's own, laid on the board so that every line of the ship lies on its engraved one; going through, that turns into the voyage. */
-  private view(s: number, cam: { f: number; x: number; y: number }, face: Pose, through: number, input: Input): View {
-    const L = this.layout, wide = L.w > 960, foot = L.room.y + L.room.h;
-    // ---- on the board: traced pixels, straightened, on the face of the board, through the room's camera
-    const [w, h] = [this.ring[0].w, this.ring[0].h], rim = 0.0075, all = 1 - rim * 2; // the face shows its picture up to a hair from the edge
-    const a = qrot(face.q, [w / (900 * all), 0, 0]), b = qrot(face.q, [0, -h / (1200 * all), 0]), c = add(face.p, qrot(face.q, [-w * (0.5 + rim / all), h * (0.5 + rim / all), 0]));
-    const board = mul3([cam.f, 0, -cam.x, 0, -cam.f, -cam.y, 0, 0, -1], [a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]]), lie = mul3(mul3(board, STRAIGHT), engraving.k);
-    const size = Math.hypot(lie[6], lie[7], lie[8]), on = lie.map((v) => v / size);
-    // ---- the voyage
-    let k = 0;
-    while (k < SHOTS.length - 2 && s > SHOTS[k + 1][0]) k++;
-    const t = k + clamp((s - SHOTS[k][0]) / (SHOTS[k + 1][0] - SHOTS[k][0])), [far, turn, up] = curve(SHOTS.map((q) => q[1]), t), [x, , long] = curve(SHOTS.map((q) => q[2]), t);
-    const scale = Math.min((L.w * 1.04) / 1120, (foot - L.air - (wide ? 104 : 130)) / (wide ? 1440 : 1400)), way = ((42 + turn + (input.yaw * 0.35 + input.tiltY * 0.3) * 57) * Math.PI) / 180;
-    const eye: V3 = [x + far * Math.cos(way), Math.max(up, 2.2), far * Math.sin(way)], water = foot - Math.max(88, L.h * (wide ? 0.1 : 0.14)), horizon = water - 180 * scale + (far < 100 ? (100 - far) * 0.0012 * L.h : 0);
-    const free = level(eye, [x, 0, 0], 3900 * scale * long, L.w / 2, horizon - input.pitch * 40);
-    return { eye: [0, 1, 2].map((i) => mix(engraving.eye[i], free.eye[i], through)) as V3, k: on.map((v, i) => mix(v, free.k[i], through)) };
+  /** The ring in the water, seen from `cam`. */
+  private pieces(o: Frame, cam: Eye, T: number, dt: number, input: Input, wide: boolean) {
+    const gl = this.gl, { ring, waves } = this, step = TURN / ring.length, f = (o.rect.h * cam.lens) / 36, mid = [o.rect.x + o.rect.w / 2, o.rect.y + o.rect.h * (0.5 + cam.shift)];
+    // ---- the camera
+    const A = norm(sub(cam.to, cam.at)), R = norm(cross(A, [0, 0, 1])), U = cross(R, A), near = 1, end = 300, VP = new Float32Array(16);
+    const row = (i: number, v: V3, by: number, off: number) => { const d = dot(v, cam.at), a = dot(A, cam.at); for (let j = 0; j < 3; j++) VP[j * 4 + i] = v[j] * by + A[j] * off; VP[12 + i] = -d * by - a * off; };
+    row(0, R, (2 * f) / o.w, (2 * mid[0]) / o.w - 1); row(1, U, (2 * f) / o.h, 1 - (2 * mid[1]) / o.h); row(3, A, 1, 0);
+    for (let j = 0; j < 3; j++) VP[j * 4 + 2] = (A[j] * (end + near)) / (end - near);
+    VP[14] = (-dot(A, cam.at) * (end + near) - 2 * end * near) / (end - near);
+
+    // ---- where every piece stands. The one at the back is on both sides of the ring at once, so that it never jumps
+    this.stir += (Math.min(1, Math.abs(input.dial - this.was) / Math.max(dt, 0.004)) - this.stir) * (1 - Math.exp(-dt * 3)); this.was = input.dial;
+    const stands = ring.flatMap((piece, i) => {
+      let th = (i * step + input.dial) % TURN;
+      if (th > Math.PI) th -= TURN; if (th <= -Math.PI) th += TURN;
+      return [th, th > 0 ? th - TURN : th + TURN].filter((a) => Math.abs(a) < Math.PI * 1.22).map((a) => {
+        const sin = Math.sin(a), front = 1 - smooth(0, step * 0.8, Math.abs(a));
+        const turn = ((-(sin > 0 ? 28 : 9) * sin - (i ? 0 : 9) + input.tiltY * 14 * front) * Math.PI) / 180;
+        return { piece, i, a, x: wide ? 19 * a : 9.4 * a + 8 * sin, y: 66 * ((1 - Math.cos(a)) / 2) ** 1.5 - 6 * Math.max(0, sin), turn, sink: piece.set ? 0.2 : 0.28 };
+      });
+    }).map((p) => ({ ...p, away: dot(sub([p.x, p.y, 5], cam.at), A) })).filter((p) => p.away > 6).sort((p, q) => p.away - q.away);
+    this.spots = [];
+    for (const p of stands) {
+      const v = sub([p.x, p.y, p.piece.h * p.piece.show * 0.5], cam.at), spot = { x: mid[0] + (dot(v, R) / p.away) * f, y: mid[1] - (dot(v, U) / p.away) * f, r: (Math.max(p.piece.w * (p.piece.set ? 1.8 : 1), p.piece.h) * p.piece.show * 0.5 * f) / p.away, z: p.away };
+      if (!this.spots[p.i] || this.spots[p.i].z > p.away) this.spots[p.i] = spot;
+    }
+    const tell = (p: Program) => { const u = looks((q) => this.use(q), p, o); u.f('uEye', ...cam.at); return u; };
+    const m = new Float32Array(16);
+    const solids = (flip: boolean) => {
+      const u = tell(this.progs.piece); u.t('uAtlas', 6, this.tex.atlas); u.m('uVP', VP); u.f('uFlip', flip ? 1 : 0);
+      for (const { piece, i, x, y, turn, sink, away } of stands) {
+        const { w, h, show: k, thick = BOARD.thick } = piece, c = Math.cos(turn), s = Math.sin(turn), { faces, by } = piece.set ?? { faces: [piece.slug], by: 0 }, last = faces.length - 1;
+        u.f('uSize', w, h); u.f('uChar', piece.char); u.f('uBlur', clamp((away - 41) / 22) * 1.3 - 0.4); // a shade crisper than the chip would pick, and out of focus far off as in the film
+        faces.forEach((name, n) => { // a set stands in a row, each a little over the one before it
+          u.f('uCell', ...(data.cells as Record<string, number[]>)[name]);
+          const a = (n - last / 2) * w * k * by, b = last ? -n * thick * k * 1.06 : 0;
+          // the face's own axes in the scene: across it, up it, and out of it
+          m.set([c * k, s * k, 0, 0, 0, 0, k, 0, s * k, -c * k, 0, 0, x + a * c - b * s, y + a * s + b * c, (h * k) / 2 - sink, 1]);
+          u.m('uM', m); draw(gl, this.solids[i]);
+        });
+      }
+    };
+
+    // ---- what the water mirrors: the pieces upside down, in a picture half as sharp as the stage
+    waves.run(T);
+    const w = Math.max(2, gl.drawingBufferWidth >> 1), h = Math.max(2, gl.drawingBufferHeight >> 1);
+    if (this.size[0] !== w || this.size[1] !== h) {
+      gl.deleteTexture(this.mirror); gl.deleteRenderbuffer(this.deep);
+      this.mirror = sheet(gl, w, h, gl.RGBA8, false); this.size = [w, h];
+      this.deep = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.deep); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    }
+    waves.onto(this.mirror as WebGLTexture, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.deep);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.clearColor(0, 0, 0, 1);
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); solids(true); gl.disable(gl.DEPTH_TEST);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null);
+    waves.done(this.mirror as WebGLTexture);
+
+    // ---- the water and the sky, and the pieces in it
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const at = new Float32Array(S.FEET * 4), stir = new Float32Array(S.FEET), u = tell(this.progs.water), { uFeet, uStir } = this.progs.water.u;
+    stands.slice(0, S.FEET).forEach((p, i) => {
+      const half = (p.piece.w * p.piece.show * (1 + (p.piece.set ? (p.piece.set.faces.length - 1) * p.piece.set.by : 0))) / 2 - (p.piece.corner >= p.piece.w / 2 ? 0.34 * p.piece.w * p.piece.show : 0), c = Math.cos(p.turn) * half, s = Math.sin(p.turn) * half;
+      at.set([p.x - c, p.y - s, p.x + c, p.y + s], i * 4); stir[i] = 0.01 + this.stir * 0.09;
+    });
+    u.f('uRight', ...R); u.f('uUp', ...U); u.f('uAhead', ...A); u.f('uCam', f, mid[0], mid[1]); u.f('uT', T);
+    if (uFeet) gl.uniform4fv(uFeet, at); if (uStir) gl.uniform1fv(uStir, stir);
+    u.t('uPlate', 2, this.tex.water); u.t('uChop', 3, waves.chop); u.t('uRipple', 4, waves.ripple); u.t('uMirror', 5, this.mirror as WebGLTexture);
+    draw(gl, waves.quad);
+    gl.enable(gl.DEPTH_TEST); solids(false); gl.disable(gl.DEPTH_TEST);
   }
 
-  dispose() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+  dispose() { this.film?.dispose(); this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 }

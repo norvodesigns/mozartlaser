@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { formatPrice } from '@/lib/format';
 import { Said } from './Said';
-import { fetchHome } from './home-files';
+import { BROAD, fetchHome } from './home-files';
 import type { HomeScene } from './home-scene';
 import { RING, story as tell } from './home-story';
 import { fingers, newHand, runStage } from './stage-engine';
@@ -15,7 +15,7 @@ const FILES = '/three-d/home';
 /** What the ring says about a piece. */
 export type Shown = { slug: string; name: string; price: number; made: string; image: string };
 
-const WIDE = '(min-width: 961px)', DARK = '(prefers-color-scheme: dark)';
+const DARK = '(prefers-color-scheme: dark)', BROAD_DARK = BROAD.split(', ').map((m) => `${m} and ${DARK}`).join(', ');
 
 /** A picture of the 3D, drawn ahead of time: for a phone and for a wide screen, on the light page and on the dark one. */
 function Drawn({ name, dark, at }: { name: string; dark: boolean; at?: Ref<HTMLImageElement> }) {
@@ -23,22 +23,22 @@ function Drawn({ name, dark, at }: { name: string; dark: boolean; at?: Ref<HTMLI
   const kinds = (media: string | undefined, end: string) => ['avif', 'webp'].map((k) => <source key={end + k} media={media} type={`image/${k}`} srcSet={`${file}${end}.${k}`} />);
   return (
     <picture>
-      {dark ? kinds(`${WIDE} and ${DARK}`, '-wide-dark') : null}
+      {dark ? kinds(BROAD_DARK, '-wide-dark') : null}
       {dark ? kinds(DARK, '-dark') : null}
-      {kinds(WIDE, '-wide')}
+      {kinds(BROAD, '-wide')}
       {kinds(undefined, '')}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={at} src={`${file}.jpg`} draggable={false}
-        alt={at ? 'Engraved wooden pieces standing in still water before a low sun: a cutting board with a ship under sail in front, a moon plaque and the Golden Gate Bridge beside it, and the ship itself on the horizon.' : ''}
-        {...(at ? { width: 1760, height: 800, decoding: 'async' as const, fetchPriority: 'high' as const } : { decoding: 'sync' as const })}
+        alt={at ? 'Engraved wooden pieces standing in still water in the evening sun: a cutting board with a ship under sail in front, a moon plaque and the Golden Gate Bridge beside it.' : ''}
+        {...(at ? { width: 2160, height: 800, decoding: 'async' as const, fetchPriority: 'high' as const } : { decoding: 'sync' as const })}
       />
     </picture>
   );
 }
 
 /**
- * The top of the homepage: the headline, the pieces standing in still water before a low sun and two ways on, and
+ * The top of the homepage: the headline, the pieces standing in still water in the evening sun and two ways on, and
  * under them the story that scrolling tells. What moves is in home-scene; how it keeps time with the page is in stage-engine.
  */
 export function HomeStage({ pieces }: { pieces: Shown[] }) {
@@ -64,7 +64,7 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
     root: root.current as HTMLDivElement, stage: stage.current as HTMLDivElement,
     canvas: canvas.current as HTMLCanvasElement, photo: photo.current as HTMLImageElement, hand, story,
     load: async (gl, _, turn, here) => {
-      const files = fetchHome();
+      const files = fetchHome(window.matchMedia(BROAD).matches);
       files.first.then(here, () => undefined);
       const lib = await import('./home-scene');
       return (scene.current = await lib.HomeScene.load(gl, files, turn, ring));
@@ -73,7 +73,7 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
       const w = box.clientWidth, h = box.clientHeight, tall = (n: string) => (box.querySelector(n) as HTMLElement).offsetHeight;
       if (wide) {
         const air = h * 0.145;
-        return { w, h, lens: h * 0.72, air, hero: lies, room: { x: w * 0.2, y: air, w: w * 0.6, h: h - air - 78 }, last: { x: 0, y: h * 0.18, w, h: h * 0.57 } };
+        return { w, h, lens: h * 0.72, air, hero: lies, room: { x: w * 0.2, y: air, w: w * 0.6, h: h - air - 78 }, last: { x: 0, y: h * 0.18, w, h: h * 0.55 } };
       }
       const air = tall('.stage__air'), seen = h - air - tall('.stage__floor');
       return { w, h, lens: h * 0.667, air, hero: lies, room: { x: 0, y: air, w, h: seen }, last: { x: 0, y: air + 12, w, h: seen - tall('.ringside') - 30 } };

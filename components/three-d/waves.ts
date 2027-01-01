@@ -1,8 +1,8 @@
 // The small waves of any water on the site: two maps of slopes, run on to each moment and laid over the big water by its
-// own program. Shared by the still water the pieces stand on and by the sea the ship is on.
+// own program.
 
 import { draw, mesh, program, type Mesh, type Program, type Use } from './gl';
-import { FULL_VS } from './home-shaders';
+import { FULL_VS } from './film-shaders';
 
 /** So many waves of every length go into each of the two maps. */
 const MANY = 30, SIDE = 256;

@@ -1,15 +1,15 @@
-// The homepage's pictures for the 3D, fetched beside its code. This part comes with the page.
+// The homepage's pictures and its film for the 3D, fetched beside its code. This part comes with the page.
 
+import { reelKind } from './reel';
 import { stamped } from './stamped';
 import type { Picture } from './start';
 
-/** What the pieces on the water need, and what the sea behind the board needs. The first comes first. */
-export type First = Record<'board' | 'atlas' | 'open' | 'far', Picture>;
-export type Rest = Record<'ship' | 'relief' | 'sky', Picture> & { ropes: Int16Array };
+/** What the pieces on the water need. The film comes after it. */
+export type First = Record<'atlas' | 'water', Picture>;
 
 /** AVIF where the browser can unpack it, WebP where it can't. */
-const picture = async (name: string, kinds = ['avif', 'webp']): Promise<Picture> => {
-  for (const kind of kinds) {
+const picture = async (name: string): Promise<Picture> => {
+  for (const kind of ['avif', 'webp']) {
     try {
       const got = await fetch(stamped('home', `${name}.${kind}`), { cache: 'force-cache' });
       if (got.ok) return await createImageBitmap(await got.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -21,19 +21,16 @@ const picture = async (name: string, kinds = ['avif', 'webp']): Promise<Picture>
   return i;
 };
 
-const fetchFirst = async (): Promise<First> => {
-  const [board, atlas, open, far] = await Promise.all([picture('board'), picture('atlas'), picture('open'), picture('far', ['webp'])]);
-  return { board, atlas, open, far };
+const fetchFirst = async (kind: ReturnType<typeof reelKind>): Promise<First> => {
+  // without the film there is no story to tell in 3D, and the pictures tell it
+  if (!(await kind)) throw new Error('This browser cannot unpack the film');
+  const [atlas, water] = await Promise.all([picture('atlas'), picture('water')]);
+  return { atlas, water };
 };
-const fetchRest = async (): Promise<Rest> => {
-  const [ship, relief, sky, ropes] = await Promise.all([
-    picture('ship'), picture('relief', ['webp']), picture('sky'),
-    fetch(stamped('home', 'ropes.bin'), { cache: 'force-cache' }).then((r) => r.arrayBuffer()),
-  ]);
-  return { ship, relief, sky, ropes: new Int16Array(ropes) };
-};
-export const fetchHome = () => {
-  const first = fetchFirst(), rest = first.then(fetchRest);
-  rest.catch(() => undefined); // whoever waits for it hears of it
-  return { first, rest };
+/** Where the wide pictures and the wide film are for: a computer's screen, and a phone held sideways. */
+export const BROAD = '(min-width: 961px), (min-aspect-ratio: 5/4)';
+/** `film` and `rest` fetch the two halves of the film when they are called: a phone held upright and a wide screen have one each. */
+export const fetchHome = (wide: boolean) => {
+  const kind = reelKind(), part = (n: string) => async () => fetch(stamped('home', `film${wide ? '-wide' : ''}${n}.${await kind}.reel`), { cache: 'force-cache' });
+  return { first: fetchFirst(kind), film: part(''), rest: part('-2') };
 };

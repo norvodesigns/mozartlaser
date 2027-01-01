@@ -171,11 +171,15 @@ seam it plugs into.
   - Keep under 2.5 s for the main picture on slow 4G, no layout shift, and 800 KB for viewer and model.
   - Any new page in this style runs on `stage-engine.ts` (scroll, pace, loading, fingers, pictures instead of 3D) and
     brings a `Scene`, a `Story` and its layout. The homepage is the first: `HomeStage`, `home-scene`, `home-shaders`,
-    `home-story` (what is said, where each part sits, and the pieces in the ring), textures in `public/three-d/home`.
-    The sea is `sea-scene` and `sea-shaders`: the ship is a picture rendered from the engraving's own camera, laid back in
-    space by the distances beside it (`web-3d/ship` in mozartlaser-work), so it lies on the engraved lines of the board.
-  - The homepage opens on the pieces standing in still water before a low sun, the ship small on the horizon (`still-water`,
-    `still-water-shaders`; the sky is `web-3d/ship/opensky.py`), and ends there. Caleb on the version before it, pieces on a plain
+    `home-story` (what is said, where each part sits, and the pieces in the ring), files in `public/three-d/home`.
+  - The homepage is a film rendered in Blender (`web-3d/studio` in mozartlaser-work, "Only the homepage" in its README) that
+    scrolling plays, and a carousel drawn live that stands exactly where the film begins and ends: the same camera, each face
+    a picture of itself in the film's light, the film's own water and sky. So a change to the ring, the camera or the light
+    is made there, rendered, and brought over with `studio/web.py`, never by hand in one of the two.
+  - Any page can play a film: `reel.ts` unpacks it with the browser's own video decoder (AV1 where a chip does it, H.264 elsewhere)
+    and `film-plate.ts` lays it on the stage, lets it come out of the page's colour and turns it to dusk on the dark page.
+    `studio/kit/reel.py` packs one. It comes in two files, and the second is only fetched once somebody scrolls.
+  - The homepage opens on the pieces standing in still water in the evening sun, and ends there. Caleb on a version before it, pieces on a plain
     page: "It's letting the product sell itself too much. The website needs to sell the product, not the other way around." So a
     first screen sets a scene, and the words stay on the page's own colour above and below it.
   - The carousel moves from the first paint: its picture is wider than the screen and swiped by the browser alone
