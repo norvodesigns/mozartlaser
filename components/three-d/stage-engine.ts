@@ -42,6 +42,8 @@ export interface Scene {
    */
   until?: number;
   more?(turn: Turn): Promise<void>;
+  /** Resolves when it can draw this place in the story as it is. Asked when it takes over from the pictures further down than the start. */
+  reach?(s: number): Promise<void>;
 }
 
 /**
@@ -58,6 +60,8 @@ export type Story = {
   scroll: [screens: number, place: number][];
   /** The place that takes the most drawing. A phone's pace is measured there, before anything is shown. */
   heavy?: number;
+  /** The most of the story that goes by in a second, where that is not ONWARDS: a film hurried along looks it. */
+  onwards?: number;
   /** From where in the story each of the pictures is shown, on a phone that can't run the 3D. */
   pictures: number[];
   /** A dial to turn at the end: from which place, and how far apart its stops are, in radians. */
@@ -144,7 +148,7 @@ const ahead = (s: number) => s + 0.09 * smooth(0, 0.05, s) * (1 - smooth(0.08, 0
 export function runStage(o: Options): () => void {
   const { root: el, stage: box, canvas: cv, photo: img, hand: drag, story } = o;
   const doc = document.documentElement;
-  const { lines, scroll, pictures: froms, dial } = story;
+  const { lines, scroll, pictures: froms, dial, onwards = ONWARDS } = story;
   const opens = dial?.until !== undefined; // the dial stands on the first screen, so that is live as soon as it can be
 
   let scene: Scene | null = null;
@@ -162,7 +166,7 @@ export function runStage(o: Options): () => void {
   let raf = 0;
   let s = 0; // the place in the story on screen
   let target = 0; // the place that has been scrolled to
-  let speed = ONWARDS;
+  let speed = onwards;
   let line = -1; // which line is up, and since when
   let since = 0;
   let pen = false; // the handwriting has arrived
@@ -263,7 +267,7 @@ export function runStage(o: Options): () => void {
     if (waits(now)) return;
     const from = s, said = lines[line], left = said ? said.hold - (now - since) / 1000 : 0;
     const reading = target > s && left > 0, next = reached(s) + 1;
-    const most = target < s ? BACK : reading ? Math.min(ONWARDS, (said.to - s) / Math.max(left, 0.05)) : ONWARDS;
+    const most = target < s ? (BACK * onwards) / ONWARDS : reading ? Math.min(onwards, (said.to - s) / Math.max(left, 0.05)) : onwards;
     speed += (most - speed) * (1 - Math.exp(-dt * 9));
     s += clamp((target - s) * (1 - Math.exp(-dt * 14)), -speed * dt, speed * dt);
     if (reading) s = Math.min(s, said.to - 0.001);
@@ -492,6 +496,8 @@ export function runStage(o: Options): () => void {
       // At the top it takes over from itself in the photograph, further down from the story's pictures.
       // Both are drawn from the same place in the story, so it needn't wait for the page to be at rest.
       if (s > 0.1 || opens) lift = 1;
+      // The pictures may go on while it gets there, so it looks again.
+      for (let i = 0, at = -1; i < 4 && s > 0.1 && Math.abs(s - at) > 0.06; i++) { at = s; await scene.reach?.(at); if (over || !scene) return; }
       draw(0.016);
       // Its first line has often been read by now. The part of the story it belongs to still takes its time.
       if (line === 0 && s < lines[0].from) since = Math.max(since, performance.now() - (lines[0].hold - 1.1) * 1000);
