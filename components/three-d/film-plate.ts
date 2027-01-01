@@ -30,6 +30,16 @@ export class FilmPlate {
     this.quad = mesh(gl, [[0, 2, new Float32Array([-1, -1, 3, -1, -1, 3])]], new Uint16Array([0, 1, 2]));
   }
 
+  private was = 0;
+  private loose = 1;
+  /** Between two pictures both are seen at once, which is smooth on the move and a blur at rest. So once it stands still, the film settles on the nearer one. Ask at every step; `x` in pictures of the reel. */
+  settle(x: number, dt: number) {
+    const moves = dt > 0 && Math.abs(x - this.was) / dt > 0.4;
+    this.was = x;
+    this.loose += ((moves ? 1 : 0) - this.loose) * (1 - Math.exp(-dt * (moves ? 14 : 5)));
+    return Math.round(x) + (x - Math.round(x)) * this.loose;
+  }
+
   /** Picture `x` of the film, over what is there already. `all`: how much of it, from 0 to 1. `soft`: its sides melt into what is there, and not into the page. */
   frame(o: Frame, reel: Reel, x: number, all = 1, soft = false) {
     const { gl } = this, { a, b, k } = reel.look(x), u = looks(this.use, this.prog, o);
