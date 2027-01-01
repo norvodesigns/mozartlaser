@@ -46,6 +46,7 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
         priceLine={formatPrice(product.price)}
         shippingLine={`+ ${shipping} shipping`}
         ask={product.custom ? 'Have one made' : undefined}
+        counted={live}
       />
       <script dangerouslySetInnerHTML={{ __html: `${LOW};${LEAN}` }} />
 

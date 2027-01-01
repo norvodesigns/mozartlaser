@@ -708,7 +708,17 @@ export async function getProducts(): Promise<Product[]> {
 }
 
 /** Pieces with a page of their own under app/products, so the ordinary listing isn't built for them. */
-export const OWN_PAGE = new Set(['adventurers-bookmark']);
+export const OWN_PAGE = new Set([
+  'adventurers-bookmark',
+  'historia-bookmark',
+  'lamp-post-bookmark',
+  'leaf-bookmark',
+  'rune-name-bookmark',
+  'ex-libris-bookmark',
+  'christmas-carol-bookmark',
+  'jane-austen-bookmark',
+  'tolkien-bookmark',
+]);
 
 export async function getCategories(): Promise<string[]> {
   const all = await getProducts();

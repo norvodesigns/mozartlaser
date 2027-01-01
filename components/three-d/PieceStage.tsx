@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { useCart } from '@/components/CartProvider';
+import { countShop } from '@/lib/count';
 import type { Buyable } from './BookmarkStage';
 import { Said } from './Said';
 import { layPiece } from './piece-layout';
@@ -41,8 +42,9 @@ function Drawn({ files, n }: { files: string; n: number }) {
  * The top of a piece's page: its photograph, name, price and button, and under them the story that
  * scrolling tells. What moves is in its scene (scenes); how it keeps time with the page is in stage-engine.
  * A piece that needs a name or a date first (`ask`) sends its button there instead of to the cart.
+ * With `counted`, Norvo Studio hears once whether this visitor got the 3D or the pictures.
  */
-export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyable; priceLine: string; shippingLine: string; ask?: string }) {
+export function PieceStage({ item, priceLine, shippingLine, ask, counted }: { item: Buyable; priceLine: string; shippingLine: string; ask?: string; counted: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -51,6 +53,7 @@ export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyab
   const [mode, setMode] = useState<'wait' | 'live' | 'stills'>('wait');
   const [stills, setStills] = useState(0); // how many of the pictures have been asked for
   const { add } = useCart();
+  const told3d = useRef(false);
   const told = TOLD[item.slug], files = `/three-d/${item.slug}`;
   const story = useMemo(() => tell(told), [told]), drawn = told.drawn.length;
 
@@ -65,8 +68,13 @@ export function PieceStage({ item, priceLine, shippingLine, ask }: { item: Buyab
         floor: part('.stage__floor').offsetHeight, panel: part('.stage__panel').offsetTop, photo: lies, wide,
       });
     },
-    onMode: setMode, onStills: setStills,
-  }), [hand, item.slug, story]);
+    onMode: (got) => {
+      setMode(got);
+      if (counted && !told3d.current) countShop(got === 'live' ? 'three_d_ready' : 'three_d_fallback', item.slug);
+      told3d.current = true;
+    },
+    onStills: setStills,
+  }), [counted, hand, item.slug, story]);
 
   // The pictures arrive after a scroll has been read, so read it again for them.
   useEffect(() => { if (stills) window.dispatchEvent(new Event('scroll')); }, [stills]);
