@@ -200,7 +200,7 @@ export class Reel {
     let missing = this.want, last = Math.min(this.here - 1, this.want + (this.dir < 0 ? 1 : AHEAD));
     if (back) {
       // on the way back they only come in runs from one that needs no other, so the next run is asked for well before it is reached
-      const first = Math.max(0, this.want - AHEAD);
+      const first = Math.max(0, this.want - Math.max(AHEAD, KEPT - gop - 1));
       while (missing >= first && this.has(missing)) missing--;
       if (missing < first) return;
       last = missing;
@@ -213,7 +213,7 @@ export class Reel {
     // on from where it is, if that is near; otherwise afresh from the last picture that needs no other
     if (!this.decoder || this.decoder.state === 'closed' || this.next < 0 || missing < this.next || missing - this.next >= gop) {
       if (!this.decoder || this.decoder.state === 'closed') this.open();
-      else { this.decoder.reset(); this.decoder.configure(this.how()); }
+      else if (this.next >= 0 && this.out < this.next - 1) { this.decoder.reset(); this.decoder.configure(this.how()); } // one that has given back everything can go straight on: on a phone it takes a while to set up anew
       this.next = missing - (missing % gop); this.out = this.next - 1;
     }
     const d = this.decoder as VideoDecoder;
