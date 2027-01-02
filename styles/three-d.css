@@ -170,6 +170,8 @@
 }
 @supports (padding-bottom: env(safe-area-inset-bottom)) { .buybar { padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); } }
 .story[data-past] .buybar { transform: none; visibility: visible; transition-delay: 0s; }
+/* The email offer stands where the bar does, so the bar steps aside for it. */
+body:has(.flyout) .story[data-past] .buybar { transform: translateY(110%); visibility: hidden; }
 .buybar__in { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .buybar p { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); min-width: 0; }
 .buybar p span { display: block; font-family: var(--font-display); font-size: 19px; line-height: 23px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
