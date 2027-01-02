@@ -159,13 +159,15 @@ export class HomeScene implements Scene {
   }
 
   frame(s: number, dt: number, input: Input) {
-    const gl = this.gl, L = this.layout, wide = L.w > 960 || L.w > L.h * 1.25, film = this.film, x = s * FILM.pace;
+    const gl = this.gl, L = this.layout, wide = L.w > 960 || L.w > L.h * 1.25, film = this.film, want = s * FILM.pace;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     this.clock += dt;
     const T = this.clock;
 
     // ---- the film is laid over the ring as soon as the page moves, and goes at the end as the mist clears
-    const go = film && s > 0.012 ? 1 : 0, back = x - FILM.back;
+    // A quick scroll is ahead of the film for a moment. Then the ring waits for it, so that no piece is ever seen twice, a little apart
+    const step = film ? (film.n - 1) / (ALL - 1) : 1, at = film ? this.plate.go(film, Math.min(want, ALL - 1) * step, dt, want > SAILS[0] && want < SAILS[1]) / step : want;
+    const x = film && this.into > 0 && at < ALL - 1.01 ? at : want, go = film && s > 0.012 ? 1 : 0, back = x - FILM.back;
     this.into = dt > 0 ? clamp(this.into + Math.sign(go - this.into) * (dt / 0.32)) : go;
     if (film && s > 0.4) this.into = 1;
     const shown = film ? smooth(0, 1, this.into) * (1 - smooth(FILM.ring[0], FILM.ring[1], x)) : 0;
@@ -187,8 +189,8 @@ export class HomeScene implements Scene {
     const narrow = rect.w < L.w * 1.17 && ((came < 1 && s < 0.5) || rest > 0); // on its way from the first screen and to the last one it is not as wide as the stage, so the ring goes on beside it
     if (shown < 1 || narrow) this.pieces(o, cam, T, dt, input, wide);
     if (film && shown > 0) {
-      const at = Math.min(x, ALL - 1), level = film.w > film.h ? data.levelWide : data.level;
-      this.plate.frame({ ...o, horizon: mix(level[Math.floor(at)], level[Math.ceil(at)], at - Math.floor(at)) }, film, this.plate.go(film, (at * (film.n - 1)) / (ALL - 1), dt, x > SAILS[0] && x < SAILS[1]), shown, narrow);
+      const level = film.w > film.h ? data.levelWide : data.level, i = Math.max(0, Math.min(ALL - 1, at));
+      this.plate.frame({ ...o, horizon: mix(level[Math.floor(i)], level[Math.ceil(i)], i - Math.floor(i)) }, film, at * step, shown, narrow);
     }
     gl.bindVertexArray(null);
   }
