@@ -96,7 +96,7 @@ See the motion rule below.
   minimalist brand"): each line says one true thing about the piece, its wood, how the mark is made, whose hand finishes it or how it
   is used. The picture does the dreaming; no riddles, jokes or coyness. No line that tells people they will pay more, no counters
   ("100%", "∞"), no eyebrow line over every section. Buttons: "Have one made" for custom work, "See every piece" for the shop.
-  The 3D homepage's own sections are in `components/three-d/HomeBelow.tsx`; the live homepage keeps `HomeSections` until it is replaced.
+  The homepage's own sections are in `components/three-d/HomeBelow.tsx`. It is the 3D one since 1 January 2027 (Caleb: "Ship the new homepage"). The email offer waits until its story has gone by.
 
 ## Stack
 

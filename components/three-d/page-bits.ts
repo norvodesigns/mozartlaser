@@ -34,8 +34,8 @@ export const LEAN = lean("p.style.transformOrigin=w?'0 100%':'50% 100%';");
 /** The homepage's picture comes closer from where three-d.css says. */
 export const LEAN_HOME = lean('');
 
-/** The homepage's first picture is wider than the screen and can be swiped at once. It starts in the middle. */
-export const MIDDLE = "(function(){var p=document.querySelector('.stage__pan');if(p)p.scrollLeft=(p.scrollWidth-p.clientWidth)/2})()";
+/** The homepage's first picture is wider than the screen and can be swiped at once. It starts in the middle. HomeStage does the same where this script isn't run: coming from another page of the site. */
+export const MIDDLE = "(function(){var p=document.querySelector('.stage__pan');if(p){p.scrollLeft=(p.scrollWidth-p.clientWidth)/2;p.centred=1}})()";
 
 /** Without scripts there is no story: the first screen stands on its own. */
 export const PLAIN =

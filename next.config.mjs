@@ -294,6 +294,8 @@ const nextConfig = {
       ...legacyRedirects,
       // Where the 3D page was tried out before it took the listing's place (30 December 2026).
       { source: '/preview/adventurers-bookmark', destination: '/products/adventurers-bookmark', permanent: false },
+      // The homepage, since the evening of 1 January 2027.
+      { source: '/preview/home', destination: '/', permanent: false },
       // And the eight that went live on 1 January 2027.
       { source: '/preview/products/:slug(historia-bookmark|lamp-post-bookmark|leaf-bookmark|rune-name-bookmark|ex-libris-bookmark|christmas-carol-bookmark|jane-austen-bookmark|tolkien-bookmark)', destination: '/products/:slug', permanent: false },
     ];

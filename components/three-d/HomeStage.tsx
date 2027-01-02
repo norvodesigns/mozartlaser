@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { formatPrice } from '@/lib/format';
 import { Said } from './Said';
 import { BROAD, fetchHome } from './home-files';
@@ -46,7 +46,7 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const photo = useRef<HTMLImageElement>(null);
-  const pan = useRef<HTMLDivElement>(null);
+  const pan = useRef<HTMLDivElement | null>(null);
   const scene = useRef<HomeScene | null>(null);
   const hand = useRef(newHand()).current;
   const [mode, setMode] = useState<'wait' | 'live' | 'stills'>('wait');
@@ -81,6 +81,12 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
     onMode: (m) => { setMode(m); if (m === 'stills') setFront(0); }, onStills: setStills,
     onStep: (_, dial) => setFront(facing(dial)),
   }), [hand, ring, story]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Coming from another page of the site no script in the markup is run, so MIDDLE is done here, before the first paint.
+  const strip = useCallback((p: (HTMLDivElement & { centred?: number }) | null) => {
+    pan.current = p;
+    if (p && !p.centred) { p.scrollLeft = (p.scrollWidth - p.clientWidth) / 2; p.centred = 1; }
+  }, []);
 
   // The picture can be swiped from the first paint, by the browser alone (.stage__pan). The ring turns with it, so when the
   // 3D takes over, even in the middle of a swipe, it stands where the picture has got to.
@@ -135,7 +141,7 @@ export function HomeStage({ pieces }: { pieces: Shown[] }) {
     <div className="story story--home" ref={root} data-mode={mode}>
       <div className="stage" ref={stage}>
         <div className="stage__photo">
-          <div className="stage__pan" ref={pan}>
+          <div className="stage__pan" ref={strip}>
             <div className="stage__strip"><i /><i /><i /><Drawn name="ring" dark at={photo} /></div>
           </div>
         </div>

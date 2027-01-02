@@ -23,6 +23,12 @@ const EXIT_MS = 320;
 const QUIET = (path: string) =>
   path.startsWith('/create') || path.startsWith('/order') || path.startsWith('/products/') || path.startsWith('/preview') || path.startsWith('/my-device');
 
+/** The homepage's story fills the screen while it is being told, and nothing is laid over it. The offer waits until it has gone by. */
+const telling = () => {
+  const story = document.querySelector('.story');
+  return !!story && story.getBoundingClientRect().bottom > window.innerHeight / 2;
+};
+
 type State = 'idle' | 'sending' | 'ok' | 'error';
 
 /**
@@ -62,6 +68,7 @@ export function EmailFlyout() {
     const arrived = Date.now();
     let frame = 0;
     const open = () => {
+      if (telling()) return;
       setVisible(true);
       cleanup();
     };

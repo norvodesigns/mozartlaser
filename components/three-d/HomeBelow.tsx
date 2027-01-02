@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { TESTIMONIALS } from '@/components/HomeSections';
 import { JsonLd } from '@/components/JsonLd';
 import { Newsletter } from '@/components/Newsletter';
 import { ProductCard } from '@/components/ProductCard';
@@ -20,8 +19,26 @@ const STEPS = [
   ['It is finished by hand', 'The person who drew it sands it, seals it and packs it. It ships within 3 to 5 business days.'],
 ];
 
+const TESTIMONIALS = [
+  {
+    quote:
+      '“The detail on the Golden Gate Bridge plaque is unreal. It looks like something you’d find in a high-end boutique, not a small business.”',
+    who: '— Sarah',
+  },
+  {
+    quote:
+      '“Bought the Wooden Dove Plaque as a personalized gift for my mom. She actually teared up. The quality and the scripture on it made it feel really special.”',
+    who: '— James',
+  },
+  {
+    quote:
+      '“Came quickly, packaged beautifully, and the engraving was crisp and clean. Already ordered a second one.”',
+    who: '— Matt',
+  },
+];
+
 /**
- * The 3D homepage under its first screen. The words carry one thing each: what it is made of, who makes it, how, and
+ * The homepage under its first screen. The words carry one thing each: what it is made of, who makes it, how, and
  * how long it lasts. They are said once, and nothing is said that the shop doesn't do.
  */
 export function HomeBelow({ products }: { products: Product[] }) {
