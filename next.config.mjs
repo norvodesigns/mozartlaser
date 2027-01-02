@@ -297,7 +297,7 @@ const nextConfig = {
       // The homepage, since the evening of 1 January 2027.
       { source: '/preview/home', destination: '/', permanent: false },
       // And the eight that went live on 1 January 2027.
-      { source: '/preview/products/:slug(historia-bookmark|lamp-post-bookmark|leaf-bookmark|rune-name-bookmark|ex-libris-bookmark|christmas-carol-bookmark|jane-austen-bookmark|tolkien-bookmark)', destination: '/products/:slug', permanent: false },
+      { source: '/preview/products/:slug(historia-bookmark|leaf-bookmark|rune-name-bookmark|ex-libris-bookmark|christmas-carol-bookmark|jane-austen-bookmark|tolkien-bookmark)', destination: '/products/:slug', permanent: false },
     ];
   },
 };

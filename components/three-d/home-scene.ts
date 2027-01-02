@@ -5,7 +5,7 @@
 
 import { BOARD } from './board-side';
 import { FilmPlate, looks, type Frame } from './film-plate';
-import { FULL_VS } from './film-shaders';
+import { FILM_FS, FULL_VS } from './film-shaders';
 import { draw, finish, mesh, program, texture, type Mesh, type Program, type Use } from './gl';
 import data from './home.json';
 import type { fetchHome } from './home-files';
@@ -87,7 +87,7 @@ export class HomeScene implements Scene {
   private constructor(private gl: WebGL2RenderingContext, private ring: Piece[], private files: ReturnType<typeof fetchHome>) {
     const use = (p: Program) => this.use(p);
     this.progs = { piece: program(gl, S.PIECE_VS, S.PIECE_FS), water: program(gl, FULL_VS, S.WATER_FS) };
-    this.waves = new Waves(gl, use); this.plate = new FilmPlate(gl, use);
+    this.waves = new Waves(gl, use); this.plate = new FilmPlate(gl, use, FILM_FS);
   }
 
   /** A piece cut to its outline: face, back and edge. A cutting board's edge goes straight down only so far (`lip`), and then in under it. */

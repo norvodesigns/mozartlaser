@@ -17,6 +17,8 @@ export type Told = {
   end: number;
   /** The place with the most to draw. */
   heavy: number;
+  /** The most of the story that goes by in a second, where it is a film (film-plans): hurried along it looks it. */
+  onwards?: number;
   /** The pictures of it on the site were made on a computer, so the page doesn't call them photographs. */
   computer?: boolean;
   /** Its product video is among the photographs, and film.jpg in its folder is a still of it. */
@@ -28,7 +30,16 @@ export type Told = {
   also: string[];
 };
 
+/** Pieces that are live and get a better page: the new story's name, and its folder's. It is only told at the preview address until Caleb has said yes. */
+export const REDONE: Record<string, string> = { 'lamp-post-bookmark': 'lamp-post-film' };
+
 export const TOLD: Record<string, Told> = {
+  'lamp-post-film': {
+    lines: [{ from: 0.5, to: 1.3, words: ['Its light is the bare', ['wood.']], night: true }, { from: 1.6, to: 2.2, words: ['One lamp, lit in the', ['snow.']], night: true }, { from: 2.5, to: 3.25, words: ['Three firs, burnt into', ['poplar.']], night: true }, { from: 3.5, to: 3.97, words: ['Stained and finished by', ['hand.']], night: true }, { from: 4.1, to: 99, words: ['For reading by', ['lamplight.']] }],
+    drawn: [[0.3, 1.15], [1.5, 1.75], [2.3, 2.45], [3.3, 3.85]], end: 4.4, heavy: 0, onwards: 0.8, computer: true,
+    alt: 'lying in an open book: a lit lamp-post among snowy firs, engraved in warm brown poplar.',
+    also: ['christmas-carol-bookmark', 'wanderer-bookmark', 'adventurers-bookmark', 'dragon-coin'],
+  },
   'wanderer-bookmark': {
     lines: [{ from: 0.45, to: 1.08, words: ['Mountains under a full', ['moon.']] }, { from: 1.35, to: 2.3, words: ['Every ridge is a burnt', ['line.']], night: true }, { from: 3.15, to: 3.75, words: ['Poplar, sanded by', ['hand.']] }, { from: 3.95, to: 99, words: ['It keeps your', ['place.']] }],
     drawn: [[0.4, 0.9], [1.2, 2.25], [3.05, 3.45]], end: 4.4, heavy: 2.1,
@@ -260,7 +271,7 @@ export const tell = (t: Told): Story => ({
   lines: t.lines.map(({ from, to, words, hold, night }) => ({ from, to, words, hold: to > t.end ? 0 : hold ?? 1.6, on: night ? 'bench' : 'paper', high: to < t.end })),
   scroll: paced(t),
   pictures: [...t.drawn.map(([from]) => from), ...(elsewhere(t) ? [] : [closes(t)])],
-  heavy: t.heavy,
+  heavy: t.heavy, onwards: t.onwards,
 });
 
 /**

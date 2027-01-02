@@ -44,6 +44,8 @@ export interface Scene {
   more?(turn: Turn): Promise<void>;
   /** Resolves when it can draw this place in the story as it is. Asked when it takes over from the pictures further down than the start. */
   reach?(s: number): Promise<void>;
+  /** Something in it goes on by itself, so it is left running for longer when nobody scrolls. */
+  lively?: boolean;
 }
 
 /**
@@ -421,7 +423,7 @@ export function runStage(o: Options): () => void {
       }
     }
 
-    const resting = s === target && lift >= 1 && !drag.turning && Math.abs(drag.vd) < 0.001 && now - touched > (opens ? 90000 : 14000); // water that stops is seen to stop, so it runs on for longer
+    const resting = s === target && lift >= 1 && !drag.turning && Math.abs(drag.vd) < 0.001 && now - touched > (opens || scene.lively ? 90000 : 14000); // water that stops is seen to stop, so it runs on for longer
     if (shown && !document.hidden && !resting) raf = requestAnimationFrame(tick);
   }
 

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } fr
 import { useCart } from '@/components/CartProvider';
 import { countShop } from '@/lib/count';
 import type { Buyable } from './BookmarkStage';
+import { FILMS } from './film-plans';
 import { Said } from './Said';
 import { layPiece } from './piece-layout';
 import { tell, TOLD, under } from './piece-stories';
@@ -44,7 +45,7 @@ function Drawn({ files, n }: { files: string; n: number }) {
  * A piece that needs a name or a date first (`ask`) sends its button there instead of to the cart.
  * With `counted`, Norvo Studio hears once whether this visitor got the 3D or the pictures.
  */
-export function PieceStage({ item, priceLine, shippingLine, ask, counted }: { item: Buyable; priceLine: string; shippingLine: string; ask?: string; counted: boolean }) {
+export function PieceStage({ item, priceLine, shippingLine, ask, counted, as }: { item: Buyable; priceLine: string; shippingLine: string; ask?: string; counted: boolean; /** Which story is told, and the folder its pictures are in. */ as: string }) {
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -54,13 +55,13 @@ export function PieceStage({ item, priceLine, shippingLine, ask, counted }: { it
   const [stills, setStills] = useState(0); // how many of the pictures have been asked for
   const { add } = useCart();
   const told3d = useRef(false);
-  const told = TOLD[item.slug], files = `/three-d/${item.slug}`;
+  const told = TOLD[as], files = `/three-d/${as}`;
   const story = useMemo(() => tell(told), [told]), drawn = told.drawn.length;
 
   useEffect(() => runStage({
     root: root.current as HTMLDivElement, stage: stage.current as HTMLDivElement,
     canvas: canvas.current as HTMLCanvasElement, photo: photo.current as HTMLImageElement, hand, story,
-    load: (gl, img, turn, here) => openScene(item.slug, gl, img, turn, here),
+    load: (gl, img, turn, here) => openScene(as, gl, img, turn, here),
     layout: (box, lies, wide) => {
       const part = (n: string) => box.querySelector(n) as HTMLElement;
       return layPiece({
@@ -74,7 +75,7 @@ export function PieceStage({ item, priceLine, shippingLine, ask, counted }: { it
       told3d.current = true;
     },
     onStills: setStills,
-  }), [counted, hand, item.slug, story]);
+  }), [as, counted, hand, item.slug, story]);
 
   // The pictures arrive after a scroll has been read, so read it again for them.
   useEffect(() => { if (stills) window.dispatchEvent(new Event('scroll')); }, [stills]);
@@ -101,7 +102,7 @@ export function PieceStage({ item, priceLine, shippingLine, ask, counted }: { it
         ) : null}
 
         <canvas ref={canvas} className="stage__canvas" aria-hidden="true" {...touch} />
-        <p className="stage__hint" aria-hidden="true">Drag to turn it</p>
+        {FILMS[as] ? null : <p className="stage__hint" aria-hidden="true">Drag to turn it</p>}
 
         <div className="stage__words">
           {story.lines.map((c) => <Said key={c.from} words={c.words} on={c.on} high={c.high} />)}

@@ -1,6 +1,8 @@
 // Which scene draws which piece. Each scene's code is a file of its own, so a page fetches only what it draws. Most pieces
 // are a plan that piece-scene plays (piece-worlds); a few have a scene to themselves.
 
+import { fetchFilm } from './film-files';
+import { FILMS } from './film-plans';
 import { fetchBoard, type BoardFiles } from './kit-files';
 import { fetchMoon } from './moon-files';
 import { fetchPiece } from './piece-files';
@@ -40,6 +42,11 @@ export async function openScene(slug: string, gl: WebGL2RenderingContext, photo:
     const got = fetchMoon(photo);
     got.then(here, none);
     return (await import('./moon-scene')).MoonScene.load(gl, got, turn);
+  }
+  if (FILMS[slug]) {
+    const got = fetchFilm(slug);
+    got.here.then(here, none);
+    return (await import('./piece-film')).PieceFilm.load(gl, slug, got, photo, turn);
   }
   const own = OWN[slug];
   if (own) {

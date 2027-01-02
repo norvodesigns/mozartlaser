@@ -179,6 +179,12 @@ seam it plugs into.
   - Any page can play a film: `reel.ts` unpacks it with the browser's own video decoder (AV1 where a chip does it, H.264 elsewhere)
     and `film-plate.ts` lays it on the stage, lets it come out of the page's colour and turns it to dusk on the dark page.
     `studio/kit/reel.py` packs one. It comes in two files, and the second is only fetched once somebody scrolls.
+  - Between two pictures of a film the page slides both along arrows (`film.move`, made by `studio/kit/move.py`), so it is smooth at any pace. Caleb on a film without them, 1 January 2027:
+    "too framy and stop motion". Never let a film skip or fade from picture to picture to keep up.
+  - A bookmark's film is played by `piece-film.ts`; `film-plans.ts` says how long it is, what colour the strip for the words has when, and what goes on by itself while nobody scrolls: a loop where
+    the camera stands still (`round`), or snow (`snow.ts`, drawn live through the film's own camera, `eyes.json` from `studio/kit/eyes.py`). Falling things are never baked into a film: they freeze when the page rests.
+  - A live page that is made anew gets its new story and files under a name of its own, and `REDONE` in `piece-stories.ts` shows it at the preview address only. Nothing live changes until Caleb's yes.
+    Order since 1 January 2027: the Lamp-Post first, then one bookmark at a time, the next only once the last preview is approved.
   - The homepage opens on the pieces standing in still water in the evening sun, and ends there. Caleb on a version before it, pieces on a plain
     page: "It's letting the product sell itself too much. The website needs to sell the product, not the other way around." So a
     first screen sets a scene, and the words stay on the page's own colour above and below it.

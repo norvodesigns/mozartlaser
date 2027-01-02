@@ -1,7 +1,7 @@
 // A rendered film as a part of a scene: where on the stage it lies, how it comes out of the page's colour, and how it
 // looks on the dark page. Which picture of it is shown is up to the scene (reel.ts unpacks them).
 
-import { FILM_FS, FULL_VS } from './film-shaders';
+import { FULL_VS } from './film-shaders';
 import { draw, mesh, program, type Mesh, type Program, type Use } from './gl';
 import type { Reel } from './reel';
 import type { Box } from './stage-engine';
@@ -25,8 +25,9 @@ export class FilmPlate {
   readonly prog: Program;
   /** The whole stage. */
   readonly quad: Mesh;
-  constructor(private gl: WebGL2RenderingContext, private use: (p: Program) => Use) {
-    this.prog = program(gl, FULL_VS, FILM_FS);
+  /** `fs`: how it is drawn, FILM_FS or PIECE_FILM_FS. */
+  constructor(private gl: WebGL2RenderingContext, private use: (p: Program) => Use, fs: string) {
+    this.prog = program(gl, FULL_VS, fs);
     this.quad = mesh(gl, [[0, 2, new Float32Array([-1, -1, 3, -1, -1, 3])]], new Uint16Array([0, 1, 2]));
   }
 
@@ -40,22 +41,33 @@ export class FilmPlate {
    * From the picture on screen towards `x`, in pictures of the reel. Ask once at every step. It never skips: when pictures
    * come later than they are wanted it slows down, and makes up for it gently once they are there.
    * With `alive`, it doesn't freeze when nobody scrolls: it sways a little to and fro about its place, so sails and water go on moving.
-   * Where the film has no arrows, two pictures are both seen at once in between, which is smooth on the move and a blur at rest. So once it stands still it settles on the nearer one.
+   * Between two pictures nothing is as sharp as the film itself: without arrows both are seen at once, and with them something thin that moves fast can still be seen twice (the lamp's crossbar was).
+   * So once it stands still it settles on the nearer one.
    */
   go(reel: Reel, x: number, dt: number, alive = false) {
     if (dt <= 0 && Math.abs(x - this.at) < 40) return this.shown;
-    const asked = Math.abs(x - this.was), moves = dt > 0 && asked / dt > 0.4;
+    const asked = Math.abs(x - this.was);
     this.was = x;
     if (Number.isNaN(this.at)) this.at = x;
-    const to = reel.upTo(this.at, x), most = asked + Math.max(0.3, Math.abs(x - this.at) * (1 - Math.exp(-dt * 9)));
+    const moves = dt > 0 && (asked / dt > 0.4 || Math.abs(x - this.at) > 0.1), to = reel.upTo(this.at, x), most = asked + Math.max(0.3, Math.abs(x - this.at) * (1 - Math.exp(-dt * 9)));
     this.at = Math.abs(to - this.at) > 40 ? to : this.at + Math.max(-most, Math.min(most, to - this.at));
-    this.loose += ((moves || reel.slides ? 1 : 0) - this.loose) * (1 - Math.exp(-dt * (moves ? 14 : 5)));
+    this.loose += ((moves || (alive && reel.slides) ? 1 : 0) - this.loose) * (1 - Math.exp(-dt * (moves ? 14 : reel.slides ? 3 : 5)));
     this.idle += ((alive && !moves && reel.slides && Math.abs(x - this.at) < 0.5 ? 1 : 0) - this.idle) * (1 - Math.exp(-dt * (moves ? 7 : 1.1)));
     this.breath = (this.breath + dt * 1.15) % (Math.PI * 2);
     const sway = this.idle < 0.002 ? 0 : this.idle * Math.sin(this.breath) * Math.min(4, 0.016 / Math.max(reel.speed(this.at), 1e-4)), at = this.at + sway;
     return (this.shown = Math.round(at) + (at - Math.round(at)) * this.loose);
   }
   private shown = 0;
+  /** How much brighter or darker whatever a flame lights is just now. */
+  flame = 0;
+
+  /** Picture `x` of the film over what is there already, as far as `seen` says: from where to where, and how softly it ends on each side (left, top, right, bottom). */
+  lay(stage: { w: number; h: number; dpr: number }, rect: Box, seen: number[], soft: number[], reel: Reel, x: number, all: number) {
+    const { gl } = this, { a, b, k, net } = reel.look(x), u = this.use(this.prog);
+    u.f('uView', stage.w, stage.h); u.f('uDpr', stage.dpr); u.f('uRect', rect.x, rect.y, rect.w, rect.h); u.f('uSeen', ...seen); u.f('uSoft', ...soft);
+    u.f('uK', k); u.f('uAll', all); u.f('uFlame', this.flame); u.f('uSlide', net ? 1 : 0); u.t('uA', 0, a); u.t('uB', 1, b); u.t('uNet', 2, net ?? a);
+    draw(gl, this.quad);
+  }
 
   /** Picture `x` of the film, over what is there already. `all`: how much of it, from 0 to 1. `soft`: its sides melt into what is there, and not into the page. */
   frame(o: Frame, reel: Reel, x: number, all = 1, soft = false) {

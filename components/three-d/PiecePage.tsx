@@ -28,8 +28,8 @@ const buyable = (p: Product) => ({
 const fitted = (src: string) => (/held/.test(src) ? 'edge' as const : /front/.test(src) ? 'cut' as const : undefined);
 
 /** Any piece's page in 3D. Without `live` it counts nothing, for trying it at an unlinked address first. */
-export function PiecePage({ product, all, live }: { product: Product; all: Product[]; live: boolean }) {
-  const told = TOLD[product.slug], copy = COPY[product.slug];
+export function PiecePage({ product, all, live, as = product.slug }: { product: Product; all: Product[]; live: boolean; /** Which of its stories is told, where a new one is being tried out (REDONE). */ as?: string }) {
+  const told = TOLD[as], copy = COPY[product.slug];
   const cents = SHIPPING_CENTS[tierFor(product)], shipping = formatPrice(cents / 100);
   const chosen = told.also.flatMap((slug) => all.filter((p) => p.slug === slug));
   const sameRate = chosen.every((p) => SHIPPING_CENTS[tierFor(p)] === cents);
@@ -47,6 +47,7 @@ export function PiecePage({ product, all, live }: { product: Product; all: Produ
         shippingLine={`+ ${shipping} shipping`}
         ask={product.custom ? 'Have one made' : undefined}
         counted={live}
+        as={as}
       />
       <script dangerouslySetInnerHTML={{ __html: `${LOW};${LEAN}` }} />
 
